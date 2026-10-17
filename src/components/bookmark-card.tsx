@@ -1,0 +1,121 @@
+import { ImageOff } from "lucide-react";
+import { useState } from "react";
+// `import type` is erased at build time. That matters here: the schema file
+// pulls in drizzle and must never end up in the browser bundle, but a type
+// import costs nothing at runtime.
+import type { bookmarks } from "#/db/schema";
+
+// The row type, derived from the table definition so the card can never
+// drift from the database columns.
+type Bookmark = typeof bookmarks.$inferSelect;
+
+// One card on the board. It picks its layout from `kind`: an embedded player
+// for YouTube, a clickable preview for everything else.
+export function BookmarkCard({ bookmark }: { bookmark: Bookmark }) {
+	if (bookmark.kind === "youtube" && bookmark.embedUrl) {
+		return <YoutubeCard bookmark={bookmark} embedUrl={bookmark.embedUrl} />;
+	}
+	// Also covers rows saved before metadata existed (kind is null): they get
+	// the link layout with their URL as the title.
+	return <LinkCard bookmark={bookmark} />;
+}
+
+function YoutubeCard({
+	bookmark,
+	embedUrl,
+}: {
+	bookmark: Bookmark;
+	embedUrl: string;
+}) {
+	return (
+		<article className="overflow-hidden rounded-xl border bg-card text-card-foreground">
+			{/* `aspect-video` is a Tailwind utility for aspect-ratio 16/9: the box
+			    keeps its shape at any width without padding hacks. */}
+			<iframe
+				src={embedUrl}
+				title={bookmark.title ?? "YouTube video"}
+				className="aspect-video w-full"
+				allowFullScreen
+				// `lazy` delays loading the player until the card nears the viewport,
+				// so a long board doesn't start dozens of players at once.
+				loading="lazy"
+			/>
+			<div className="p-4">
+				<a
+					href={bookmark.url}
+					target="_blank"
+					rel="noopener noreferrer"
+					className="line-clamp-2 font-medium hover:underline"
+				>
+					{bookmark.title ?? bookmark.url}
+				</a>
+				{/* For YouTube the description column holds the channel name. */}
+				{bookmark.description && (
+					<p className="mt-1 text-sm text-muted-foreground">
+						{bookmark.description}
+					</p>
+				)}
+			</div>
+		</article>
+	);
+}
+
+function LinkCard({ bookmark }: { bookmark: Bookmark }) {
+	// Images can fail even when we have a URL (deleted, hotlink-blocked), so
+	// we track failures and swap in the placeholder.
+	const [imageFailed, setImageFailed] = useState(false);
+	const showImage = bookmark.image && !imageFailed;
+
+	return (
+		// The whole card is one link, so the entire surface is clickable.
+		<a
+			href={bookmark.url}
+			target="_blank"
+			// noopener: the new page can't access `window.opener`.
+			// noreferrer: don't tell the target site which page sent the visitor.
+			rel="noopener noreferrer"
+			className="block overflow-hidden rounded-xl border bg-card text-card-foreground transition-colors hover:bg-accent/50"
+		>
+			{showImage ? (
+				<img
+					src={bookmark.image ?? undefined}
+					alt=""
+					// Empty alt: the image is decorative, the title below says it all.
+					className="aspect-video w-full object-cover"
+					loading="lazy"
+					// Many sites block hotlinked images based on the Referer header.
+					referrerPolicy="no-referrer"
+					onError={() => setImageFailed(true)}
+				/>
+			) : (
+				<div className="flex aspect-video w-full items-center justify-center bg-muted text-muted-foreground">
+					<ImageOff className="size-8" aria-hidden="true" />
+				</div>
+			)}
+			<div className="p-4">
+				<h2 className="line-clamp-2 font-medium">
+					{bookmark.title ?? bookmark.url}
+				</h2>
+				{bookmark.description && (
+					// `line-clamp-2` cuts long text at 2 lines with an ellipsis.
+					<p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+						{bookmark.description}
+					</p>
+				)}
+				<p className="mt-2 truncate text-xs text-muted-foreground">
+					{getDomain(bookmark.url)}
+				</p>
+			</div>
+		</a>
+	);
+}
+
+// "https://www.example.com/a/b" -> "example.com". Stored URLs were validated
+// on the server, but we still guard so a bad row can't crash the whole page.
+function getDomain(url: string): string {
+	try {
+		return new URL(url).hostname.replace(/^www\./, "");
+	} catch {
+		return url;
+	}
+}
