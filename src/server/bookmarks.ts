@@ -6,7 +6,7 @@
 // from loaders and components like a normal async function. On the client the
 // bundler replaces it with a fetch to an auto-generated endpoint.
 import { createServerFn } from "@tanstack/react-start";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db";
 import { bookmarks } from "#/db/schema";
@@ -72,4 +72,17 @@ export const addBookmark = createServerFn({ method: "POST" })
 			.values({ url: data.url, ...metadata })
 			.returning();
 		return created;
+	});
+
+// POST function again: deleting changes data. The id comes from the client, so
+// it is validated like any other input (a positive integer, nothing else).
+const deleteBookmarkSchema = z.object({ id: z.number().int().positive() });
+
+export const deleteBookmark = createServerFn({ method: "POST" })
+	.validator((input: unknown) => deleteBookmarkSchema.parse(input))
+	.handler(async ({ data }) => {
+		// Deleting an id that no longer exists (say, from a second open tab)
+		// simply matches zero rows, so the call is safe to repeat.
+		await db.delete(bookmarks).where(eq(bookmarks.id, data.id));
+		return { id: data.id };
 	});
