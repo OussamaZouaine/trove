@@ -11,6 +11,7 @@ import { z } from "zod";
 import { db } from "#/db";
 import { bookmarks } from "#/db/schema";
 import { getMetadata } from "./metadata";
+import { normalizeUrl } from "./url";
 
 // GET function: used by the route loader to read data.
 // No input, so no validator is needed.
@@ -40,7 +41,11 @@ const addBookmarkSchema = z.object({
 				}
 			},
 			{ message: "Enter a valid http(s) URL" },
-		),
+		)
+		// Runs only after the refine above passed, so `normalizeUrl` can assume
+		// a valid http(s) URL. The result is what gets saved (and compared for
+		// duplicates), so tracking params never reach the database.
+		.transform(normalizeUrl),
 });
 
 // POST function: it mutates data, so it uses POST (GET must stay side-effect
