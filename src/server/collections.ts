@@ -1,0 +1,119 @@
+// Server functions for collections (named groups of bookmarks).
+// Same shape as bookmarks.ts: GET to read, POST to change, every handler body
+// wrapped in `guard`, every input validated on the server.
+import { createServerFn } from "@tanstack/react-start";
+import { desc, eq, isNotNull, sql } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "#/db";
+import { bookmarks, collections } from "#/db/schema";
+import { guard, parseInput, UserError } from "./errors";
+
+// How many thumbnails make up a collection's cover mosaic.
+const COVERS = 4;
+
+// Everything the Collections page needs in one call: each collection with how
+// many bookmarks it holds and a few images for its cover.
+export const getCollections = createServerFn({ method: "GET" }).handler(() =>
+	guard(async () => {
+		// LEFT JOIN so an empty collection still shows up (with a count of 0).
+		// Counting `bookmarks.id` (not `*`) ignores the NULL row the join makes
+		// for an empty collection.
+		const rows = await db
+			.select({
+				id: collections.id,
+				name: collections.name,
+				count: sql<number>`count(${bookmarks.id})::int`,
+			})
+			.from(collections)
+			.leftJoin(bookmarks, eq(bookmarks.collectionId, collections.id))
+			.groupBy(collections.id)
+			.orderBy(desc(collections.createdAt));
+
+		// Covers: one query for the images of every collected bookmark, newest
+		// first, then keep the first few per collection in JS. Simple, and fine
+		// at the size of a personal board.
+		const images = await db
+			.select({ collectionId: bookmarks.collectionId, image: bookmarks.image })
+			.from(bookmarks)
+			.where(isNotNull(bookmarks.collectionId))
+			.orderBy(desc(bookmarks.createdAt));
+
+		const covers = new Map<number, string[]>();
+		for (const { collectionId, image } of images) {
+			if (collectionId === null || !image) continue;
+			const list = covers.get(collectionId) ?? [];
+			if (list.length < COVERS) list.push(image);
+			covers.set(collectionId, list);
+		}
+
+		return rows.map((row) => ({ ...row, covers: covers.get(row.id) ?? [] }));
+	}),
+);
+
+const createSchema = z.object({
+	name: z
+		.string()
+		.trim()
+		.min(1, "Give the collection a name")
+		.max(60, "Keep the name under 60 characters"),
+});
+
+export const createCollection = createServerFn({ method: "POST" })
+	.validator((input: unknown) => parseInput(createSchema, input))
+	.handler(({ data }) =>
+		guard(async () => {
+			// The unique constraint on `name` is the real guard; `onConflictDoNothing`
+			// turns a clash into an empty result so we can answer in plain words.
+			const [created] = await db
+				.insert(collections)
+				.values({ name: data.name })
+				.onConflictDoNothing({ target: collections.name })
+				.returning();
+			if (!created) {
+				throw new UserError("You already have a collection with that name");
+			}
+			return created;
+		}),
+	);
+
+const idSchema = z.object({
+	id: z.number().int().positive("Invalid collection id"),
+});
+
+export const deleteCollection = createServerFn({ method: "POST" })
+	.validator((input: unknown) => parseInput(idSchema, input))
+	.handler(({ data }) =>
+		guard(async () => {
+			// The foreign key is `ON DELETE SET NULL`, so the bookmarks inside are
+			// kept and simply become uncollected.
+			await db.delete(collections).where(eq(collections.id, data.id));
+			return { id: data.id };
+		}),
+	);
+
+// Move a bookmark into a collection, or out of any (`collectionId: null`).
+const moveSchema = z.object({
+	bookmarkId: z.number().int().positive("Invalid bookmark id"),
+	collectionId: z.number().int().positive("Invalid collection id").nullable(),
+});
+
+export const setBookmarkCollection = createServerFn({ method: "POST" })
+	.validator((input: unknown) => parseInput(moveSchema, input))
+	.handler(({ data }) =>
+		guard(async () => {
+			if (data.collectionId !== null) {
+				// Check first so a deleted collection (say, from another tab) gives a
+				// readable message instead of a foreign-key failure.
+				const [found] = await db
+					.select({ id: collections.id })
+					.from(collections)
+					.where(eq(collections.id, data.collectionId));
+				if (!found) throw new UserError("That collection no longer exists");
+			}
+			await db
+				.update(bookmarks)
+				.set({ collectionId: data.collectionId })
+				.where(eq(bookmarks.id, data.bookmarkId));
+			return data;
+		}),
+	);
