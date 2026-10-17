@@ -10,6 +10,11 @@ import type { bookmarks } from "#/db/schema";
 // drift from the database columns.
 type Bookmark = typeof bookmarks.$inferSelect;
 
+// Shared by every card: hairline border, 16px corners, `overflow-hidden` so the
+// image is clipped to the rounded corners.
+const cardClass =
+	"flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground";
+
 // One card on the board. It picks its layout from `kind`: an embedded player
 // for YouTube, a clickable preview for everything else.
 export function BookmarkCard({ bookmark }: { bookmark: Bookmark }) {
@@ -27,12 +32,30 @@ export function BookmarkCard({ bookmark }: { bookmark: Bookmark }) {
 	// <a> is invalid HTML and would also trigger the link when clicked.
 	// `relative` makes this wrapper the anchor for the `absolute` button.
 	return (
-		<div className="relative">
+		<div className="relative h-full">
 			{card}
 			<div className="absolute top-2 right-2">
 				<DeleteBookmarkButton id={bookmark.id} />
 			</div>
 		</div>
+	);
+}
+
+// The small pill that tells what a bookmark is. Colors come from the design
+// system: butter for videos, amethyst for links (mint is reserved for articles).
+function KindTag({ kind }: { kind: "video" | "link" }) {
+	const styles =
+		kind === "video"
+			? "bg-butter-soft text-butter"
+			: "bg-brand-soft text-brand";
+	return (
+		<span
+			className={`inline-flex h-6 w-fit items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold ${styles}`}
+		>
+			{/* currentColor makes the dot match the text color of the tag */}
+			<span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+			{kind === "video" ? "Video" : "Link"}
+		</span>
 	);
 }
 
@@ -51,7 +74,7 @@ function YoutubeCard({
 	const title = bookmark.title ?? "YouTube video";
 
 	return (
-		<article className="overflow-hidden rounded-xl border bg-card text-card-foreground">
+		<article className={cardClass}>
 			{/* `aspect-video` is a Tailwind utility for aspect-ratio 16/9: the box
 			    keeps its shape at any width without padding hacks. Both branches
 			    use it, so the card doesn't jump in size when the player appears. */}
@@ -82,29 +105,30 @@ function YoutubeCard({
 					)}
 					{/* Dark overlay + play icon. `group-hover` styles this child when
 					    the parent button (marked `group`) is hovered. */}
-					<span className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors group-hover:bg-black/40">
-						<span className="flex size-14 items-center justify-center rounded-full bg-white/90 text-black shadow-md transition-transform group-hover:scale-110">
+					<span className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors group-hover:bg-black/35">
+						<span className="flex size-14 items-center justify-center rounded-full bg-white text-brand shadow-md transition-transform group-hover:scale-110">
 							<Play
-								className="size-6 translate-x-0.5 fill-current"
+								className="size-5 translate-x-0.5 fill-current"
 								aria-hidden="true"
 							/>
 						</span>
 					</span>
 				</button>
 			)}
-			<div className="p-4">
+			<div className="flex flex-1 flex-col gap-2.5 p-4">
+				<KindTag kind="video" />
 				<a
 					href={bookmark.url}
 					target="_blank"
 					rel="noopener noreferrer"
-					className="line-clamp-2 font-medium hover:underline"
+					className="line-clamp-2 text-base leading-snug font-semibold tracking-tight hover:text-brand"
 				>
 					{bookmark.title ?? bookmark.url}
 				</a>
 				{/* For YouTube the description column holds the channel name. */}
 				{bookmark.description && (
-					<p className="mt-1 text-sm text-muted-foreground">
-						{bookmark.description}
+					<p className="mt-auto text-xs font-medium text-muted-foreground">
+						{bookmark.description} · youtube.com
 					</p>
 				)}
 			</div>
@@ -126,7 +150,7 @@ function LinkCard({ bookmark }: { bookmark: Bookmark }) {
 			// noopener: the new page can't access `window.opener`.
 			// noreferrer: don't tell the target site which page sent the visitor.
 			rel="noopener noreferrer"
-			className="block overflow-hidden rounded-xl border bg-card text-card-foreground transition-colors hover:bg-accent/50"
+			className={`${cardClass} transition-colors hover:border-brand/40`}
 		>
 			{showImage ? (
 				<img
@@ -144,17 +168,20 @@ function LinkCard({ bookmark }: { bookmark: Bookmark }) {
 					<ImageOff className="size-8" aria-hidden="true" />
 				</div>
 			)}
-			<div className="p-4">
-				<h2 className="line-clamp-2 font-medium">
+			<div className="flex flex-1 flex-col gap-2.5 p-4">
+				<KindTag kind="link" />
+				<h2 className="line-clamp-2 text-base leading-snug font-semibold tracking-tight">
 					{bookmark.title ?? bookmark.url}
 				</h2>
 				{bookmark.description && (
 					// `line-clamp-2` cuts long text at 2 lines with an ellipsis.
-					<p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+					<p className="line-clamp-2 text-sm text-muted-foreground">
 						{bookmark.description}
 					</p>
 				)}
-				<p className="mt-2 truncate text-xs text-muted-foreground">
+				{/* `mt-auto` pushes the domain to the bottom, so cards of different
+				    heights in the same grid row still align their footers. */}
+				<p className="mt-auto truncate text-xs font-medium text-muted-foreground">
 					{getDomain(bookmark.url)}
 				</p>
 			</div>
