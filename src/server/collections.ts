@@ -2,7 +2,7 @@
 // Same shape as bookmarks.ts: GET to read, POST to change, every handler body
 // wrapped in `guard`, every input validated on the server.
 import { createServerFn } from "@tanstack/react-start";
-import { desc, eq, isNotNull, sql } from "drizzle-orm";
+import { asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db";
 import { bookmarks, collections } from "#/db/schema";
@@ -51,6 +51,18 @@ export const getCollections = createServerFn({ method: "GET" }).handler(() =>
 
 		return rows.map((row) => ({ ...row, covers: covers.get(row.id) ?? [] }));
 	}),
+);
+
+// Just id + name of every collection, A to Z: feeds the "Move to..." menu on
+// each card. Separate from `getCollections` because it needs no counts or covers.
+export const getCollectionNames = createServerFn({ method: "GET" }).handler(
+	() =>
+		guard(() =>
+			db
+				.select({ id: collections.id, name: collections.name })
+				.from(collections)
+				.orderBy(asc(collections.name)),
+		),
 );
 
 const createSchema = z.object({
@@ -118,5 +130,19 @@ export const setBookmarkCollection = createServerFn({ method: "POST" })
 				.set({ collectionId: data.collectionId })
 				.where(eq(bookmarks.id, data.bookmarkId));
 			return data;
+		}),
+	);
+
+// One collection by id, for the detail page header. Returns null (not an error)
+// when it doesn't exist so the route can answer with a proper "not found".
+export const getCollection = createServerFn({ method: "GET" })
+	.validator((input: unknown) => parseInput(idSchema, input))
+	.handler(({ data }) =>
+		guard(async () => {
+			const [found] = await db
+				.select({ id: collections.id, name: collections.name })
+				.from(collections)
+				.where(eq(collections.id, data.id));
+			return found ?? null;
 		}),
 	);

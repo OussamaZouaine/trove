@@ -11,8 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppCollectionsRouteImport } from './routes/_app/collections'
 import { Route as AppImportRouteImport } from './routes/_app/import'
+import { Route as AppCollectionsIndexRouteImport } from './routes/_app/collections.index'
+import { Route as AppCollectionsIdRouteImport } from './routes/_app/collections.$id'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -23,40 +24,54 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppCollectionsRoute = AppCollectionsRouteImport.update({
-  id: '/collections',
-  path: '/collections',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppImportRoute = AppImportRouteImport.update({
   id: '/import',
   path: '/import',
   getParentRoute: () => AppRoute,
 } as any)
+const AppCollectionsIndexRoute = AppCollectionsIndexRouteImport.update({
+  id: '/collections/',
+  path: '/collections/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCollectionsIdRoute = AppCollectionsIdRouteImport.update({
+  id: '/collections/$id',
+  path: '/collections/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
-  '/collections': typeof AppCollectionsRoute
   '/import': typeof AppImportRoute
+  '/collections/$id': typeof AppCollectionsIdRoute
+  '/collections/': typeof AppCollectionsIndexRoute
 }
 export interface FileRoutesByTo {
-  '/collections': typeof AppCollectionsRoute
   '/import': typeof AppImportRoute
   '/': typeof AppIndexRoute
+  '/collections/$id': typeof AppCollectionsIdRoute
+  '/collections': typeof AppCollectionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
-  '/_app/collections': typeof AppCollectionsRoute
   '/_app/import': typeof AppImportRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/collections/$id': typeof AppCollectionsIdRoute
+  '/_app/collections/': typeof AppCollectionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/collections' | '/import'
+  fullPaths: '/' | '/import' | '/collections/$id' | '/collections/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/collections' | '/import' | '/'
-  id: '__root__' | '/_app' | '/_app/collections' | '/_app/import' | '/_app/'
+  to: '/import' | '/' | '/collections/$id' | '/collections'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/_app/import'
+    | '/_app/'
+    | '/_app/collections/$id'
+    | '/_app/collections/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -79,13 +94,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/collections': {
-      id: '/_app/collections'
-      path: '/collections'
-      fullPath: '/collections'
-      preLoaderRoute: typeof AppCollectionsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/import': {
       id: '/_app/import'
       path: '/import'
@@ -93,19 +101,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppImportRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/collections/': {
+      id: '/_app/collections/'
+      path: '/collections'
+      fullPath: '/collections/'
+      preLoaderRoute: typeof AppCollectionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/collections/$id': {
+      id: '/_app/collections/$id'
+      path: '/collections/$id'
+      fullPath: '/collections/$id'
+      preLoaderRoute: typeof AppCollectionsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
-  AppCollectionsRoute: typeof AppCollectionsRoute
   AppImportRoute: typeof AppImportRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppCollectionsIdRoute: typeof AppCollectionsIdRoute
+  AppCollectionsIndexRoute: typeof AppCollectionsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppCollectionsRoute: AppCollectionsRoute,
   AppImportRoute: AppImportRoute,
   AppIndexRoute: AppIndexRoute,
+  AppCollectionsIdRoute: AppCollectionsIdRoute,
+  AppCollectionsIndexRoute: AppCollectionsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

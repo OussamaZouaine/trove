@@ -12,7 +12,7 @@ export function AppSidebar() {
 				<NavLink to="/" icon={<Home />}>
 					All saved
 				</NavLink>
-				<NavLink to="/collections" icon={<Folder />}>
+				<NavLink to="/collections" icon={<Folder />} exact={false}>
 					Collections
 				</NavLink>
 				<NavLink to="/import" icon={<Upload />}>
@@ -42,10 +42,13 @@ export function Wordmark() {
 function NavLink({
 	to,
 	icon,
+	exact = true,
 	children,
 }: {
 	to: "/" | "/collections" | "/import";
 	icon: React.ReactNode;
+	// `false` keeps the link highlighted on nested pages (/collections/5).
+	exact?: boolean;
 	children: React.ReactNode;
 }) {
 	return (
@@ -58,7 +61,7 @@ function NavLink({
 			// `exact` so "/" is only active on the home page, not on every URL
 			// that starts with "/". `includeSearch: false` ignores the query string,
 			// so "All saved" stays highlighted while a type filter (`?kind=...`) is on.
-			activeOptions={{ exact: true, includeSearch: false }}
+			activeOptions={{ exact, includeSearch: false }}
 		>
 			{icon}
 			{children}

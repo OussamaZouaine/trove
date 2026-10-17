@@ -1,0 +1,63 @@
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
+import { PagedBookmarks } from "#/components/paged-bookmarks";
+import { getBookmarks } from "#/server/bookmarks";
+import { getCollection } from "#/server/collections";
+
+// CONCEPT: dynamic route segment. The `$id` in the file name `collections.$id.tsx`
+// becomes the URL `/collections/5`, and `params.id` holds "5" (always a string).
+// Next.js equivalent: `app/collections/[id]/page.tsx`. The dot in the file name
+// is the same as a slash; it is a sibling of `collections.index.tsx`, not a
+// child, so it needs no <Outlet />.
+export const Route = createFileRoute("/_app/collections/$id")({
+	loader: async ({ params }) => {
+		// Params come from the URL, so treat them as untrusted: junk like
+		// `/collections/abc` becomes a plain "not found" instead of a server error.
+		const id = Number(params.id);
+		if (!Number.isInteger(id) || id <= 0) throw notFound();
+
+		// Both queries are independent, so run them at the same time.
+		const [collection, firstPage] = await Promise.all([
+			getCollection({ data: { id } }),
+			getBookmarks({ data: { collectionId: id } }),
+		]);
+		// CONCEPT: `notFound()` makes the router render its not-found UI (a 404),
+		// like `notFound()` from next/navigation.
+		if (!collection) throw notFound();
+		return { collection, firstPage };
+	},
+	component: CollectionPage,
+});
+
+function CollectionPage() {
+	const { collection, firstPage } = Route.useLoaderData();
+
+	return (
+		<div className="flex flex-col gap-8">
+			<header className="flex flex-col gap-3">
+				<Link
+					to="/collections"
+					className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+				>
+					<ArrowLeft className="size-4" aria-hidden="true" />
+					All collections
+				</Link>
+				<div className="flex flex-col gap-1.5">
+					<h1 className="text-3xl font-semibold tracking-tight">
+						{collection.name}
+					</h1>
+					<p className="text-sm text-muted-foreground">
+						{firstPage.total === 1
+							? "1 bookmark"
+							: `${firstPage.total.toLocaleString("en-US")} bookmarks`}
+					</p>
+				</div>
+			</header>
+			<PagedBookmarks
+				firstPage={firstPage}
+				filter={{ collectionId: collection.id }}
+				empty="Nothing here yet. Use the folder button on any bookmark to add it."
+			/>
+		</div>
+	);
+}

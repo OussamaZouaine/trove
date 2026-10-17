@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { AppSidebar, Wordmark } from "#/components/app-sidebar";
+import { getCollectionNames } from "#/server/collections";
 
 // CONCEPT: layout route. The leading underscore in `_app` makes it "pathless":
 // it adds NO segment to the URL, it only wraps every route inside the `_app/`
@@ -7,6 +8,10 @@ import { AppSidebar, Wordmark } from "#/components/app-sidebar";
 // the TanStack Router equivalent of a Next.js `layout.tsx` inside a route
 // group like `(app)`.
 export const Route = createFileRoute("/_app")({
+	// Collection names for every card's "Move to..." menu. A layout loader runs
+	// for all pages inside it, and `router.invalidate()` refreshes it too, so a
+	// newly created collection shows up in the menus right away.
+	loader: () => getCollectionNames(),
 	component: AppLayout,
 });
 

@@ -1,4 +1,4 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Plus } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -9,7 +9,7 @@ import { createCollection, getCollections } from "#/server/collections";
 
 // CONCEPT: this route has a loader (like the board) but no search params. The
 // loader's result type flows into `Route.useLoaderData()` automatically.
-export const Route = createFileRoute("/_app/collections")({
+export const Route = createFileRoute("/_app/collections/")({
 	loader: () => getCollections(),
 	component: CollectionsPage,
 });
@@ -64,7 +64,12 @@ function CollectionCard({ collection }: { collection: Collection }) {
 		// Wrapper is `relative` so the delete control can sit over the cover's
 		// corner (a sibling, not a child of the card, like on bookmark cards).
 		<div className="relative">
-			<article className="overflow-hidden rounded-2xl border bg-card">
+			{/* The whole card is a link to the collection's page. */}
+			<Link
+				to="/collections/$id"
+				params={{ id: String(collection.id) }}
+				className="block overflow-hidden rounded-2xl border bg-card transition-colors hover:border-brand/40"
+			>
 				{/* Cover mosaic: a 3x2 grid where the first image takes the left two
 				    columns and both rows, and the next two stack on the right. Missing
 				    images leave a neutral tile, so the shape never changes. */}
@@ -96,7 +101,7 @@ function CollectionCard({ collection }: { collection: Collection }) {
 							: `${collection.count} bookmarks`}
 					</p>
 				</div>
-			</article>
+			</Link>
 			<div className="absolute top-2 right-2">
 				<DeleteCollectionButton id={collection.id} />
 			</div>

@@ -1,6 +1,7 @@
 import { ImageOff, Play } from "lucide-react";
 import { useState } from "react";
 import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
+import { MoveToCollection } from "#/components/move-to-collection";
 // `import type` is erased at build time. That matters here: the schema file
 // pulls in drizzle and must never end up in the browser bundle, but a type
 // import costs nothing at runtime.
@@ -34,7 +35,11 @@ export function BookmarkCard({ bookmark }: { bookmark: Bookmark }) {
 	return (
 		<div className="relative h-full">
 			{card}
-			<div className="absolute top-2 right-2">
+			<div className="absolute top-2 right-2 flex items-start gap-1">
+				<MoveToCollection
+					bookmarkId={bookmark.id}
+					collectionId={bookmark.collectionId}
+				/>
 				<DeleteBookmarkButton id={bookmark.id} />
 			</div>
 		</div>
