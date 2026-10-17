@@ -1,0 +1,31 @@
+import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { AppSidebar, Wordmark } from "#/components/app-sidebar";
+
+// CONCEPT: layout route. The leading underscore in `_app` makes it "pathless":
+// it adds NO segment to the URL, it only wraps every route inside the `_app/`
+// folder with this shell. The nested route renders where <Outlet /> is. This is
+// the TanStack Router equivalent of a Next.js `layout.tsx` inside a route
+// group like `(app)`.
+export const Route = createFileRoute("/_app")({
+	component: AppLayout,
+});
+
+function AppLayout() {
+	return (
+		<div className="flex min-h-screen">
+			<AppSidebar />
+			<div className="flex min-w-0 flex-1 flex-col">
+				{/* Mobile-only top bar, hidden once the sidebar appears. */}
+				<header className="flex h-14 items-center border-b px-2 md:hidden">
+					<Wordmark />
+				</header>
+				{/* `min-w-0` on the flex parent above lets long titles shrink
+				    instead of stretching the page sideways. The content hugs the
+				    sidebar (no `mx-auto`) like the design, and is capped at 6xl. */}
+				<main className="w-full max-w-6xl flex-1 p-4 sm:p-8 lg:px-12 lg:py-10">
+					<Outlet />
+				</main>
+			</div>
+		</div>
+	);
+}
