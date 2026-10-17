@@ -1,6 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { Upload } from "lucide-react";
 import { useState } from "react";
+import { Button } from "#/components/ui/button";
+import { importBookmarks } from "#/server/import";
+
+type Summary = Awaited<ReturnType<typeof importBookmarks>>;
 
 // CONCEPT: file-based routing. This file lives at `src/routes/_app/import.tsx`,
 // so it becomes the URL `/import`, and because it sits inside `_app/` it renders
@@ -12,10 +17,32 @@ export const Route = createFileRoute("/_app/import")({
 	component: ImportPage,
 });
 
-// Step 1 of Import: pick a file. Reading and parsing it comes next, so for now
-// the page only shows which file was chosen.
+// Pick a bookmarks file, send its text to the server, show what happened.
 function ImportPage() {
-	const [fileName, setFileName] = useState<string | null>(null);
+	const router = useRouter();
+	const runImport = useServerFn(importBookmarks);
+	const [file, setFile] = useState<File | null>(null);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState("");
+	const [summary, setSummary] = useState<Summary | null>(null);
+
+	async function handleImport() {
+		if (!file) return;
+		setBusy(true);
+		setError("");
+		setSummary(null);
+		try {
+			// `File.text()` reads the file in the browser; only its text is sent.
+			// The server does the parsing (it has cheerio, and never trusts the client).
+			setSummary(await runImport({ data: { html: await file.text() } }));
+			// The board's loader data is now stale, so refresh it (see index.tsx).
+			await router.invalidate();
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Something went wrong");
+		} finally {
+			setBusy(false);
+		}
+	}
 
 	return (
 		<div className="flex flex-col gap-8">
@@ -36,7 +63,7 @@ function ImportPage() {
 					<Upload className="size-5" aria-hidden="true" />
 				</span>
 				<span className="text-base font-semibold tracking-tight">
-					{fileName ?? "Choose your bookmarks file"}
+					{file?.name ?? "Choose your bookmarks file"}
 				</span>
 				<span className="text-sm text-muted-foreground">
 					An HTML file exported from Chrome, Firefox, Edge or Safari.
@@ -46,9 +73,32 @@ function ImportPage() {
 					// Browsers export bookmarks as .html (the "Netscape bookmark" format).
 					accept=".html,.htm,text/html"
 					className="sr-only"
-					onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)}
+					onChange={(e) => {
+						setFile(e.target.files?.[0] ?? null);
+						// A new file makes the previous result misleading.
+						setSummary(null);
+						setError("");
+					}}
 				/>
 			</label>
+
+			<div className="flex flex-col items-start gap-3">
+				<Button
+					type="button"
+					onClick={handleImport}
+					disabled={!file || busy}
+					className="h-11 px-5"
+				>
+					{busy ? "Importing..." : "Import"}
+				</Button>
+				{/* role="alert" makes screen readers announce the error. */}
+				{error && (
+					<p role="alert" className="text-sm font-medium text-destructive">
+						{error}
+					</p>
+				)}
+				{summary && <ImportSummary summary={summary} />}
+			</div>
 
 			<section className="flex max-w-2xl flex-col gap-3 rounded-2xl border bg-card p-6">
 				<h2 className="text-base font-semibold tracking-tight">
@@ -61,5 +111,25 @@ function ImportPage() {
 				</ol>
 			</section>
 		</div>
+	);
+}
+
+// What the import did, in plain numbers. Nothing is hidden: skipped links are
+// counted too, so a smaller board than the file isn't a mystery.
+function ImportSummary({ summary }: { summary: Summary }) {
+	return (
+		// <output> has an implicit "status" role, so screen readers announce it.
+		<output className="flex max-w-2xl flex-col gap-1 rounded-2xl bg-mint-soft p-4 text-sm">
+			<p className="font-semibold">
+				Imported {summary.imported} of {summary.found} bookmarks.
+			</p>
+			<p className="text-muted-foreground">
+				{summary.duplicates} already saved or repeated, {summary.invalid}{" "}
+				skipped (not web links).
+			</p>
+			<Link to="/" className="font-medium text-brand hover:underline">
+				See them on your board
+			</Link>
+		</output>
 	);
 }
