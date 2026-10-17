@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Gem, Home } from "lucide-react";
+import { Gem, Home, Upload } from "lucide-react";
 
 // The app's left navigation. It is shown from the `md` breakpoint up; on
 // phones the layout renders a slim top bar instead (see routes/_app.tsx),
@@ -11,6 +11,9 @@ export function AppSidebar() {
 			<nav aria-label="Main" className="flex flex-col gap-0.5">
 				<NavLink to="/" icon={<Home />}>
 					All saved
+				</NavLink>
+				<NavLink to="/import" icon={<Upload />}>
+					Import
 				</NavLink>
 			</nav>
 		</aside>
@@ -38,7 +41,7 @@ function NavLink({
 	icon,
 	children,
 }: {
-	to: "/";
+	to: "/" | "/import";
 	icon: React.ReactNode;
 	children: React.ReactNode;
 }) {
