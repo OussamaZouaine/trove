@@ -1,5 +1,6 @@
 import { ImageOff, Play } from "lucide-react";
 import { useState } from "react";
+import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
 // `import type` is erased at build time. That matters here: the schema file
 // pulls in drizzle and must never end up in the browser bundle, but a type
 // import costs nothing at runtime.
@@ -12,12 +13,27 @@ type Bookmark = typeof bookmarks.$inferSelect;
 // One card on the board. It picks its layout from `kind`: an embedded player
 // for YouTube, a clickable preview for everything else.
 export function BookmarkCard({ bookmark }: { bookmark: Bookmark }) {
-	if (bookmark.kind === "youtube" && bookmark.embedUrl) {
-		return <YoutubeCard bookmark={bookmark} embedUrl={bookmark.embedUrl} />;
-	}
 	// Also covers rows saved before metadata existed (kind is null): they get
 	// the link layout with their URL as the title.
-	return <LinkCard bookmark={bookmark} />;
+	const card =
+		bookmark.kind === "youtube" && bookmark.embedUrl ? (
+			<YoutubeCard bookmark={bookmark} embedUrl={bookmark.embedUrl} />
+		) : (
+			<LinkCard bookmark={bookmark} />
+		);
+
+	// The delete control is a SIBLING of the card, positioned over its top-right
+	// corner, not a child. A link card is one big <a>, and a <button> inside an
+	// <a> is invalid HTML and would also trigger the link when clicked.
+	// `relative` makes this wrapper the anchor for the `absolute` button.
+	return (
+		<div className="relative">
+			{card}
+			<div className="absolute top-2 right-2">
+				<DeleteBookmarkButton id={bookmark.id} />
+			</div>
+		</div>
+	);
 }
 
 function YoutubeCard({
