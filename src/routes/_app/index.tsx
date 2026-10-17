@@ -1,6 +1,7 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
+import { z } from "zod";
 import { BookmarkCard } from "#/components/bookmark-card";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -10,13 +11,32 @@ import { addBookmark, getBookmarks } from "#/server/bookmarks";
 // the first page load (SSR), then in the browser on client-side navigations.
 // It replaces fetching in a Next.js server component or `getServerSideProps`.
 // The result is read in the component with `Route.useLoaderData()`.
+//
+// CONCEPT: validated search params. The filter lives in the URL (`/?kind=video`)
+// instead of in React state, so it survives a refresh, can be bookmarked or
+// shared, and works with the back button. `validateSearch` parses and types it;
+// `.catch(undefined)` turns junk such as `?kind=banana` into "no filter" instead
+// of an error page. Next.js equivalent: `useSearchParams`, but typed and validated.
+const searchSchema = z.object({
+	kind: z.enum(["video", "link"]).optional().catch(undefined),
+});
+
 export const Route = createFileRoute("/_app/")({
+	validateSearch: searchSchema,
 	loader: () => getBookmarks(),
 	component: Home,
 });
 
 function Home() {
 	const bookmarks = Route.useLoaderData();
+	// CONCEPT: `Route.useSearch()` returns the validated search params, fully typed.
+	const { kind } = Route.useSearch();
+	// We filter the list the loader already fetched instead of asking the server
+	// again: it is the same data, and the switch is instant. YouTube rows are
+	// "video"; everything else (including old rows with no kind) is a "link".
+	const visible = kind
+		? bookmarks.filter((b) => (b.kind === "youtube") === (kind === "video"))
+		: bookmarks;
 	const router = useRouter();
 
 	// CONCEPT: `useServerFn` wraps a server function so it plays well with the
@@ -98,17 +118,28 @@ function Home() {
 			</section>
 
 			<section className="flex flex-col gap-4">
-				<h2 className="text-xl font-semibold tracking-tight">Recently saved</h2>
-				{bookmarks.length === 0 ? (
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<h2 className="text-xl font-semibold tracking-tight">
+						Recently saved
+					</h2>
+					<nav aria-label="Filter by type" className="flex gap-2">
+						<FilterPill kind={undefined}>All</FilterPill>
+						<FilterPill kind="video">Videos</FilterPill>
+						<FilterPill kind="link">Links</FilterPill>
+					</nav>
+				</div>
+				{visible.length === 0 ? (
 					<p className="py-12 text-center text-muted-foreground">
-						Nothing saved yet. Paste a link above to get started.
+						{bookmarks.length === 0
+							? "Nothing saved yet. Paste a link above to get started."
+							: `No ${kind === "video" ? "videos" : "links"} saved yet.`}
 					</p>
 				) : (
 					// Responsive grid: the column count is chosen by viewport width using
 					// Tailwind's mobile-first breakpoints (1 column by default, 2 from
 					// `sm`, 3 from `lg`).
 					<ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-						{bookmarks.map((bookmark) => (
+						{visible.map((bookmark) => (
 							// `key` lets React match list items between renders (needed
 							// because the list changes when bookmarks are added/removed).
 							<li key={bookmark.id}>
@@ -119,5 +150,33 @@ function Home() {
 				)}
 			</section>
 		</div>
+	);
+}
+
+// One filter button. It is a real link to a URL with a `kind` search param, so
+// it works with the back button, can be opened in a new tab, and needs no click
+// handler.
+// CONCEPT: `Link` marks the link that matches the current URL with the attribute
+// `data-status="active"` (with `exact`, the search params must match too, so
+// "All" is not highlighted while a filter is on). We style that attribute with
+// Tailwind's data variants. Using `activeProps` with extra classes would not
+// work here: both class sets would apply and the one defined later in the CSS
+// wins, not the one written later in the string.
+function FilterPill({
+	kind,
+	children,
+}: {
+	kind: "video" | "link" | undefined;
+	children: React.ReactNode;
+}) {
+	return (
+		<Link
+			to="/"
+			search={kind ? { kind } : {}}
+			activeOptions={{ exact: true }}
+			className="inline-flex h-8 items-center rounded-full border px-3.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground data-[status=active]:border-foreground data-[status=active]:bg-foreground data-[status=active]:text-background"
+		>
+			{children}
+		</Link>
 	);
 }
