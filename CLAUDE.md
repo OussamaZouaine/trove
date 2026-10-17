@@ -34,3 +34,19 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 - Lint/format with `pnpm check` (Biome) before finishing a change.
 - Tailwind: never write a literal bracketed class (arbitrary value/variant) in comments or text outside a real `className`; Tailwind scans all source and it breaks the build.
 - Git commits: plain messages, no mention of Claude or co-author trailers.
+
+## Design status
+
+The Paper file "Trove Design System" has these screens: Foundations (tokens), Components, Board screen, Collections, Import, Settings, Sign in, "Board screen · empty" and "Board screen · mobile".
+
+Built in the app: the tokens in `src/styles.css`, the app shell (`_app.tsx` and `app-sidebar.tsx`), bookmark cards and the board page with its Videos/Links filter.
+
+Not built yet (designs only, in this order of preference):
+1. Import (browser bookmarks file). Needs no auth. The "review" step after dropping a file (found, duplicates, skipped) is not designed yet.
+2. Collections (also adds real entries to the sidebar).
+3. Settings and Sign in (both need auth, which is on the "Later" list in `PLAN.md`).
+4. The empty-state and mobile board layouts. Check the live board against them.
+
+Known mismatches: the Paper sidebar logo is a bag icon while the app uses the lucide `Gem` icon (pick one). The Paper sidebar lists All saved, Collections, Import and Settings, but the app only has "All saved".
+
+Work step by step, one small commit per piece, and check each change in Chrome.
