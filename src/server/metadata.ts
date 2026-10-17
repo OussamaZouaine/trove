@@ -4,6 +4,7 @@
 // from other server code (`addBookmark`), never from the browser, so it needs
 // no endpoint. Keeping it separate keeps `bookmarks.ts` focused on the database.
 import * as cheerio from "cheerio";
+import { readTextLimited, safeFetch } from "./ssrf";
 
 export type Metadata = {
 	kind: "youtube" | "link";
@@ -20,6 +21,10 @@ const BROWSER_UA =
 
 // Never let a slow site hang the "Add" button forever.
 const TIMEOUT_MS = 8000;
+
+// Stop reading a page after 2 MB. The tags we want are in the <head>, near the
+// top, so more than this is just wasted memory (or an attempt to exhaust it).
+const MAX_HTML_BYTES = 2 * 1024 * 1024;
 
 // Entry point. It must NEVER throw: failing to read a preview should not
 // prevent saving the link, so every error path ends in `fallbackMetadata`.
@@ -88,7 +93,9 @@ async function getYoutubeMetadata(url: URL, id: string): Promise<Metadata> {
 // <meta property="og:..."> tags sites publish for link previews in chat apps).
 async function getLinkMetadata(url: URL): Promise<Metadata> {
 	try {
-		const res = await fetch(url, {
+		// `safeFetch` instead of `fetch`: it refuses private addresses, including
+		// ones reached through redirects (see ssrf.ts).
+		const res = await safeFetch(url, {
 			headers: { "user-agent": BROWSER_UA, accept: "text/html" },
 			// `AbortSignal.timeout` aborts the request after N ms.
 			signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -99,7 +106,7 @@ async function getLinkMetadata(url: URL): Promise<Metadata> {
 			return fallbackMetadata(url);
 		}
 
-		const $ = cheerio.load(await res.text());
+		const $ = cheerio.load(await readTextLimited(res, MAX_HTML_BYTES));
 		// Prefer the og: tags, fall back to the plain HTML equivalents.
 		const meta = (selector: string) => clean($(selector).attr("content"));
 

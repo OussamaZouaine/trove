@@ -11,6 +11,7 @@ import { z } from "zod";
 import { db } from "#/db";
 import { bookmarks } from "#/db/schema";
 import { getMetadata } from "./metadata";
+import { assertPublicUrl } from "./ssrf";
 import { normalizeUrl } from "./url";
 
 // GET function: used by the route loader to read data.
@@ -67,6 +68,10 @@ export const addBookmark = createServerFn({ method: "POST" })
 		return result.data;
 	})
 	.handler(async ({ data }) => {
+		// Refuse localhost and private-network addresses up front (SSRF, see
+		// ssrf.ts). The error message is safe to show: it names no internals.
+		await assertPublicUrl(new URL(data.url));
+
 		// Check for a duplicate BEFORE fetching metadata: the fetch can take up
 		// to ~8s, and there is no point downloading a page we already have.
 		const existing = await db
