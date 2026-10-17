@@ -10,6 +10,7 @@ import { desc } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db";
 import { bookmarks } from "#/db/schema";
+import { getMetadata } from "./metadata";
 
 // GET function: used by the route loader to read data.
 // No input, so no validator is needed.
@@ -50,11 +51,25 @@ const addBookmarkSchema = z.object({
 // so validation must live on the server, not only in the form.
 // (Newer Start versions rename it `inputValidator`; this version uses `validator`.)
 export const addBookmark = createServerFn({ method: "POST" })
-	.validator((input: unknown) => addBookmarkSchema.parse(input))
+	.validator((input: unknown) => {
+		// `.parse()` would throw a ZodError whose message is a JSON dump of all
+		// issues, which is what the form would show. `safeParse` lets us throw
+		// a plain, human-readable message instead.
+		const result = addBookmarkSchema.safeParse(input);
+		if (!result.success) {
+			throw new Error(result.error.issues[0]?.message ?? "Invalid input");
+		}
+		return result.data;
+	})
 	.handler(async ({ data }) => {
+		// Fetch the preview data BEFORE inserting so the row is written once,
+		// already complete. `getMetadata` never throws, so a broken site can't
+		// block saving. The cost: "Add" waits for that fetch (at most ~8s).
+		const metadata = await getMetadata(data.url);
+
 		const [created] = await db
 			.insert(bookmarks)
-			.values({ url: data.url })
+			.values({ url: data.url, ...metadata })
 			.returning();
 		return created;
 	});
