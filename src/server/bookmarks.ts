@@ -23,6 +23,8 @@ const PAGE_SIZE = 24;
 // holds one page. `cursor` is the id of the last bookmark already shown.
 const listSchema = z.object({
 	kind: z.enum(["video", "link"]).optional(),
+	// Only the bookmarks of one collection (the collection detail page).
+	collectionId: z.number().int().positive().optional(),
 	cursor: z.number().int().positive().optional(),
 });
 
@@ -50,6 +52,11 @@ export const getBookmarks = createServerFn({ method: "GET" })
 						? or(isNull(bookmarks.kind), ne(bookmarks.kind, "youtube"))
 						: undefined;
 
+			const collectionFilter =
+				data.collectionId === undefined
+					? undefined
+					: eq(bookmarks.collectionId, data.collectionId);
+
 			// `and()` ignores undefined parts, so no filter / no cursor just works.
 			const [rows, [{ total }]] = await Promise.all([
 				db
@@ -58,6 +65,7 @@ export const getBookmarks = createServerFn({ method: "GET" })
 					.where(
 						and(
 							kindFilter,
+							collectionFilter,
 							data.cursor ? lt(bookmarks.id, data.cursor) : undefined,
 						),
 					)
@@ -69,7 +77,7 @@ export const getBookmarks = createServerFn({ method: "GET" })
 				db
 					.select({ total: sql<number>`count(*)::int` })
 					.from(bookmarks)
-					.where(kindFilter),
+					.where(and(kindFilter, collectionFilter)),
 			]);
 
 			const hasMore = rows.length > PAGE_SIZE;
