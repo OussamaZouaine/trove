@@ -39,7 +39,7 @@ export async function getMetadata(rawUrl: string): Promise<Metadata> {
 }
 
 // Supports https://www.youtube.com/watch?v=ID and https://youtu.be/ID
-function getYoutubeId(url: URL): string | null {
+export function getYoutubeId(url: URL): string | null {
 	const host = url.hostname.replace(/^(www\.|m\.)/, "");
 	if (host === "youtu.be") {
 		// The id is the first path segment: /ID
@@ -49,6 +49,28 @@ function getYoutubeId(url: URL): string | null {
 		return url.searchParams.get("v");
 	}
 	return null;
+}
+
+// Metadata built from the URL alone, with no network call. Used by the bulk
+// import: fetching a preview for hundreds of links in one request would take
+// minutes, so imported rows keep the title from the file and get the same
+// id/hostname-derived thumbnail and favicon that the fetching path falls back to.
+export function getOfflineMetadata(
+	rawUrl: string,
+	title: string | null,
+): Metadata {
+	const url = new URL(rawUrl);
+	const videoId = getYoutubeId(url);
+	if (videoId) {
+		return {
+			kind: "youtube",
+			title: title ?? url.hostname,
+			description: null,
+			image: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+			embedUrl: `https://www.youtube.com/embed/${videoId}`,
+		};
+	}
+	return { ...fallbackMetadata(url), title: title ?? url.hostname };
 }
 
 // YouTube pages are heavy and scrape-hostile, so we use its public oEmbed
@@ -149,7 +171,7 @@ function fallbackMetadata(url: URL): Metadata {
 }
 
 // Google's favicon service returns a decent icon for any domain.
-function faviconFor(url: URL): string {
+export function faviconFor(url: URL): string {
 	return `https://www.google.com/s2/favicons?domain=${url.hostname}&sz=128`;
 }
 
