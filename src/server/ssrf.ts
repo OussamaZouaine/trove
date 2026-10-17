@@ -13,6 +13,7 @@
 // pragmatic middle.
 import { lookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
+import { UserError } from "./errors";
 
 // Address ranges that must never be fetched. `BlockList` (built into Node)
 // answers "is this IP inside any of these subnets?" for both IPv4 and IPv6,
@@ -37,8 +38,9 @@ blocked.addSubnet("fc00::", 7, "ipv6"); // unique local (private)
 blocked.addSubnet("fe80::", 10, "ipv6"); // link-local
 blocked.addSubnet("ff00::", 8, "ipv6"); // multicast
 
-// Thrown when a URL points at a private or internal address.
-export class BlockedAddressError extends Error {
+// Thrown when a URL points at a private or internal address. It is a
+// UserError because the message is safe to show and tells the user what to fix.
+export class BlockedAddressError extends UserError {
 	constructor() {
 		super("That address points to a private network and can't be saved");
 	}
