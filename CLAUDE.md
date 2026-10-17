@@ -29,6 +29,8 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 - Import alias: `#/*` maps to `src/*`.
 - Add shadcn components with `pnpm dlx shadcn@latest add <name>`.
 - DB: schema in `src/db/schema.ts`, Drizzle config in `drizzle.config.ts`.
+- Design: the visual system lives in the Paper file "Trove Design System" (slate ink, plaster, one amethyst accent, Instrument Sans). Its tokens are mirrored in `src/styles.css` (shadcn variables plus `brand`, `butter`, `mint`). Use those tokens and utilities (`bg-brand-soft`, `text-muted-foreground`, `rounded-2xl`) instead of raw colors.
+- Pages live under the pathless layout route `src/routes/_app.tsx` (sidebar + main); new pages go in `src/routes/_app/`.
 - Lint/format with `pnpm check` (Biome) before finishing a change.
 - Tailwind: never write a literal bracketed class (arbitrary value/variant) in comments or text outside a real `className`; Tailwind scans all source and it breaks the build.
 - Git commits: plain messages, no mention of Claude or co-author trailers.
