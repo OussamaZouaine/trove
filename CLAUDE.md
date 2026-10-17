@@ -1,0 +1,34 @@
+# Trove
+
+Personal app to save bookmarks, favorite YouTube videos and other links, so I don't keep dozens of tabs open (they eat RAM).
+
+Stack: TanStack Start + Router + Query + Form, Drizzle + Postgres (docker-compose), Tailwind v4, shadcn/ui, Biome, pnpm.
+
+## Roadmap
+
+The build plan is in `PLAN.md` (phases 0-5). Work in order, one phase at a time, and stop to summarize after each. Don't build anything under "Later". Claude implements each phase, explained with comments.
+
+## This is a learning project
+
+The owner knows Next.js well but is **new to TanStack Start**. Claude writes the code, step by step (one small piece at a time, explained), and the owner learns by reading it. Do not leave `TODO(you)` tasks.
+
+### Comments
+
+- Explain the **why** (decisions, trade-offs, gotchas), not the what.
+- Every non-trivial function/component gets a short purpose comment and how it fits in.
+- Name each TanStack concept the first time it appears (server functions, loaders, `createFileRoute`, `useServerFn`, `router.invalidate()`, route context, SSR + Query, search params validation...) with a one-line `CONCEPT:` comment, and contrast it with the Next.js equivalent when useful (Server Actions, server components, `getServerSideProps`, `router.refresh()`...).
+- Keep comments short and current. Remove stale ones.
+
+### Explain, don't just do
+
+When you make a change, say briefly which TanStack concept it uses and why. Check current docs (Context7 MCP, and the installed package types when an API is unsure) before writing TanStack/Drizzle/shadcn code, since these libraries change fast. For example, this version uses `.validator()`, not `.inputValidator()`.
+
+## Conventions
+
+- Routes are file-based in `src/routes`; `src/routeTree.gen.ts` is generated, never edit it by hand.
+- Import alias: `#/*` maps to `src/*`.
+- Add shadcn components with `pnpm dlx shadcn@latest add <name>`.
+- DB: schema in `src/db/schema.ts`, Drizzle config in `drizzle.config.ts`.
+- Lint/format with `pnpm check` (Biome) before finishing a change.
+- Tailwind: never write a literal bracketed class (arbitrary value/variant) in comments or text outside a real `className`; Tailwind scans all source and it breaks the build.
+- Git commits: plain messages, no mention of Claude or co-author trailers.
