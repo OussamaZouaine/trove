@@ -13,7 +13,7 @@ import { bookmarks } from "#/db/schema";
 import { guard, parseInput, UserError } from "./errors";
 import { getMetadata } from "./metadata";
 import { assertPublicUrl } from "./ssrf";
-import { normalizeUrl } from "./url";
+import { normalizeUrl, withProtocol } from "./url";
 
 // GET function: used by the route loader to read data.
 // No input, so no validator is needed.
@@ -35,6 +35,8 @@ const addBookmarkSchema = z.object({
 	url: z
 		.string()
 		.trim()
+		// "github.com/foo" -> "https://github.com/foo" (see url.ts).
+		.transform(withProtocol)
 		.refine(
 			(value) => {
 				try {

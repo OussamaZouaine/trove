@@ -14,6 +14,15 @@ const TRACKING_PARAMS = new Set([
 	"igshid",
 ]);
 
+// People often paste "github.com/foo" without the scheme. If the text has no
+// scheme at all (nothing like "word:" at the start), assume https. Anything that
+// DOES start with a scheme, such as "javascript:" or "ftp:", is left alone so
+// validation can reject it instead of us accidentally "fixing" it.
+export function withProtocol(raw: string): string {
+	const value = raw.trim();
+	return /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`;
+}
+
 // Returns a cleaned, canonical string for an already-validated http(s) URL.
 export function normalizeUrl(raw: string): string {
 	const url = new URL(raw.trim());
