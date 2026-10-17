@@ -15,6 +15,14 @@ The step-by-step roadmap is in [PLAN.md](./PLAN.md).
 - `cheerio` for reading page metadata
 - Biome for lint/format, pnpm as package manager
 
+## What it does
+
+- Paste a link (with or without `https://`) and it is saved with a preview.
+- YouTube links show their thumbnail; the player loads only when you click it, so a big board stays light.
+- Other links show the page's image, title and description (falling back to the site's favicon).
+- Filter by type (All / Videos / Links) via the URL, e.g. `/?kind=video`.
+- Duplicates are blocked, tracking params (`utm_*`, `fbclid`...) are stripped, and links to private or local addresses are refused (SSRF protection).
+
 ## Getting started
 
 ```bash
@@ -38,10 +46,18 @@ pnpm dev                    # http://localhost:3000
 
 ```
 src/
-  routes/     file-based routes (routeTree.gen.ts is generated, don't edit)
-  server/     server functions (code that runs only on the server)
-  db/         Drizzle schema and db client
-  components/ui/  shadcn components
+  routes/       file-based routes (routeTree.gen.ts is generated, don't edit)
+    _app.tsx    layout route: sidebar + main area for everything in _app/
+    _app/       pages
+  server/       code that runs only on the server
+    bookmarks.ts  server functions: list, add, delete
+    metadata.ts   builds the preview for a URL
+    ssrf.ts       blocks private addresses, limits redirects and page size
+    url.ts        URL cleaning and normalization
+    errors.ts     user-facing vs internal errors
+  db/           Drizzle schema and db client
+  components/   app components (bookmark card, sidebar, delete button)
+    ui/         shadcn components
 ```
 
 Add shadcn components with `pnpm dlx shadcn@latest add <name>`.
