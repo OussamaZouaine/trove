@@ -1,4 +1,4 @@
-import { ImageOff } from "lucide-react";
+import { ImageOff, Play } from "lucide-react";
 import { useState } from "react";
 // `import type` is erased at build time. That matters here: the schema file
 // pulls in drizzle and must never end up in the browser bundle, but a type
@@ -27,19 +27,55 @@ function YoutubeCard({
 	bookmark: Bookmark;
 	embedUrl: string;
 }) {
+	// "Facade" pattern: show the saved thumbnail and only mount the real player
+	// once the user clicks. Each YouTube iframe loads a full player (scripts,
+	// network, memory), so a board of many videos would defeat the purpose of
+	// this app, which is to stop browser tabs from eating RAM.
+	const [playing, setPlaying] = useState(false);
+	const title = bookmark.title ?? "YouTube video";
+
 	return (
 		<article className="overflow-hidden rounded-xl border bg-card text-card-foreground">
 			{/* `aspect-video` is a Tailwind utility for aspect-ratio 16/9: the box
-			    keeps its shape at any width without padding hacks. */}
-			<iframe
-				src={embedUrl}
-				title={bookmark.title ?? "YouTube video"}
-				className="aspect-video w-full"
-				allowFullScreen
-				// `lazy` delays loading the player until the card nears the viewport,
-				// so a long board doesn't start dozens of players at once.
-				loading="lazy"
-			/>
+			    keeps its shape at any width without padding hacks. Both branches
+			    use it, so the card doesn't jump in size when the player appears. */}
+			{playing ? (
+				<iframe
+					// `autoplay=1` starts the video right away: the click that got us
+					// here counts as the user gesture browsers require for autoplay.
+					src={`${embedUrl}?autoplay=1`}
+					title={title}
+					className="aspect-video w-full"
+					allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+					allowFullScreen
+				/>
+			) : (
+				<button
+					type="button"
+					onClick={() => setPlaying(true)}
+					aria-label={`Play video: ${title}`}
+					className="group relative block aspect-video w-full bg-muted"
+				>
+					{bookmark.image && (
+						<img
+							src={bookmark.image}
+							alt=""
+							className="size-full object-cover"
+							loading="lazy"
+						/>
+					)}
+					{/* Dark overlay + play icon. `group-hover` styles this child when
+					    the parent button (marked `group`) is hovered. */}
+					<span className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors group-hover:bg-black/40">
+						<span className="flex size-14 items-center justify-center rounded-full bg-white/90 text-black shadow-md transition-transform group-hover:scale-110">
+							<Play
+								className="size-6 translate-x-0.5 fill-current"
+								aria-hidden="true"
+							/>
+						</span>
+					</span>
+				</button>
+			)}
 			<div className="p-4">
 				<a
 					href={bookmark.url}
