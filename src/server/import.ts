@@ -8,10 +8,11 @@ import { guard, parseInput, UserError } from "./errors";
 import { parseBookmarksHtml } from "./import-parse";
 import { getOfflineMetadata } from "./metadata";
 
-// The browser sends the file's text as one JSON string. 5 MB is far above a
-// real export (thousands of bookmarks are well under 1 MB) but stops someone
+// The browser sends the file's text as one JSON string. Each bookmark costs
+// ~200 bytes (more with embedded base64 icons), so a 19,000-link Zen export is
+// ~6.6 MB. 20 MB leaves room for big libraries while still stopping someone
 // from posting something huge to make the server parse it.
-const MAX_FILE_CHARS = 5_000_000;
+const MAX_FILE_CHARS = 20_000_000;
 
 const importSchema = z.object({
 	html: z.string().max(MAX_FILE_CHARS, "That file is too large to import"),
