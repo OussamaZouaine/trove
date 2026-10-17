@@ -141,6 +141,10 @@ function LinkCard({ bookmark }: { bookmark: Bookmark }) {
 	// we track failures and swap in the placeholder.
 	const [imageFailed, setImageFailed] = useState(false);
 	const showImage = bookmark.image && !imageFailed;
+	// getMetadata falls back to a 128px favicon when a site has no preview image.
+	// Stretched over a 16:9 slot it turns into a blurry blob, so we show it at
+	// its natural small size, centered on a neutral background instead.
+	const isFavicon = bookmark.image?.includes("google.com/s2/favicons");
 
 	return (
 		// The whole card is one link, so the entire surface is clickable.
@@ -152,7 +156,17 @@ function LinkCard({ bookmark }: { bookmark: Bookmark }) {
 			rel="noopener noreferrer"
 			className={`${cardClass} transition-colors hover:border-brand/40`}
 		>
-			{showImage ? (
+			{showImage && isFavicon ? (
+				<div className="flex aspect-video w-full items-center justify-center bg-muted">
+					<img
+						src={bookmark.image ?? undefined}
+						alt=""
+						className="size-12 rounded-lg"
+						loading="lazy"
+						onError={() => setImageFailed(true)}
+					/>
+				</div>
+			) : showImage ? (
 				<img
 					src={bookmark.image ?? undefined}
 					alt=""
