@@ -21,23 +21,64 @@ const searchSchema = z.object({
 	kind: z.enum(["video", "link"]).optional().catch(undefined),
 });
 
+// CONCEPT: `loaderDeps` tells the router which search params the loader reads.
+// When `kind` changes the loader re-runs (and its result is cached per value);
+// without it the loader would not know the filter changed. The loader receives
+// the deps as `deps`, because loaders can't read the URL directly.
 export const Route = createFileRoute("/_app/")({
 	validateSearch: searchSchema,
-	loader: () => getBookmarks(),
+	loaderDeps: ({ search }) => ({ kind: search.kind }),
+	// Only the FIRST page is loaded here (and server-rendered). Later pages are
+	// fetched on demand by the "Load more" button.
+	loader: ({ deps }) => getBookmarks({ data: { kind: deps.kind } }),
 	component: Home,
 });
 
+type Page = Awaited<ReturnType<typeof getBookmarks>>;
+
 function Home() {
-	const bookmarks = Route.useLoaderData();
+	const firstPage = Route.useLoaderData();
 	// CONCEPT: `Route.useSearch()` returns the validated search params, fully typed.
 	const { kind } = Route.useSearch();
-	// We filter the list the loader already fetched instead of asking the server
-	// again: it is the same data, and the switch is instant. YouTube rows are
-	// "video"; everything else (including old rows with no kind) is a "link".
-	const visible = kind
-		? bookmarks.filter((b) => (b.kind === "youtube") === (kind === "video"))
-		: bookmarks;
 	const router = useRouter();
+
+	// Pages fetched after the first one. They are remembered together with the
+	// loader result they were appended to (`base`): when the loader re-runs
+	// (filter change, add, delete) it returns a new object, `base` no longer
+	// matches, and we start again from the fresh first page. That avoids showing
+	// stale rows, with no effect needed to "reset" state.
+	const [more, setMore] = useState<{
+		base: Page;
+		items: Page["items"];
+		nextCursor: number | null;
+	} | null>(null);
+	const appended = more?.base === firstPage ? more : null;
+	const bookmarks = appended
+		? [...firstPage.items, ...appended.items]
+		: firstPage.items;
+	const nextCursor = appended ? appended.nextCursor : firstPage.nextCursor;
+
+	const loadPage = useServerFn(getBookmarks);
+	const [loadingMore, setLoadingMore] = useState(false);
+	const [moreError, setMoreError] = useState("");
+
+	async function handleLoadMore() {
+		if (nextCursor === null) return;
+		setLoadingMore(true);
+		setMoreError("");
+		try {
+			const page = await loadPage({ data: { kind, cursor: nextCursor } });
+			setMore({
+				base: firstPage,
+				items: [...(appended?.items ?? []), ...page.items],
+				nextCursor: page.nextCursor,
+			});
+		} catch (e) {
+			setMoreError(e instanceof Error ? e.message : "Something went wrong");
+		} finally {
+			setLoadingMore(false);
+		}
+	}
 
 	// CONCEPT: `useServerFn` wraps a server function so it plays well with the
 	// router (for example it handles redirects thrown from the server).
@@ -76,9 +117,9 @@ function Home() {
 					Everything you saved
 				</h1>
 				<p className="text-sm text-muted-foreground">
-					{bookmarks.length === 1
+					{firstPage.total === 1
 						? "1 bookmark"
-						: `${bookmarks.length} bookmarks`}
+						: `${firstPage.total.toLocaleString("en-US")} bookmarks`}
 					{" · "}close the tab, keep the find.
 				</p>
 			</header>
@@ -128,25 +169,45 @@ function Home() {
 						<FilterPill kind="link">Links</FilterPill>
 					</nav>
 				</div>
-				{visible.length === 0 ? (
+				{bookmarks.length === 0 ? (
 					<p className="py-12 text-center text-muted-foreground">
-						{bookmarks.length === 0
-							? "Nothing saved yet. Paste a link above to get started."
-							: `No ${kind === "video" ? "videos" : "links"} saved yet.`}
+						{kind
+							? `No ${kind === "video" ? "videos" : "links"} saved yet.`
+							: "Nothing saved yet. Paste a link above to get started."}
 					</p>
 				) : (
-					// Responsive grid: the column count is chosen by viewport width using
-					// Tailwind's mobile-first breakpoints (1 column by default, 2 from
-					// `sm`, 3 from `lg`).
-					<ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-						{visible.map((bookmark) => (
-							// `key` lets React match list items between renders (needed
-							// because the list changes when bookmarks are added/removed).
-							<li key={bookmark.id}>
-								<BookmarkCard bookmark={bookmark} />
-							</li>
-						))}
-					</ul>
+					<>
+						{/* Responsive grid: the column count is chosen by viewport width
+							    using Tailwind's mobile-first breakpoints (1 column by default,
+							    2 from `sm`, 3 from `lg`). */}
+						<ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+							{bookmarks.map((bookmark) => (
+								// `key` lets React match list items between renders (needed
+								// because the list changes when bookmarks are added/removed).
+								<li key={bookmark.id}>
+									<BookmarkCard bookmark={bookmark} />
+								</li>
+							))}
+						</ul>
+						{nextCursor !== null && (
+							<div className="flex flex-col items-center gap-2 pt-2">
+								<Button
+									type="button"
+									variant="outline"
+									className="h-10 px-5"
+									disabled={loadingMore}
+									onClick={handleLoadMore}
+								>
+									{loadingMore ? "Loading..." : "Load more"}
+								</Button>
+								{moreError && (
+									<p role="alert" className="text-sm text-destructive">
+										{moreError}
+									</p>
+								)}
+							</div>
+						)}
+					</>
 				)}
 			</section>
 		</div>

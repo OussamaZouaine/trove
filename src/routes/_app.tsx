@@ -20,9 +20,11 @@ function AppLayout() {
 					<Wordmark />
 				</header>
 				{/* `min-w-0` on the flex parent above lets long titles shrink
-				    instead of stretching the page sideways. The content hugs the
-				    sidebar (no `mx-auto`) like the design, and is capped at 6xl. */}
-				<main className="w-full max-w-6xl flex-1 p-4 sm:p-8 lg:px-12 lg:py-10">
+				    instead of stretching the page sideways. Content is capped at 6xl
+					    and centered (`mx-auto`) in the space beside the sidebar, so on a
+					    wide monitor it isn't stuck to the left edge. All pages share this.
+				    */}
+				<main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-8 lg:px-12 lg:py-10">
 					<Outlet />
 				</main>
 			</div>

@@ -6,7 +6,7 @@
 // from loaders and components like a normal async function. On the client the
 // bundler replaces it with a fetch to an auto-generated endpoint.
 import { createServerFn } from "@tanstack/react-start";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db";
 import { bookmarks } from "#/db/schema";
@@ -15,17 +15,72 @@ import { getMetadata } from "./metadata";
 import { assertPublicUrl } from "./ssrf";
 import { normalizeUrl, withProtocol } from "./url";
 
-// GET function: used by the route loader to read data.
-// No input, so no validator is needed.
+// Bookmarks per page. 24 divides evenly into the 2- and 3-column grids, so the
+// last row of a full page is never ragged.
+const PAGE_SIZE = 24;
+
+// `kind` filters in SQL (not in the browser) because the browser only ever
+// holds one page. `cursor` is the id of the last bookmark already shown.
+const listSchema = z.object({
+	kind: z.enum(["video", "link"]).optional(),
+	cursor: z.number().int().positive().optional(),
+});
+
+// GET function: used by the route loader (first page) and by "Load more".
+//
+// CONCEPT: keyset (cursor) pagination. Instead of `OFFSET 48` (which skips and
+// repeats rows when something is added or deleted between two requests, and
+// gets slower the deeper you go), we ask for "the next rows older than the last
+// one I saw". With `serial` ids, "newest first" is the same order as "highest
+// id first", so the id is a cursor that is exact (no timestamp rounding, no
+// ties: an import inserts thousands of rows with the same `createdAt`).
 //
 // Every handler body is wrapped in `guard` (see errors.ts) so that an unexpected
 // failure, such as the database being down, never leaks its raw message.
-export const getBookmarks = createServerFn({ method: "GET" }).handler(() =>
-	guard(async () => {
-		// Newest first, as the plan asks.
-		return db.select().from(bookmarks).orderBy(desc(bookmarks.createdAt));
-	}),
-);
+export const getBookmarks = createServerFn({ method: "GET" })
+	.validator((input: unknown) => parseInput(listSchema, input ?? {}))
+	.handler(({ data }) =>
+		guard(async () => {
+			// Rows with no `kind` (saved before the column existed) count as links,
+			// and `ne` alone would drop them because `NULL <> 'youtube'` is unknown.
+			const kindFilter =
+				data.kind === "video"
+					? eq(bookmarks.kind, "youtube")
+					: data.kind === "link"
+						? or(isNull(bookmarks.kind), ne(bookmarks.kind, "youtube"))
+						: undefined;
+
+			// `and()` ignores undefined parts, so no filter / no cursor just works.
+			const [rows, [{ total }]] = await Promise.all([
+				db
+					.select()
+					.from(bookmarks)
+					.where(
+						and(
+							kindFilter,
+							data.cursor ? lt(bookmarks.id, data.cursor) : undefined,
+						),
+					)
+					.orderBy(desc(bookmarks.id))
+					// One extra row tells us whether another page exists, without a
+					// second query.
+					.limit(PAGE_SIZE + 1),
+				// Total for the current filter, for the "N bookmarks" header.
+				db
+					.select({ total: sql<number>`count(*)::int` })
+					.from(bookmarks)
+					.where(kindFilter),
+			]);
+
+			const hasMore = rows.length > PAGE_SIZE;
+			const items = hasMore ? rows.slice(0, PAGE_SIZE) : rows;
+			return {
+				items,
+				total,
+				nextCursor: hasMore ? items[items.length - 1].id : null,
+			};
+		}),
+	);
 
 // Input schema, defined once so the validator and its error messages live
 // together. Why not `z.string().url()`? It accepts schemes like `javascript:`,
