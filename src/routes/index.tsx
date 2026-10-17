@@ -78,7 +78,9 @@ function Home() {
 							rel="noopener noreferrer"
 							className="break-all underline"
 						>
-							{bookmark.url}
+							{/* Plain-text stand-in until the cards UI (phase 3);
+							    older rows saved before phase 2 have no title. */}
+							{bookmark.title ?? bookmark.url}
 						</a>
 					</li>
 				))}
