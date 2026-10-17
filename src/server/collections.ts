@@ -40,7 +40,10 @@ export const getCollections = createServerFn({ method: "GET" }).handler(() =>
 
 		const covers = new Map<number, string[]>();
 		for (const { collectionId, image } of images) {
+			// Favicons are tiny; stretched over a cover tile they turn into blurry
+			// blobs (same reason bookmark cards show them small), so skip them.
 			if (collectionId === null || !image) continue;
+			if (image.includes("google.com/s2/favicons")) continue;
 			const list = covers.get(collectionId) ?? [];
 			if (list.length < COVERS) list.push(image);
 			covers.set(collectionId, list);
