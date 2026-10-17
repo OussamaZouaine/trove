@@ -1,4 +1,13 @@
-import { pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+
+// A named group of bookmarks, like a folder. Declared before `bookmarks`
+// because that table points at it.
+export const collections = pgTable("collections", {
+	id: serial("id").primaryKey(),
+	// Unique so two collections can't share a name (the UI would show twins).
+	name: text("name").notNull().unique(),
+	createdAt: timestamp("created_at").defaultNow().notNull(),
+});
 
 export const bookmarks = pgTable("bookmarks", {
 	id: serial("id").primaryKey(),
@@ -17,4 +26,10 @@ export const bookmarks = pgTable("bookmarks", {
 	image: text("image"),
 	embedUrl: text("embed_url"),
 	createdAt: timestamp("created_at").defaultNow().notNull(),
+	// A bookmark is in at most one collection (null = only in "All saved").
+	// `onDelete: "set null"`: deleting a collection must NOT delete the links in
+	// it; they just go back to being uncollected.
+	collectionId: integer("collection_id").references(() => collections.id, {
+		onDelete: "set null",
+	}),
 });
