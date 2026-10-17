@@ -50,8 +50,9 @@ function NavLink({
 				className: "bg-accent font-semibold text-accent-foreground",
 			}}
 			// `exact` so "/" is only active on the home page, not on every URL
-			// that starts with "/".
-			activeOptions={{ exact: true }}
+			// that starts with "/". `includeSearch: false` ignores the query string,
+			// so "All saved" stays highlighted while a type filter (`?kind=...`) is on.
+			activeOptions={{ exact: true, includeSearch: false }}
 		>
 			{icon}
 			{children}
