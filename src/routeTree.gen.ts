@@ -14,6 +14,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppImportRouteImport } from './routes/_app/import'
 import { Route as AppCollectionsIndexRouteImport } from './routes/_app/collections.index'
 import { Route as AppCollectionsIdRouteImport } from './routes/_app/collections.$id'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -39,17 +40,24 @@ const AppCollectionsIdRoute = AppCollectionsIdRouteImport.update({
   path: '/collections/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/import': typeof AppImportRoute
   '/collections/$id': typeof AppCollectionsIdRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/collections/': typeof AppCollectionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/import': typeof AppImportRoute
   '/': typeof AppIndexRoute
   '/collections/$id': typeof AppCollectionsIdRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/collections': typeof AppCollectionsIndexRoute
 }
 export interface FileRoutesById {
@@ -58,24 +66,28 @@ export interface FileRoutesById {
   '/_app/import': typeof AppImportRoute
   '/_app/': typeof AppIndexRoute
   '/_app/collections/$id': typeof AppCollectionsIdRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/_app/collections/': typeof AppCollectionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/import' | '/collections/$id' | '/collections/'
+  fullPaths:
+    '/' | '/import' | '/collections/$id' | '/api/auth/$' | '/collections/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/import' | '/' | '/collections/$id' | '/collections'
+  to: '/import' | '/' | '/collections/$id' | '/api/auth/$' | '/collections'
   id:
     | '__root__'
     | '/_app'
     | '/_app/import'
     | '/_app/'
     | '/_app/collections/$id'
+    | '/api/auth/$'
     | '/_app/collections/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -115,6 +127,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCollectionsIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -136,6 +155,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
