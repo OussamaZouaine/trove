@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { AppSidebar, MobileTopBar } from "#/components/app-sidebar";
+import { AppHeader } from "#/components/app-header";
+import { AppSidebar } from "#/components/app-sidebar";
 import { getSession } from "#/server/auth";
 import { getCollectionNames } from "#/server/collections";
 
@@ -38,8 +39,9 @@ function AppLayout() {
 		<div className="flex min-h-screen">
 			<AppSidebar />
 			<div className="flex min-w-0 flex-1 flex-col">
-				{/* Mobile-only top bar (logo + menu), hidden once the sidebar appears. */}
-				<MobileTopBar />
+				{/* Always-visible top bar: breadcrumb, page actions, and (on phones)
+				    the menu button. */}
+				<AppHeader />
 				{/* `min-w-0` on the flex parent above lets long titles shrink
 				    instead of stretching the page sideways. Content is capped at 6xl
 					    and centered (`mx-auto`) in the space beside the sidebar, so on a

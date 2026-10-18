@@ -9,7 +9,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, desc, eq, ilike, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db";
-import { bookmarks } from "#/db/schema";
+import { bookmarks, collections } from "#/db/schema";
 import { authMiddleware } from "./auth";
 import { guard, parseInput, UserError } from "./errors";
 import { getMetadata } from "./metadata";
@@ -148,6 +148,9 @@ const addBookmarkSchema = z.object({
 		// a valid http(s) URL. The result is what gets saved (and compared for
 		// duplicates), so tracking params never reach the database.
 		.transform(normalizeUrl),
+	// Save straight into this collection (the "New bookmark" button on a
+	// collection page). Left out = not in any collection.
+	collectionId: z.number().int().positive().optional(),
 });
 
 // POST function: it mutates data, so it uses POST (GET must stay side-effect
@@ -165,6 +168,16 @@ export const addBookmark = createServerFn({ method: "POST" })
 			// Refuse localhost and private-network addresses up front (SSRF, see
 			// ssrf.ts). The error message is safe to show: it names no internals.
 			await assertPublicUrl(new URL(data.url));
+
+			// A collection that was deleted in another tab would otherwise fail on
+			// the foreign key; check first so the message is readable.
+			if (data.collectionId !== undefined) {
+				const [found] = await db
+					.select({ id: collections.id })
+					.from(collections)
+					.where(eq(collections.id, data.collectionId));
+				if (!found) throw new UserError("That collection no longer exists");
+			}
 
 			// Check for a duplicate BEFORE fetching metadata: the fetch can take up
 			// to ~8s, and there is no point downloading a page we already have.
@@ -188,7 +201,11 @@ export const addBookmark = createServerFn({ method: "POST" })
 			// answer with the same friendly message.
 			const [created] = await db
 				.insert(bookmarks)
-				.values({ url: data.url, ...metadata })
+				.values({
+					url: data.url,
+					...metadata,
+					collectionId: data.collectionId ?? null,
+				})
 				.onConflictDoNothing({ target: bookmarks.url })
 				.returning();
 			if (!created) {

@@ -1,5 +1,4 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { z } from "zod";
 import { PagedBookmarks } from "#/components/paged-bookmarks";
 import { RenameCollection } from "#/components/rename-collection";
@@ -48,22 +47,13 @@ function CollectionPage() {
 
 	return (
 		<div className="flex flex-col gap-8">
-			<header className="flex flex-col gap-3">
-				<Link
-					to="/collections"
-					className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
-				>
-					<ArrowLeft className="size-4" aria-hidden="true" />
-					All collections
-				</Link>
-				<div className="flex flex-col gap-1.5">
-					<RenameCollection id={collection.id} name={collection.name} />
-					<p className="text-sm text-muted-foreground">
-						{firstPage.total === 1
-							? "1 bookmark"
-							: `${firstPage.total.toLocaleString("en-US")} bookmarks`}
-					</p>
-				</div>
+			<header className="flex flex-col gap-1.5">
+				<RenameCollection id={collection.id} name={collection.name} />
+				<p className="text-sm text-muted-foreground">
+					{firstPage.total === 1
+						? "1 bookmark"
+						: `${firstPage.total.toLocaleString("en-US")} bookmarks`}
+				</p>
 			</header>
 			<PagedBookmarks
 				firstPage={firstPage}
@@ -81,7 +71,10 @@ function CollectionPage() {
 				}
 				view={view}
 				onViewChange={(next) =>
-					navigate({ search: { view: next }, replace: true })
+					navigate({
+						search: (prev) => ({ ...prev, view: next }),
+						replace: true,
+					})
 				}
 				empty="Nothing here yet. Use the folder button on any bookmark to add it."
 			/>

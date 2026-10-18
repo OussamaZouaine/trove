@@ -1,5 +1,5 @@
 import { Trash2 } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -30,6 +30,7 @@ export function ConfirmDeleteDialog({
 	description,
 	subject,
 	onConfirm,
+	trigger,
 }: {
 	// Accessible name of the trash button, e.g. "Delete bookmark".
 	triggerLabel: string;
@@ -41,6 +42,9 @@ export function ConfirmDeleteDialog({
 	subject: string;
 	// Does the deletion. Throw (or reject) to show an error and keep the dialog.
 	onConfirm: () => Promise<void>;
+	// Replaces the default small trash icon button, for places with more room
+	// (the page header uses a labelled "Delete" button).
+	trigger?: ReactNode;
 }) {
 	const [open, setOpen] = useState(false);
 	const [deleting, setDeleting] = useState(false);
@@ -72,15 +76,17 @@ export function ConfirmDeleteDialog({
 			{/* `asChild` makes our Button the trigger itself, so there is no extra
 			    wrapper element inside the card's corner. */}
 			<AlertDialogTrigger asChild>
-				<Button
-					type="button"
-					variant="secondary"
-					size="icon-sm"
-					className="bg-background/90 shadow-sm hover:bg-destructive/10 hover:text-destructive"
-					aria-label={triggerLabel}
-				>
-					<Trash2 aria-hidden="true" />
-				</Button>
+				{trigger ?? (
+					<Button
+						type="button"
+						variant="secondary"
+						size="icon-sm"
+						className="bg-background/90 shadow-sm hover:bg-destructive/10 hover:text-destructive"
+						aria-label={triggerLabel}
+					>
+						<Trash2 aria-hidden="true" />
+					</Button>
+				)}
 			</AlertDialogTrigger>
 			<AlertDialogContent>
 				<AlertDialogHeader>

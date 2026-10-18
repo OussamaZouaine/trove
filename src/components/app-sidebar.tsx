@@ -1,9 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { Folder, Gem, Home, Menu, Settings, Upload, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Folder, Gem, Home, Settings, Upload } from "lucide-react";
 
 // The app's left navigation. It is shown from the `md` breakpoint up; on
-// phones the layout renders a slim top bar instead (`MobileTopBar` below),
+// phones the app header (`app-header.tsx`) offers the same links in a drawer,
 // because a 256px sidebar would eat most of a phone screen.
 export function AppSidebar() {
 	return (
@@ -29,7 +28,7 @@ export function AppSidebar() {
 
 // The three destinations, shared by the sidebar and the phone menu so they can
 // never drift apart. `onNavigate` lets the phone menu close itself on a tap.
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 	return (
 		<>
 			<NavLink to="/" icon={<Home />} onNavigate={onNavigate}>
@@ -50,7 +49,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 	);
 }
 
-function SettingsLink({ onNavigate }: { onNavigate?: () => void }) {
+export function SettingsLink({ onNavigate }: { onNavigate?: () => void }) {
 	return (
 		<NavLink to="/settings" icon={<Settings />} onNavigate={onNavigate}>
 			Settings
@@ -58,52 +57,7 @@ function SettingsLink({ onNavigate }: { onNavigate?: () => void }) {
 	);
 }
 
-// Phone-only top bar: logo on the left, a menu button on the right that drops
-// the same links down. Without it a phone had no way to reach Collections or
-// Import, since the sidebar is hidden below `md`.
-export function MobileTopBar() {
-	const [open, setOpen] = useState(false);
-
-	// Escape closes the menu (keyboard users expect it). The listener only exists
-	// while the menu is open.
-	useEffect(() => {
-		if (!open) return;
-		const onKey = (e: KeyboardEvent) => {
-			if (e.key === "Escape") setOpen(false);
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [open]);
-
-	return (
-		// `relative` is the anchor for the absolutely positioned menu panel.
-		<header className="relative flex h-14 items-center justify-between border-b px-2 md:hidden">
-			<Wordmark />
-			<button
-				type="button"
-				aria-label={open ? "Close menu" : "Open menu"}
-				aria-expanded={open}
-				aria-controls="mobile-menu"
-				onClick={() => setOpen(!open)}
-				className="flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground [&_svg]:size-5"
-			>
-				{open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
-			</button>
-			{open && (
-				<nav
-					id="mobile-menu"
-					aria-label="Main"
-					className="absolute inset-x-0 top-full z-30 flex flex-col gap-0.5 border-b bg-background p-2 shadow-lg"
-				>
-					<NavLinks onNavigate={() => setOpen(false)} />
-					<SettingsLink onNavigate={() => setOpen(false)} />
-				</nav>
-			)}
-		</header>
-	);
-}
-
-// Logo mark + name. Reused by the mobile top bar.
+// Logo mark + name. Reused by the phone menu drawer.
 export function Wordmark() {
 	return (
 		<div className="flex items-center gap-2.5 px-2">
