@@ -103,7 +103,11 @@ function CollectionCard({ collection }: { collection: Collection }) {
 				</div>
 			</Link>
 			<div className="absolute top-2 right-2">
-				<DeleteCollectionButton id={collection.id} />
+				<DeleteCollectionButton
+					id={collection.id}
+					name={collection.name}
+					count={collection.count}
+				/>
 			</div>
 		</div>
 	);
