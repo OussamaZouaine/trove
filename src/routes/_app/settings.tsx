@@ -1,10 +1,12 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { LogOut } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { Download, LogOut } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
+import { exportBookmarks } from "#/server/export";
 
 export const Route = createFileRoute("/_app/settings")({
 	component: SettingsPage,
@@ -43,6 +45,9 @@ function SettingsPage() {
 				</Section>
 				<Section title="Password" description="Change it whenever you like.">
 					<ChangePassword />
+				</Section>
+				<Section title="Your data" description="It is yours. Take it with you.">
+					<ExportData />
 				</Section>
 				<Section
 					title="Sign out"
@@ -242,6 +247,70 @@ function ChangePassword() {
 				{busy ? "Saving..." : "Change password"}
 			</Button>
 		</form>
+	);
+}
+
+// Export: asks the server for the file's text, then makes the browser download
+// it. A download from JavaScript works by wrapping the text in a Blob (an
+// in-memory file), pointing a temporary <a download> at it and clicking it.
+function ExportData() {
+	const exportFn = useServerFn(exportBookmarks);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState("");
+	const [count, setCount] = useState<number | null>(null);
+
+	async function handleExport() {
+		setBusy(true);
+		setError("");
+		setCount(null);
+		try {
+			const { html, count } = await exportFn();
+			const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+			const link = document.createElement("a");
+			link.href = url;
+			link.download = `trove-bookmarks-${new Date().toISOString().slice(0, 10)}.html`;
+			link.click();
+			// Free the in-memory file once the browser has started the download.
+			URL.revokeObjectURL(url);
+			setCount(count);
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Could not export.");
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	return (
+		<div className="flex flex-col gap-3">
+			<div className="flex flex-wrap items-center justify-between gap-4">
+				<div className="flex flex-col gap-0.5">
+					<p className="text-sm font-semibold">Export bookmarks</p>
+					<p className="text-sm text-muted-foreground">
+						Download everything as a standard HTML file.
+					</p>
+				</div>
+				<Button
+					type="button"
+					variant="outline"
+					onClick={handleExport}
+					disabled={busy}
+					className="h-11 px-5"
+				>
+					<Download aria-hidden="true" />
+					{busy ? "Preparing..." : "Export"}
+				</Button>
+			</div>
+			{error && (
+				<p role="alert" className="text-sm font-medium text-destructive">
+					{error}
+				</p>
+			)}
+			{count !== null && (
+				<output className="text-sm font-medium text-mint">
+					Exported {count.toLocaleString("en-US")} bookmarks.
+				</output>
+			)}
+		</div>
 	);
 }
 

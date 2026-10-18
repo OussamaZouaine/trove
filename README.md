@@ -25,6 +25,7 @@ The step-by-step roadmap is in [PLAN.md](./PLAN.md).
 - Import a browser bookmarks export (HTML) at `/import`. Links are saved without fetching previews, so a big file imports fast; repeats and non-web links are skipped and counted. Optionally each folder in the file becomes a collection.
 - Collections: group bookmarks, open a collection's page, move one bookmark from its card or many at once with "Select". The board loads 24 bookmarks at a time ("Load more"), so thousands of links stay fast.
 - Private by default: every page redirects to `/sign-in` and every server function checks the session. There is exactly one account (public sign-up is off); `/settings` has change password and sign out.
+- Export everything from Settings as a standard bookmarks HTML file (collections become folders), which Import reads back.
 - Duplicates are blocked, tracking params (`utm_*`, `fbclid`...) are stripped, and links to private or local addresses are refused (SSRF protection).
 
 ## Getting started
@@ -62,6 +63,7 @@ src/
     collections.ts  server functions: collections and moving bookmarks into them
     import.ts     server function: bulk import of a bookmarks file
     import-parse.ts  parses the exported HTML into a clean link list
+    export.ts     server function: builds the bookmarks HTML file for download
     metadata.ts   builds the preview for a URL
     ssrf.ts       blocks private addresses, limits redirects and page size
     url.ts        URL cleaning and normalization
