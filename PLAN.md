@@ -82,12 +82,39 @@ Trove is a personal site to save favorite links, videos and anything else. Paste
 
 **Done when:** `http://localhost`, `http://192.168.1.1` and similar are rejected, and duplicates are blocked.
 
+## Phase 6: Auth (sign in, protect everything, Settings)
+
+**Decision: Better Auth** (email + password), not Clerk, Auth.js or hand-rolled. Why:
+- It stores users and sessions in OUR Postgres through the Drizzle adapter, so no external service and no account to depend on.
+- It has an official TanStack Start integration (a cookie plugin and a catch-all route handler).
+- Hand-rolling password hashing, session cookies, CSRF and rate limiting is the classic place for subtle security bugs; a library has already been through that.
+- Lucia is deprecated; Auth.js has no first-class TanStack Start support; Clerk is hosted and overkill for a personal app.
+
+**Scope decision: single user.** The app is gated behind one account (sign-up is disabled once yours exists). Bookmarks and collections stay global, so the existing ~4,200 bookmarks need no migration. Going multi-user later means a `userId` column on `bookmarks` and `collections` and making `url` / `name` unique per user.
+
+Steps, one commit each, check each in Chrome. Check the current Better Auth docs (Context7) before each step; the API moves.
+
+1. **Install and configure.** `better-auth`. `src/lib/auth.ts`: `betterAuth` with `drizzleAdapter(db, { provider: "pg" })`, `emailAndPassword: { enabled: true, disableSignUp: true }`, and `tanstackStartCookies()` as the LAST plugin. `.env` / `.env.example`: `BETTER_AUTH_SECRET` (random, 32+ chars) and `BETTER_AUTH_URL`.
+2. **Schema.** Generate the auth tables with the Better Auth CLI (`auth generate --adapter drizzle`), copy `user`, `session`, `account`, `verification` into `src/db/schema.ts`, then `pnpm drizzle-kit push`.
+3. **Mount the handler.** `src/routes/api/auth/$.tsx` forwards GET and POST to `auth.handler`.
+4. **Create your account.** A one-off script (`scripts/create-user.ts`) that creates the single user. Sign-up is disabled for the public API, so the script needs its own path (an auth instance with sign-up on, or the internal adapter). Verify what the docs allow.
+5. **Session helper.** `src/server/auth.functions.ts`: `getSession` server function (reads request headers).
+6. **Sign in page.** `src/routes/sign-in.tsx` OUTSIDE `_app` (no sidebar), built from the "Sign in" screen in Paper. Redirects to `/` when already signed in. Errors in plain words ("Wrong email or password").
+7. **Gate the pages.** `_app.tsx` `beforeLoad`: no session -> `redirect` to `/sign-in`; put `user` in route context.
+8. **Gate the server functions (the part people forget).** `beforeLoad` only protects pages. Every `createServerFn` is also a public HTTP endpoint, so each one (bookmarks, collections, import) must check the session itself. Use one shared middleware (`createMiddleware`) added with `.middleware([...])`, so a new function can't forget it. Verify with a logged-out `curl`: every endpoint must answer 401.
+9. **Sign out + Settings.** Settings page from the Paper design (email, change password, sign out), user menu or Settings link in the sidebar. Resolve the "Settings in the sidebar" mismatch listed in `CLAUDE.md`.
+10. **Hardening.** Rate limit sign-in (built in; enable it outside dev), secure cookies in production, `trustedOrigins`, confirm cookies are `HttpOnly` and `SameSite`.
+
+**Done when:** a logged-out visitor can reach nothing (pages redirect, server functions return 401), you can sign in and out, and nobody can create a second account.
+
+**Left out on purpose:** password reset by email (needs an email provider; the recovery path is the script from step 4), social login, 2FA.
+
 ---
 
 ## Later (do NOT build yet)
 
 - Tags/collections and search
-- Auth (needed before any public deploy)
+- Multi-user accounts (Phase 6 is single-user)
 - Import browser bookmarks (HTML export)
 - Browser extension or "share to Trove" button
 - Vimeo, Spotify, Twitter/X embeds
