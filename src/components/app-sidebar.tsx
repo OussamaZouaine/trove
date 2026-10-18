@@ -7,7 +7,13 @@ import { useEffect, useState } from "react";
 // because a 256px sidebar would eat most of a phone screen.
 export function AppSidebar() {
 	return (
-		<aside className="hidden w-64 shrink-0 flex-col gap-6 border-r bg-sidebar px-4 py-6 md:flex">
+		// CSS trick: `sticky top-0 h-screen self-start` pins the sidebar to the
+		// window and gives it exactly the screen's height. Without it the flex
+		// parent stretches the sidebar to the full height of the page, so on a long
+		// page (the board) `mt-auto` pushed Settings thousands of pixels down,
+		// out of sight. `overflow-y-auto` keeps the links reachable on a very short
+		// window.
+		<aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-6 self-start overflow-y-auto border-r bg-sidebar px-4 py-6 md:flex">
 			<Wordmark />
 			<nav aria-label="Main" className="flex flex-col gap-0.5">
 				<NavLinks />
