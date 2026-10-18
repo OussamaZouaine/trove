@@ -9,11 +9,15 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { db } from "#/db";
+import * as schema from "#/db/schema";
 
+// Reads BETTER_AUTH_SECRET (signs cookies) and BETTER_AUTH_URL (the app's
+// public address) from the environment on its own.
 export const auth = betterAuth({
-	// Reads BETTER_AUTH_SECRET (signs cookies) and BETTER_AUTH_URL (the app's
-	// public address) from the environment on its own.
-	database: drizzleAdapter(db, { provider: "pg" }),
+	// Our `db` was created without a schema, so the adapter is told where the
+	// tables are. It finds them by the names `user`, `session`, `account` and
+	// `verification`; the extra tables in this module are simply ignored.
+	database: drizzleAdapter(db, { provider: "pg", schema }),
 
 	emailAndPassword: {
 		enabled: true,
