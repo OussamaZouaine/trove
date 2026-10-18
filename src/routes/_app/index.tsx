@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import { z } from "zod";
 import { EmptyBoard } from "#/components/empty-board";
 import { PagedBookmarks } from "#/components/paged-bookmarks";
+import { SearchBox } from "#/components/search-box";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { addBookmark, getBookmarks } from "#/server/bookmarks";
@@ -26,6 +27,8 @@ import { addBookmark, getBookmarks } from "#/server/bookmarks";
 const searchSchema = z.object({
 	kind: z.enum(["video", "link"]).optional().catch(undefined),
 	view: z.enum(["grid", "list"]).optional().catch(undefined),
+	// Search text (title or site). Capped like the server's own limit.
+	q: z.string().max(100).optional().catch(undefined),
 });
 
 // CONCEPT: `loaderDeps` tells the router which search params the loader reads.
@@ -34,17 +37,17 @@ const searchSchema = z.object({
 // the deps as `deps`, because loaders can't read the URL directly.
 export const Route = createFileRoute("/_app/")({
 	validateSearch: searchSchema,
-	loaderDeps: ({ search }) => ({ kind: search.kind }),
+	loaderDeps: ({ search }) => ({ kind: search.kind, q: search.q }),
 	// Only the FIRST page is loaded here (and server-rendered). Later pages are
 	// fetched on demand by the "Load more" button.
-	loader: ({ deps }) => getBookmarks({ data: { kind: deps.kind } }),
+	loader: ({ deps }) => getBookmarks({ data: { kind: deps.kind, q: deps.q } }),
 	component: Home,
 });
 
 function Home() {
 	const firstPage = Route.useLoaderData();
 	// CONCEPT: `Route.useSearch()` returns the validated search params, fully typed.
-	const { kind, view = "grid" } = Route.useSearch();
+	const { kind, q = "", view = "grid" } = Route.useSearch();
 	// CONCEPT: `Route.useNavigate()` is `useNavigate` already bound to this route,
 	// so `search` is type-checked against `searchSchema`. A function updater gets
 	// the current params, so changing `view` keeps `kind`. `replace` swaps the
@@ -59,8 +62,9 @@ function Home() {
 	const [url, setUrl] = useState("");
 	const [error, setError] = useState("");
 	const [saving, setSaving] = useState(false);
-	// Truly empty board (not just an empty filter): show the welcome state.
-	const isEmpty = !kind && firstPage.total === 0;
+	// Truly empty board (not just an empty filter or a search with no matches,
+	// which must keep the toolbar so it can be cleared): show the welcome state.
+	const isEmpty = !kind && !q && firstPage.total === 0;
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		// Stop the browser's full-page form submit; we call the server function.
@@ -138,13 +142,26 @@ function Home() {
 				<section className="flex flex-col gap-4">
 					<PagedBookmarks
 						firstPage={firstPage}
-						filter={{ kind }}
+						filter={{ kind, q: q || undefined }}
 						view={view}
 						onViewChange={(next) =>
 							navigate({
 								search: (prev) => ({ ...prev, view: next }),
 								replace: true,
 							})
+						}
+						search={
+							<SearchBox
+								value={q}
+								onSearch={(next) =>
+									navigate({
+										// `undefined` removes the param, so a cleared box leaves a
+										// clean URL.
+										search: (prev) => ({ ...prev, q: next || undefined }),
+										replace: true,
+									})
+								}
+							/>
 						}
 						title={
 							<h2 className="text-xl font-semibold tracking-tight">
@@ -159,9 +176,11 @@ function Home() {
 							</nav>
 						}
 						empty={
-							kind
-								? `No ${kind === "video" ? "videos" : "links"} saved yet.`
-								: "Nothing saved yet. Paste a link above to get started."
+							q
+								? `No bookmarks match "${q}".`
+								: kind
+									? `No ${kind === "video" ? "videos" : "links"} saved yet.`
+									: "Nothing saved yet. Paste a link above to get started."
 						}
 					/>
 				</section>

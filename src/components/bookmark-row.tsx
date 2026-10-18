@@ -1,4 +1,4 @@
-import { Check, ImageOff, Play } from "lucide-react";
+import { Check, Folder, ImageOff, Play } from "lucide-react";
 import { useState } from "react";
 import { getDomain, KindTag, type Selection } from "#/components/bookmark-card";
 import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
@@ -17,11 +17,14 @@ type Bookmark = typeof bookmarks.$inferSelect;
 // action columns have fixed widths, so they line up from row to row.
 export function BookmarkRow({
 	bookmark,
+	collectionName,
 	selection,
 }: {
 	bookmark: Bookmark;
 	// Present only while the board is in select mode (see PagedBookmarks).
 	selection?: Selection;
+	// Collection to show next to the site name (see BookmarkCard).
+	collectionName?: string;
 }) {
 	const isVideo = bookmark.kind === "youtube";
 
@@ -38,10 +41,21 @@ export function BookmarkRow({
 					{bookmark.description}
 				</span>
 			)}
-			<span className="truncate text-xs font-medium text-muted-foreground">
-				{isVideo && bookmark.description
-					? `${bookmark.description} · youtube.com`
-					: getDomain(bookmark.url)}
+			<span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+				<span className="truncate">
+					{isVideo && bookmark.description
+						? `${bookmark.description} · youtube.com`
+						: getDomain(bookmark.url)}
+				</span>
+				{collectionName && (
+					<>
+						<span aria-hidden="true">·</span>
+						<Folder className="size-3 shrink-0" aria-hidden="true" />
+						<span className="truncate" title={`Collection: ${collectionName}`}>
+							{collectionName}
+						</span>
+					</>
+				)}
 			</span>
 		</span>
 	);

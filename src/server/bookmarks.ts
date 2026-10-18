@@ -6,7 +6,7 @@
 // from loaders and components like a normal async function. On the client the
 // bundler replaces it with a fetch to an auto-generated endpoint.
 import { createServerFn } from "@tanstack/react-start";
-import { and, desc, eq, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db";
 import { bookmarks } from "#/db/schema";
@@ -31,7 +31,17 @@ const listSchema = z.object({
 	// Only the bookmarks of one collection (the collection detail page).
 	collectionId: z.number().int().positive().optional(),
 	cursor: z.number().int().positive().optional(),
+	// Search text: matches a bookmark's title or its domain. Trimmed, and capped
+	// so nobody can send a megabyte of pattern.
+	q: z.string().trim().max(100).optional(),
 });
+
+// LIKE treats `%` and `_` as wildcards and `\` as the escape character. Search
+// text comes from a person typing, so those three are escaped: searching for
+// "50%" must find "50%", not everything that starts with "50".
+function escapeLike(text: string): string {
+	return text.replace(/[\\%_]/g, "\\$&");
+}
 
 // GET function: used by the route loader (first page) and by "Load more".
 //
@@ -63,6 +73,21 @@ export const getBookmarks = createServerFn({ method: "GET" })
 					? undefined
 					: eq(bookmarks.collectionId, data.collectionId);
 
+			// Search: case-insensitive "contains" on the title or on the domain.
+			// The domain is the part of the URL between the 2nd and 3rd slash
+			// (`https://www.example.com/a/b` -> `www.example.com`), so searching
+			// "example" matches the site but not a bookmark whose PATH happens to
+			// contain it. `ILIKE` is Postgres's case-insensitive LIKE. A few thousand
+			// rows are scanned in a millisecond; a trigram index would only matter
+			// at hundreds of thousands.
+			const pattern = data.q ? `%${escapeLike(data.q)}%` : undefined;
+			const searchFilter = pattern
+				? or(
+						ilike(bookmarks.title, pattern),
+						sql`split_part(${bookmarks.url}, '/', 3) ilike ${pattern}`,
+					)
+				: undefined;
+
 			// `and()` ignores undefined parts, so no filter / no cursor just works.
 			const [rows, [{ total }]] = await Promise.all([
 				db
@@ -72,6 +97,7 @@ export const getBookmarks = createServerFn({ method: "GET" })
 						and(
 							kindFilter,
 							collectionFilter,
+							searchFilter,
 							data.cursor ? lt(bookmarks.id, data.cursor) : undefined,
 						),
 					)
@@ -83,7 +109,7 @@ export const getBookmarks = createServerFn({ method: "GET" })
 				db
 					.select({ total: sql<number>`count(*)::int` })
 					.from(bookmarks)
-					.where(and(kindFilter, collectionFilter)),
+					.where(and(kindFilter, collectionFilter, searchFilter)),
 			]);
 
 			const hasMore = rows.length > PAGE_SIZE;

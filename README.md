@@ -22,6 +22,7 @@ The step-by-step roadmap is in [PLAN.md](./PLAN.md).
 - YouTube links show their thumbnail; clicking it opens the video in a dialog (grid cards and list rows alike). The player is created only while the dialog is open, so a big board stays light and closing it stops the video.
 - Other links show the page's image, title and description (falling back to the site's favicon).
 - Filter by type (All / Videos / Links) via the URL, e.g. `/?kind=video`.
+- Search by title or site (the domain, not the path) from the board or a collection page, e.g. `/?q=figma`. It works together with the type filter and is case-insensitive. Each card on the board shows the collection it is in.
 - Import a browser bookmarks export (HTML) at `/import`. Links are saved without fetching previews, so a big file imports fast; repeats and non-web links are skipped and counted. Optionally each folder in the file becomes a collection.
 - Collections: group bookmarks, open a collection's page, move one bookmark from its card or many at once with "Select". The board loads 24 bookmarks at a time ("Load more"), so thousands of links stay fast.
 - Private by default: every page redirects to `/sign-in` and every server function checks the session. There is exactly one account (public sign-up is off); `/settings` has change password and sign out.

@@ -1,4 +1,4 @@
-import { Check, ImageOff, Play } from "lucide-react";
+import { Check, Folder, ImageOff, Play } from "lucide-react";
 import { useState } from "react";
 import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
 import { MoveToCollection } from "#/components/move-to-collection";
@@ -24,19 +24,27 @@ export type Selection = { selected: boolean; onToggle: () => void };
 // for YouTube, a clickable preview for everything else.
 export function BookmarkCard({
 	bookmark,
+	collectionName,
 	selection,
 }: {
 	bookmark: Bookmark;
 	// Present only while the board is in select mode (see PagedBookmarks).
 	selection?: Selection;
+	// The name of the collection this bookmark is in, when the page wants it shown
+	// (the board does; a collection's own page doesn't, it would repeat itself).
+	collectionName?: string;
 }) {
 	// Also covers rows saved before metadata existed (kind is null): they get
 	// the link layout with their URL as the title.
 	const card =
 		bookmark.kind === "youtube" && bookmark.embedUrl ? (
-			<YoutubeCard bookmark={bookmark} embedUrl={bookmark.embedUrl} />
+			<YoutubeCard
+				bookmark={bookmark}
+				embedUrl={bookmark.embedUrl}
+				collectionName={collectionName}
+			/>
 		) : (
-			<LinkCard bookmark={bookmark} />
+			<LinkCard bookmark={bookmark} collectionName={collectionName} />
 		);
 
 	// The controls are SIBLINGS of the card, positioned over its top-right
@@ -108,12 +116,31 @@ export function KindTag({ kind }: { kind: "video" | "link" }) {
 	);
 }
 
+// A quiet outlined pill with a folder icon: which collection this bookmark is in.
+// Outlined (not filled) so it doesn't compete with the coloured kind tag beside
+// it. It is plain text, not a link, because a link card is itself one big <a>
+// and links can't nest. `min-w-0` + `truncate` keep a long name from stretching
+// the card.
+export function CollectionTag({ name }: { name: string }) {
+	return (
+		<span
+			title={`Collection: ${name}`}
+			className="inline-flex h-6 max-w-40 min-w-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium text-muted-foreground"
+		>
+			<Folder className="size-3 shrink-0" aria-hidden="true" />
+			<span className="truncate">{name}</span>
+		</span>
+	);
+}
+
 function YoutubeCard({
 	bookmark,
+	collectionName,
 	embedUrl,
 }: {
 	bookmark: Bookmark;
 	embedUrl: string;
+	collectionName?: string;
 }) {
 	const title = bookmark.title ?? "YouTube video";
 
@@ -156,7 +183,10 @@ function YoutubeCard({
 				</button>
 			</VideoDialog>
 			<div className="flex flex-1 flex-col gap-2.5 p-4">
-				<KindTag kind="video" />
+				<div className="flex flex-wrap items-center gap-2">
+					<KindTag kind="video" />
+					{collectionName && <CollectionTag name={collectionName} />}
+				</div>
 				<a
 					href={bookmark.url}
 					target="_blank"
@@ -176,7 +206,13 @@ function YoutubeCard({
 	);
 }
 
-function LinkCard({ bookmark }: { bookmark: Bookmark }) {
+function LinkCard({
+	bookmark,
+	collectionName,
+}: {
+	bookmark: Bookmark;
+	collectionName?: string;
+}) {
 	// Images can fail even when we have a URL (deleted, hotlink-blocked), so
 	// we track failures and swap in the placeholder.
 	const [imageFailed, setImageFailed] = useState(false);
@@ -223,7 +259,10 @@ function LinkCard({ bookmark }: { bookmark: Bookmark }) {
 				</div>
 			)}
 			<div className="flex flex-1 flex-col gap-2.5 p-4">
-				<KindTag kind="link" />
+				<div className="flex flex-wrap items-center gap-2">
+					<KindTag kind="link" />
+					{collectionName && <CollectionTag name={collectionName} />}
+				</div>
 				<h2 className="line-clamp-2 text-base leading-snug font-semibold tracking-tight">
 					{bookmark.title ?? bookmark.url}
 				</h2>

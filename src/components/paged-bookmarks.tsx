@@ -1,4 +1,4 @@
-import { useRouter } from "@tanstack/react-router";
+import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckSquare, FolderInput } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -9,6 +9,10 @@ import { Button } from "#/components/ui/button";
 import { type View, ViewToggle } from "#/components/view-toggle";
 import { getBookmarks } from "#/server/bookmarks";
 import { setBookmarksCollection } from "#/server/collections";
+
+// Collection names, loaded once by the `_app` layout: used to label each
+// bookmark with the collection it is in.
+const layoutRoute = getRouteApi("/_app");
 
 // Shared empty set so "nothing selected" is a stable value between renders.
 const EMPTY: Set<number> = new Set();
@@ -33,9 +37,10 @@ export function PagedBookmarks({
 	onViewChange,
 	title,
 	filters,
+	search,
 }: {
 	firstPage: Page;
-	filter: { kind?: "video" | "link"; collectionId?: number };
+	filter: { kind?: "video" | "link"; collectionId?: number; q?: string };
 	empty: ReactNode;
 	// Grid or list layout. It comes from the route's `?view=` search param.
 	view: View;
@@ -43,8 +48,22 @@ export function PagedBookmarks({
 	// Optional left side of the toolbar (the board's heading and type filter).
 	title?: ReactNode;
 	filters?: ReactNode;
+	// Optional search box, placed on the right of the toolbar (a row of its own
+	// on phones).
+	search?: ReactNode;
 }) {
 	const loadPage = useServerFn(getBookmarks);
+
+	// id -> name for every collection, so a card can say where its bookmark is.
+	// Not shown on a collection's own page: every card there would repeat the
+	// page heading.
+	const collections = layoutRoute.useLoaderData();
+	const collectionNames = new Map(collections.map((c) => [c.id, c.name]));
+	const showCollection = filter.collectionId === undefined;
+	const nameOf = (collectionId: number | null) =>
+		showCollection && collectionId !== null
+			? collectionNames.get(collectionId)
+			: undefined;
 
 	// Pages fetched after the first one. They are remembered together with the
 	// loader result they were appended to (`base`): when the loader re-runs
@@ -130,7 +149,16 @@ export function PagedBookmarks({
 		<div className="flex flex-wrap items-center gap-x-5 gap-y-3">
 			{title && <div className="w-full sm:w-auto">{title}</div>}
 			{filters && <div className="min-w-0 flex-1 sm:flex-none">{filters}</div>}
-			<div className="ml-auto flex items-center gap-2">
+			{search && (
+				// Desktop: pushed right, before the buttons. Phone: `order-last` +
+				// full width drops it onto a row of its own under the filters.
+				<div className="order-last w-full sm:order-none sm:ml-auto sm:w-64">
+					{search}
+				</div>
+			)}
+			<div
+				className={`ml-auto flex items-center gap-2 ${search ? "sm:ml-0" : ""}`}
+			>
 				{bookmarks.length > 0 && (
 					<Button
 						type="button"
@@ -175,6 +203,7 @@ export function PagedBookmarks({
 						<li key={bookmark.id}>
 							<BookmarkRow
 								bookmark={bookmark}
+								collectionName={nameOf(bookmark.collectionId)}
 								selection={
 									selecting
 										? {
@@ -198,6 +227,7 @@ export function PagedBookmarks({
 						<li key={bookmark.id}>
 							<BookmarkCard
 								bookmark={bookmark}
+								collectionName={nameOf(bookmark.collectionId)}
 								selection={
 									selecting
 										? {
