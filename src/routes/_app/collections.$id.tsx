@@ -1,5 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
+import { z } from "zod";
 import { PagedBookmarks } from "#/components/paged-bookmarks";
 import { RenameCollection } from "#/components/rename-collection";
 import { getBookmarks } from "#/server/bookmarks";
@@ -11,6 +12,10 @@ import { getCollection } from "#/server/collections";
 // is the same as a slash; it is a sibling of `collections.index.tsx`, not a
 // child, so it needs no <Outlet />.
 export const Route = createFileRoute("/_app/collections/$id")({
+	// Only the layout lives in the URL here (see the board route for why).
+	validateSearch: z.object({
+		view: z.enum(["grid", "list"]).optional().catch(undefined),
+	}),
 	loader: async ({ params }) => {
 		// Params come from the URL, so treat them as untrusted: junk like
 		// `/collections/abc` becomes a plain "not found" instead of a server error.
@@ -32,6 +37,8 @@ export const Route = createFileRoute("/_app/collections/$id")({
 
 function CollectionPage() {
 	const { collection, firstPage } = Route.useLoaderData();
+	const { view = "grid" } = Route.useSearch();
+	const navigate = Route.useNavigate();
 
 	return (
 		<div className="flex flex-col gap-8">
@@ -55,6 +62,10 @@ function CollectionPage() {
 			<PagedBookmarks
 				firstPage={firstPage}
 				filter={{ collectionId: collection.id }}
+				view={view}
+				onViewChange={(next) =>
+					navigate({ search: { view: next }, replace: true })
+				}
 				empty="Nothing here yet. Use the folder button on any bookmark to add it."
 			/>
 		</div>

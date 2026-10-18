@@ -1,8 +1,11 @@
 import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { CheckSquare } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { BookmarkCard } from "#/components/bookmark-card";
+import { BookmarkRow } from "#/components/bookmark-row";
 import { Button } from "#/components/ui/button";
+import { type View, ViewToggle } from "#/components/view-toggle";
 import { getBookmarks } from "#/server/bookmarks";
 import { setBookmarksCollection } from "#/server/collections";
 
@@ -14,18 +17,34 @@ const EMPTY: Set<number> = new Set();
 
 type Page = Awaited<ReturnType<typeof getBookmarks>>;
 
-// The grid of cards plus the "Load more" button, shared by the board and the
-// collection page. The route's loader supplies the FIRST page (server-rendered);
-// this component fetches the following ones on demand. `filter` is what the
-// loader used (kind / collection), so later pages match the first.
+// The toolbar, the grid or list of bookmarks and the "Load more" button, shared
+// by the board and the collection page. The route's loader supplies the FIRST
+// page (server-rendered); this component fetches the following ones on demand.
+// `filter` is what the loader used (kind / collection), so later pages match
+// the first.
+//
+// The toolbar lives here (not in the routes) because Select mode is state of
+// this component: keeping its button in the same row as the route's `title`
+// and `filters` means they share one line, with the Select button and the
+// layout switch pushed to the right.
 export function PagedBookmarks({
 	firstPage,
 	filter,
 	empty,
+	view,
+	onViewChange,
+	title,
+	filters,
 }: {
 	firstPage: Page;
 	filter: { kind?: "video" | "link"; collectionId?: number };
 	empty: ReactNode;
+	// Grid or list layout. It comes from the route's `?view=` search param.
+	view: View;
+	onViewChange: (next: View) => void;
+	// Optional left side of the toolbar (the board's heading and type filter).
+	title?: ReactNode;
+	filters?: ReactNode;
 }) {
 	const loadPage = useServerFn(getBookmarks);
 
@@ -106,47 +125,94 @@ export function PagedBookmarks({
 		}
 	}
 
+	// One row on desktop: title, filters, then Select and the layout switch
+	// pushed right with `ml-auto`. `flex-wrap` plus a full-width title on phones
+	// gives two rows there: the title, then filters next to the controls.
+	const toolbar = (
+		<div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+			{title && <div className="w-full sm:w-auto">{title}</div>}
+			{filters && <div className="min-w-0 flex-1 sm:flex-none">{filters}</div>}
+			<div className="ml-auto flex items-center gap-2">
+				{bookmarks.length > 0 && (
+					<Button
+						type="button"
+						variant={selecting ? "secondary" : "outline"}
+						className="h-9 px-3"
+						// Icon-only on phones, so the toolbar fits one row.
+						aria-label={selecting ? "Cancel selection" : "Select bookmarks"}
+						onClick={() => {
+							setSelecting(!selecting);
+							setPicked(null);
+						}}
+					>
+						<CheckSquare aria-hidden="true" />
+						<span className="hidden sm:inline">
+							{selecting ? "Cancel selection" : "Select"}
+						</span>
+					</Button>
+				)}
+				<ViewToggle value={view} onChange={onViewChange} />
+			</div>
+		</div>
+	);
+
 	if (bookmarks.length === 0) {
-		return <p className="py-12 text-center text-muted-foreground">{empty}</p>;
+		return (
+			<>
+				{toolbar}
+				<p className="py-12 text-center text-muted-foreground">{empty}</p>
+			</>
+		);
 	}
 
 	return (
 		<>
-			<div className="flex justify-end">
-				<Button
-					type="button"
-					variant={selecting ? "secondary" : "outline"}
-					size="sm"
-					onClick={() => {
-						setSelecting(!selecting);
-						setPicked(null);
-					}}
-				>
-					{selecting ? "Cancel selection" : "Select"}
-				</Button>
-			</div>
-			{/* Responsive grid: the column count is chosen by viewport width using
-			    Tailwind's mobile-first breakpoints (1 column by default, 2 from
-			    `sm`, 3 from `lg`). */}
-			<ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-				{bookmarks.map((bookmark) => (
-					// `key` lets React match list items between renders (needed
-					// because the list changes when bookmarks are added/removed).
-					<li key={bookmark.id}>
-						<BookmarkCard
-							bookmark={bookmark}
-							selection={
-								selecting
-									? {
-											selected: selected.has(bookmark.id),
-											onToggle: () => toggle(bookmark.id),
-										}
-									: undefined
-							}
-						/>
-					</li>
-				))}
-			</ul>
+			{toolbar}
+			{view === "list" ? (
+				// List layout: one bordered box with hairlines between the rows.
+				// `divide-y` draws the lines, `overflow-hidden` clips the select
+				// highlight to the rounded corners.
+				<ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+					{bookmarks.map((bookmark) => (
+						<li key={bookmark.id}>
+							<BookmarkRow
+								bookmark={bookmark}
+								selection={
+									selecting
+										? {
+												selected: selected.has(bookmark.id),
+												onToggle: () => toggle(bookmark.id),
+											}
+										: undefined
+								}
+							/>
+						</li>
+					))}
+				</ul>
+			) : (
+				// Responsive grid: the column count is chosen by viewport width using
+				// Tailwind's mobile-first breakpoints (1 column by default, 2 from
+				// `sm`, 3 from `lg`).
+				<ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+					{bookmarks.map((bookmark) => (
+						// `key` lets React match list items between renders (needed
+						// because the list changes when bookmarks are added/removed).
+						<li key={bookmark.id}>
+							<BookmarkCard
+								bookmark={bookmark}
+								selection={
+									selecting
+										? {
+												selected: selected.has(bookmark.id),
+												onToggle: () => toggle(bookmark.id),
+											}
+										: undefined
+								}
+							/>
+						</li>
+					))}
+				</ul>
+			)}
 			{nextCursor !== null && (
 				<div className="flex flex-col items-center gap-2 pt-2">
 					<Button

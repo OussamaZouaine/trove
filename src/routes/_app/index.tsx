@@ -18,8 +18,14 @@ import { addBookmark, getBookmarks } from "#/server/bookmarks";
 // shared, and works with the back button. `validateSearch` parses and types it;
 // `.catch(undefined)` turns junk such as `?kind=banana` into "no filter" instead
 // of an error page. Next.js equivalent: `useSearchParams`, but typed and validated.
+//
+// The layout (`?view=list`) is a search param too, for the same reasons. It
+// is deliberately NOT in `loaderDeps` below: switching layout changes only how
+// the same rows are drawn, so the loader must not run (or hit the database)
+// again.
 const searchSchema = z.object({
 	kind: z.enum(["video", "link"]).optional().catch(undefined),
+	view: z.enum(["grid", "list"]).optional().catch(undefined),
 });
 
 // CONCEPT: `loaderDeps` tells the router which search params the loader reads.
@@ -38,7 +44,12 @@ export const Route = createFileRoute("/_app/")({
 function Home() {
 	const firstPage = Route.useLoaderData();
 	// CONCEPT: `Route.useSearch()` returns the validated search params, fully typed.
-	const { kind } = Route.useSearch();
+	const { kind, view = "grid" } = Route.useSearch();
+	// CONCEPT: `Route.useNavigate()` is `useNavigate` already bound to this route,
+	// so `search` is type-checked against `searchSchema`. A function updater gets
+	// the current params, so changing `view` keeps `kind`. `replace` swaps the
+	// history entry instead of adding one, so Back doesn't step through layouts.
+	const navigate = Route.useNavigate();
 	const router = useRouter();
 
 	// CONCEPT: `useServerFn` wraps a server function so it plays well with the
@@ -125,19 +136,28 @@ function Home() {
 				<EmptyBoard />
 			) : (
 				<section className="flex flex-col gap-4">
-					<div className="flex flex-wrap items-center justify-between gap-3">
-						<h2 className="text-xl font-semibold tracking-tight">
-							Recently saved
-						</h2>
-						<nav aria-label="Filter by type" className="flex gap-2">
-							<FilterPill kind={undefined}>All</FilterPill>
-							<FilterPill kind="video">Videos</FilterPill>
-							<FilterPill kind="link">Links</FilterPill>
-						</nav>
-					</div>
 					<PagedBookmarks
 						firstPage={firstPage}
 						filter={{ kind }}
+						view={view}
+						onViewChange={(next) =>
+							navigate({
+								search: (prev) => ({ ...prev, view: next }),
+								replace: true,
+							})
+						}
+						title={
+							<h2 className="text-xl font-semibold tracking-tight">
+								Recently saved
+							</h2>
+						}
+						filters={
+							<nav aria-label="Filter by type" className="flex gap-2">
+								<FilterPill kind={undefined}>All</FilterPill>
+								<FilterPill kind="video">Videos</FilterPill>
+								<FilterPill kind="link">Links</FilterPill>
+							</nav>
+						}
 						empty={
 							kind
 								? `No ${kind === "video" ? "videos" : "links"} saved yet.`
@@ -152,13 +172,16 @@ function Home() {
 
 // One filter button. It is a real link to a URL with a `kind` search param, so
 // it works with the back button, can be opened in a new tab, and needs no click
-// handler.
-// CONCEPT: `Link` marks the link that matches the current URL with the attribute
-// `data-status="active"` (with `exact`, the search params must match too, so
-// "All" is not highlighted while a filter is on). We style that attribute with
-// Tailwind's data variants. Using `activeProps` with extra classes would not
-// work here: both class sets would apply and the one defined later in the CSS
-// wins, not the one written later in the string.
+// handler. The `search` updater keeps the other params (the `view` layout), and
+// `replace` avoids a history entry per click.
+// CONCEPT: `Link` marks the link that matches the current URL with
+// `aria-current="page"` (and `data-status="active"`). With `exact`, the search
+// params must match too, so "All" is not highlighted while a filter is on. That
+// only works if the link's own search has NO `kind` key at all for "All", which
+// is why the updater below drops it instead of setting it to undefined. We style
+// the attribute with Tailwind's aria variant; `activeProps` with extra classes
+// would not work: both class sets would apply and the one defined later in the
+// CSS wins, not the one written later in the string.
 function FilterPill({
 	kind,
 	children,
@@ -169,9 +192,13 @@ function FilterPill({
 	return (
 		<Link
 			to="/"
-			search={kind ? { kind } : {}}
+			search={(prev) => {
+				const { kind: _current, ...rest } = prev;
+				return kind ? { ...rest, kind } : rest;
+			}}
+			replace
 			activeOptions={{ exact: true }}
-			className="inline-flex h-8 items-center rounded-full border px-3.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground data-[status=active]:border-foreground data-[status=active]:bg-foreground data-[status=active]:text-background"
+			className="inline-flex h-9 items-center rounded-full border px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground aria-[current=page]:border-foreground aria-[current=page]:bg-foreground aria-[current=page]:text-background"
 		>
 			{children}
 		</Link>

@@ -16,6 +16,9 @@ type Bookmark = typeof bookmarks.$inferSelect;
 const cardClass =
 	"flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground";
 
+// Select-mode state for one item, shared by cards and list rows.
+export type Selection = { selected: boolean; onToggle: () => void };
+
 // One card on the board. It picks its layout from `kind`: an embedded player
 // for YouTube, a clickable preview for everything else.
 export function BookmarkCard({
@@ -24,7 +27,7 @@ export function BookmarkCard({
 }: {
 	bookmark: Bookmark;
 	// Present only while the board is in select mode (see PagedBookmarks).
-	selection?: { selected: boolean; onToggle: () => void };
+	selection?: Selection;
 }) {
 	// Also covers rows saved before metadata existed (kind is null): they get
 	// the link layout with their URL as the title.
@@ -84,7 +87,8 @@ export function BookmarkCard({
 
 // The small pill that tells what a bookmark is. Colors come from the design
 // system: butter for videos, amethyst for links (mint is reserved for articles).
-function KindTag({ kind }: { kind: "video" | "link" }) {
+// Exported because the list view (bookmark-row.tsx) shows the same pill.
+export function KindTag({ kind }: { kind: "video" | "link" }) {
 	const styles =
 		kind === "video"
 			? "bg-butter-soft text-butter"
@@ -246,7 +250,7 @@ function LinkCard({ bookmark }: { bookmark: Bookmark }) {
 
 // "https://www.example.com/a/b" -> "example.com". Stored URLs were validated
 // on the server, but we still guard so a bad row can't crash the whole page.
-function getDomain(url: string): string {
+export function getDomain(url: string): string {
 	try {
 		return new URL(url).hostname.replace(/^www\./, "");
 	} catch {

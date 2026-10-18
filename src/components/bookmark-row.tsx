@@ -1,0 +1,154 @@
+import { Check, ImageOff, Play } from "lucide-react";
+import { useState } from "react";
+import { getDomain, KindTag, type Selection } from "#/components/bookmark-card";
+import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
+import { MoveToCollection } from "#/components/move-to-collection";
+import type { bookmarks } from "#/db/schema";
+
+type Bookmark = typeof bookmarks.$inferSelect;
+
+// One bookmark as a compact row (the board's "List" view): small thumbnail,
+// title and details, a kind tag and the same two actions as the card.
+//
+// Layout idea: the thumbnail + text are ONE link, and the tag and buttons are
+// SIBLINGS of it in a flex row. A <button> inside an <a> is invalid HTML (the
+// same reason BookmarkCard keeps its controls outside the link). The tag and
+// action columns have fixed widths, so they line up from row to row.
+export function BookmarkRow({
+	bookmark,
+	selection,
+}: {
+	bookmark: Bookmark;
+	// Present only while the board is in select mode (see PagedBookmarks).
+	selection?: Selection;
+}) {
+	const isVideo = bookmark.kind === "youtube";
+
+	return (
+		<div className="relative flex items-center gap-3 p-3 sm:gap-4 sm:px-4">
+			{selection && (
+				// In select mode the circle sits in the flow (so the row content
+				// shifts right instead of being covered); clicks are handled by the
+				// overlay button below.
+				<span
+					className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${
+						selection.selected
+							? "border-brand bg-brand text-white"
+							: "border-muted-foreground/50"
+					}`}
+				>
+					{selection.selected && (
+						<Check className="size-3.5" aria-hidden="true" />
+					)}
+				</span>
+			)}
+			<a
+				href={bookmark.url}
+				target="_blank"
+				rel="noopener noreferrer"
+				// `min-w-0` lets this flex child shrink below its content width, which
+				// is what makes the `truncate` / `line-clamp` classes inside work.
+				className="group flex min-w-0 flex-1 items-center gap-3 sm:gap-4"
+			>
+				<Thumb bookmark={bookmark} isVideo={isVideo} />
+				<span className="flex min-w-0 flex-1 flex-col gap-1">
+					<span className="line-clamp-2 text-base leading-snug font-semibold tracking-tight group-hover:text-brand sm:line-clamp-1">
+						{bookmark.title ?? bookmark.url}
+					</span>
+					{/* For YouTube the description column holds the channel name, so it
+					    is shown with the source in the small line instead (like the card). */}
+					{!isVideo && bookmark.description && (
+						<span className="line-clamp-1 hidden text-sm text-muted-foreground sm:block">
+							{bookmark.description}
+						</span>
+					)}
+					<span className="truncate text-xs font-medium text-muted-foreground">
+						{isVideo && bookmark.description
+							? `${bookmark.description} · youtube.com`
+							: getDomain(bookmark.url)}
+					</span>
+				</span>
+			</a>
+			{/* Fixed-width column: the tags of every row start at the same x. Hidden
+			    on phones, where the thumbnail and title already say what it is. */}
+			<div className="hidden w-20 shrink-0 sm:flex">
+				<KindTag kind={isVideo ? "video" : "link"} />
+			</div>
+			{/* Min width (not fixed) because the delete button grows into a
+			    "Delete? Yes / No" confirm in place. */}
+			<div className="flex min-w-18 shrink-0 items-center justify-end gap-1">
+				<MoveToCollection
+					bookmarkId={bookmark.id}
+					collectionId={bookmark.collectionId}
+				/>
+				<DeleteBookmarkButton id={bookmark.id} />
+			</div>
+			{selection && (
+				// Same trick as the card: one transparent button over the whole row,
+				// so a click anywhere toggles the row instead of opening the link.
+				<button
+					type="button"
+					aria-pressed={selection.selected}
+					aria-label={`Select ${bookmark.title ?? bookmark.url}`}
+					onClick={selection.onToggle}
+					className={`absolute inset-0 z-10 transition-colors ${
+						selection.selected
+							? "bg-brand/10 ring-2 ring-brand ring-inset"
+							: "hover:bg-foreground/5"
+					}`}
+				/>
+			)}
+		</div>
+	);
+}
+
+// 16:9 thumbnail. Videos are NOT embedded here: a list can be long and every
+// player is a heavy iframe, so clicking the row opens the video on YouTube.
+function Thumb({
+	bookmark,
+	isVideo,
+}: {
+	bookmark: Bookmark;
+	isVideo: boolean;
+}) {
+	const [failed, setFailed] = useState(false);
+	const showImage = bookmark.image && !failed;
+	// Favicons are tiny; stretched over the thumbnail they go blurry, so they
+	// are shown small and centered (same rule as the grid card).
+	const isFavicon = bookmark.image?.includes("google.com/s2/favicons");
+
+	return (
+		<span className="relative flex aspect-video w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground sm:w-32">
+			{showImage && isFavicon ? (
+				<img
+					src={bookmark.image ?? undefined}
+					alt=""
+					className="size-8 rounded-md"
+					loading="lazy"
+					onError={() => setFailed(true)}
+				/>
+			) : showImage ? (
+				<img
+					src={bookmark.image ?? undefined}
+					alt=""
+					className="size-full object-cover"
+					loading="lazy"
+					referrerPolicy="no-referrer"
+					onError={() => setFailed(true)}
+				/>
+			) : (
+				<ImageOff className="size-6" aria-hidden="true" />
+			)}
+			{isVideo && (
+				<span className="absolute inset-0 flex items-center justify-center bg-black/20">
+					<span className="flex size-8 items-center justify-center rounded-full bg-white text-brand shadow-sm">
+						<Play
+							className="size-3 translate-x-px fill-current"
+							aria-hidden="true"
+						/>
+					</span>
+				</span>
+			)}
+		</span>
+	);
+}
