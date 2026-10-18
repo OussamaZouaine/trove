@@ -1,16 +1,14 @@
-import { getRouteApi, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckSquare } from "lucide-react";
+import { CheckSquare, FolderInput } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { BookmarkCard } from "#/components/bookmark-card";
 import { BookmarkRow } from "#/components/bookmark-row";
+import { CollectionPicker } from "#/components/collection-picker";
 import { Button } from "#/components/ui/button";
 import { type View, ViewToggle } from "#/components/view-toggle";
 import { getBookmarks } from "#/server/bookmarks";
 import { setBookmarksCollection } from "#/server/collections";
-
-// Collection names, loaded by the `_app` layout (see move-to-collection.tsx).
-const layoutRoute = getRouteApi("/_app");
 
 // Shared empty set so "nothing selected" is a stable value between renders.
 const EMPTY: Set<number> = new Set();
@@ -72,7 +70,6 @@ export function PagedBookmarks({
 		null,
 	);
 	const selected = picked?.base === firstPage ? picked.ids : EMPTY;
-	const collections = layoutRoute.useLoaderData();
 	const router = useRouter();
 	const moveMany = useServerFn(setBookmarksCollection);
 	const [moving, setMoving] = useState(false);
@@ -83,15 +80,16 @@ export function PagedBookmarks({
 		setPicked({ base: firstPage, ids });
 	}
 
-	async function handleMove(value: string) {
-		if (value === "") return;
+	// `null` means "No collection". The picker (CollectionPicker) already
+	// translated its choice into an id or null.
+	async function handleMove(collectionId: number | null) {
 		setMoving(true);
 		setError("");
 		try {
 			await moveMany({
 				data: {
 					bookmarkIds: [...selected],
-					collectionId: value === "none" ? null : Number(value),
+					collectionId,
 				},
 			});
 			setPicked(null);
@@ -251,21 +249,25 @@ export function PagedBookmarks({
 					>
 						Select all {bookmarks.length} shown
 					</Button>
-					<select
-						aria-label="Move selected bookmarks to"
-						value=""
+					{/* The same searchable picker as the folder button on a card. It
+					    opens upward (`side="top"`) because this bar sits at the bottom
+					    of the window. */}
+					<CollectionPicker
+						side="top"
+						onPick={handleMove}
 						disabled={selected.size === 0 || moving}
-						onChange={(e) => handleMove(e.target.value)}
-						className="h-9 rounded-md border bg-background px-2 text-sm disabled:opacity-50"
 					>
-						<option value="">{moving ? "Moving..." : "Move to..."}</option>
-						<option value="none">No collection</option>
-						{collections.map((c) => (
-							<option key={c.id} value={c.id}>
-								{c.name}
-							</option>
-						))}
-					</select>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							disabled={selected.size === 0 || moving}
+							aria-label="Move selected bookmarks to a collection"
+						>
+							<FolderInput aria-hidden="true" />
+							{moving ? "Moving..." : "Move to..."}
+						</Button>
+					</CollectionPicker>
 					{error && (
 						<span role="alert" className="text-sm text-destructive">
 							{error}
