@@ -6,6 +6,8 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import { useEffect } from "react";
+import { themeInitScript, watchSystemTheme } from "#/lib/theme";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
 import appCss from "../styles.css?url";
 
@@ -33,13 +35,21 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 				href: appCss,
 			},
 		],
+		// Runs before first paint so a dark-mode device never flashes white.
+		scripts: [{ children: themeInitScript }],
 	}),
 	shellComponent: RootDocument,
 });
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+	// Follow the operating system's light/dark switch while "System" is chosen.
+	useEffect(() => watchSystemTheme(), []);
+
 	return (
-		<html lang="en">
+		// `suppressHydrationWarning`: the init script adds a `dark` class to this
+		// element before React loads, so the server's HTML and the browser's differ
+		// on purpose. This tells React not to warn about that one element.
+		<html lang="en" suppressHydrationWarning>
 			<head>
 				<HeadContent />
 			</head>

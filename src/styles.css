@@ -17,9 +17,15 @@
  *  2. Trove-specific extras (--brand, --butter, --mint, ...) for things shadcn
  *     has no slot for, like the amethyst accent and the bookmark-type tints.
  *
- * Light theme only for now; the design system has no dark variant yet.
+ * Two themes: `:root` is light, `.dark` (below) redefines the same variables.
+ * The `dark` class is put on <html> by `src/lib/theme.ts`, from the choice made
+ * in Settings > Appearance. Components never mention the theme: they use tokens
+ * such as `bg-card` and `text-muted-foreground`, so they follow it for free.
  */
 :root {
+  /* Native controls and scrollbars follow the theme too. */
+  color-scheme: light;
+
   /* Surfaces */
   --background: #ffffff;
   --foreground: #25232b; /* slate ink */
@@ -70,6 +76,62 @@
   --sidebar-accent-foreground: #6c4fd9;
   --sidebar-border: #e6e3ec;
   --sidebar-ring: #6c4fd9;
+}
+
+/*
+ * Dark theme. Same names, new values. Mood: the light theme's slate ink turned
+ * into the page itself, with the amethyst lifted a few steps so it still reads
+ * on a dark ground. Text pairs were checked for contrast (muted text is about
+ * 7:1 on the page, 6:1 on raised surfaces); tag tints keep their hue but swap
+ * roles: a dark tinted fill with a light text color.
+ */
+.dark {
+  color-scheme: dark;
+
+  --background: #17161c;
+  --foreground: #f1eff6;
+  --card: #1e1c25;
+  --card-foreground: #f1eff6;
+  --popover: #1e1c25;
+  --popover-foreground: #f1eff6;
+  --muted: #23212b;
+  --muted-foreground: #a9a5b6;
+  --border: #35323f;
+  --input: #3d3a49;
+
+  /* The "ink" button flips: a light button on a dark page. */
+  --primary: #f1eff6;
+  --primary-foreground: #17161c;
+  --secondary: #2a2833;
+  --secondary-foreground: #f1eff6;
+  --accent: #2c2646;
+  --accent-foreground: #c4b5fd;
+  --destructive: #e5675f;
+  --destructive-foreground: #17161c;
+  --ring: #8b70f0;
+
+  --brand: #8b70f0;
+  --brand-soft: #2a2445;
+  --butter: #f0cb6b;
+  --butter-soft: #3a3115;
+  --mint: #5fd1a3;
+  --mint-soft: #17342a;
+  --danger-soft: #3b2120;
+
+  --chart-1: #8b70f0;
+  --chart-2: #5fd1a3;
+  --chart-3: #f0cb6b;
+  --chart-4: #e5675f;
+  --chart-5: #a9a5b6;
+
+  --sidebar: #1c1a23;
+  --sidebar-foreground: #f1eff6;
+  --sidebar-primary: #f1eff6;
+  --sidebar-primary-foreground: #17161c;
+  --sidebar-accent: #2c2646;
+  --sidebar-accent-foreground: #c4b5fd;
+  --sidebar-border: #2d2b37;
+  --sidebar-ring: #8b70f0;
 }
 
 /*

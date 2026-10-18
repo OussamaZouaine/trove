@@ -1,11 +1,12 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Download, LogOut } from "lucide-react";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
+import { getStoredTheme, saveTheme, type Theme } from "#/lib/theme";
 import { exportBookmarks } from "#/server/export";
 
 export const Route = createFileRoute("/_app/settings")({
@@ -42,6 +43,9 @@ function SettingsPage() {
 						name={user.name}
 						email={user.email}
 					/>
+				</Section>
+				<Section title="Appearance" description="Pick a theme for this device.">
+					<ThemePicker />
 				</Section>
 				<Section title="Password" description="Change it whenever you like.">
 					<ChangePassword />
@@ -247,6 +251,59 @@ function ChangePassword() {
 				{busy ? "Saving..." : "Change password"}
 			</Button>
 		</form>
+	);
+}
+
+// Three cards (Light, Dark, System). They are real radio inputs, hidden but
+// focusable, wrapped in labels: the browser gives arrow-key navigation and
+// screen-reader support for free, and `has-checked` styles the card whose radio
+// is selected. The previews use fixed colors on purpose: each one shows what
+// that theme looks like, whichever theme is active now.
+const THEMES: { value: Theme; label: string; preview: string }[] = [
+	{ value: "light", label: "Light", preview: "bg-white" },
+	{ value: "dark", label: "Dark", preview: "bg-[#25232b]" },
+	{
+		value: "system",
+		label: "System",
+		preview: "bg-linear-to-r from-white from-50% to-[#25232b] to-50%",
+	},
+];
+
+function ThemePicker() {
+	// Start with the default, then read the real choice after mounting: the
+	// server cannot know this device's localStorage, so reading it during the
+	// first render would make server and browser HTML disagree.
+	const [theme, setTheme] = useState<Theme>("light");
+	useEffect(() => setTheme(getStoredTheme()), []);
+
+	function choose(next: Theme) {
+		setTheme(next);
+		saveTheme(next);
+	}
+
+	return (
+		<fieldset className="flex flex-wrap gap-3">
+			<legend className="sr-only">Theme</legend>
+			{THEMES.map((t) => (
+				<label
+					key={t.value}
+					className="group flex w-28 cursor-pointer flex-col gap-2 rounded-xl border-2 p-3 transition-colors has-checked:border-brand has-focus-visible:ring-2 has-focus-visible:ring-ring/50"
+				>
+					<input
+						type="radio"
+						name="theme"
+						value={t.value}
+						checked={theme === t.value}
+						onChange={() => choose(t.value)}
+						className="sr-only"
+					/>
+					<span className={`h-12 rounded-md border ${t.preview}`} />
+					<span className="text-sm font-medium group-has-checked:text-brand">
+						{t.label}
+					</span>
+				</label>
+			))}
+		</fieldset>
 	);
 }
 
