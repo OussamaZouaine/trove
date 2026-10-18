@@ -2,6 +2,12 @@ import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { FolderInput } from "lucide-react";
 import { useState } from "react";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+} from "#/components/ui/select";
 import { setBookmarkCollection } from "#/server/collections";
 
 // CONCEPT: `getRouteApi("/_app")` gives typed access to another route's hooks
@@ -11,10 +17,16 @@ import { setBookmarkCollection } from "#/server/collections";
 // layout passed down through context.
 const layoutRoute = getRouteApi("/_app");
 
-// The small "move to collection" control on a card. It is a native <select>
-// made invisible and stretched over a folder icon: the browser supplies the
-// dropdown, keyboard handling and screen-reader support for free, and we only
-// style the icon. (A custom menu would need focus management and ARIA.)
+// Radix Select items cannot have an empty-string value, so "no collection" is
+// represented by this word instead (and mapped back to null on save).
+const NONE = "none";
+
+// The folder button on a card: click it and a menu lists "No collection" and
+// every collection, with a check on the current one. It is shadcn's Select
+// (Radix underneath) dressed as an icon button: Radix supplies the keyboard
+// handling (arrows, type-to-search), focus management and screen-reader roles,
+// and the menu reads the theme tokens (`bg-popover`, `text-popover-foreground`,
+// `bg-accent`), so it follows light and dark mode by itself.
 export function MoveToCollection({
 	bookmarkId,
 	collectionId,
@@ -25,29 +37,49 @@ export function MoveToCollection({
 	const collections = layoutRoute.useLoaderData();
 	const router = useRouter();
 	const move = useServerFn(setBookmarkCollection);
+	const [moving, setMoving] = useState(false);
 	const [error, setError] = useState("");
 
 	async function handleChange(value: string) {
 		setError("");
+		setMoving(true);
 		try {
 			await move({
-				data: { bookmarkId, collectionId: value === "" ? null : Number(value) },
+				data: {
+					bookmarkId,
+					collectionId: value === NONE ? null : Number(value),
+				},
 			});
 			// Re-run loaders: on a collection page the bookmark leaves the list, on
 			// the board its icon updates.
 			await router.invalidate();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Could not move");
+		} finally {
+			setMoving(false);
 		}
 	}
 
+	const current = collections.find((c) => c.id === collectionId);
+
 	return (
-		<label
-			className="relative inline-flex"
-			title={error || "Move to collection"}
+		<Select
+			value={collectionId === null ? NONE : String(collectionId)}
+			onValueChange={handleChange}
+			disabled={moving}
 		>
-			<span
-				className={`inline-flex size-8 items-center justify-center rounded-md bg-background/90 shadow-sm ${
+			{/* The trigger is restyled into an 8x8 icon button: no field border, a
+			    translucent surface so it reads over card images in both themes, and
+			    the dropdown chevron hidden (the last child svg) since an icon-only
+			    button has no room for it. Colour tells the state: purple when the
+			    bookmark is in a collection, red when the last move failed. */}
+			<SelectTrigger
+				size="sm"
+				aria-label={
+					current ? `Collection: ${current.name}. Change` : "Move to collection"
+				}
+				title={error || current?.name || "Move to collection"}
+				className={`size-8 justify-center gap-0 border-0 bg-background/90 p-0 shadow-sm hover:bg-accent dark:bg-background/90 dark:hover:bg-accent [&>svg:last-child]:hidden ${
 					error
 						? "text-destructive"
 						: collectionId === null
@@ -56,20 +88,18 @@ export function MoveToCollection({
 				}`}
 			>
 				<FolderInput className="size-4" aria-hidden="true" />
-			</span>
-			<select
-				aria-label="Move to collection"
-				value={collectionId ?? ""}
-				onChange={(e) => handleChange(e.target.value)}
-				className="absolute inset-0 size-full cursor-pointer opacity-0"
-			>
-				<option value="">No collection</option>
+			</SelectTrigger>
+			{/* `popper` opens the menu below the button, instead of covering the
+			    card with the "item-aligned" default; `end` lines it up with the
+			    button's right edge, since the buttons sit in the card's corner. */}
+			<SelectContent position="popper" align="end" className="min-w-48">
+				<SelectItem value={NONE}>No collection</SelectItem>
 				{collections.map((c) => (
-					<option key={c.id} value={c.id}>
+					<SelectItem key={c.id} value={String(c.id)}>
 						{c.name}
-					</option>
+					</SelectItem>
 				))}
-			</select>
-		</label>
+			</SelectContent>
+		</Select>
 	);
 }

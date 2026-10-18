@@ -78,7 +78,10 @@ export function BookmarkCard({
 						bookmarkId={bookmark.id}
 						collectionId={bookmark.collectionId}
 					/>
-					<DeleteBookmarkButton id={bookmark.id} />
+					<DeleteBookmarkButton
+						id={bookmark.id}
+						title={bookmark.title ?? bookmark.url}
+					/>
 				</div>
 			)}
 		</div>

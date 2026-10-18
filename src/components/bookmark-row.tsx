@@ -81,7 +81,10 @@ export function BookmarkRow({
 					bookmarkId={bookmark.id}
 					collectionId={bookmark.collectionId}
 				/>
-				<DeleteBookmarkButton id={bookmark.id} />
+				<DeleteBookmarkButton
+					id={bookmark.id}
+					title={bookmark.title ?? bookmark.url}
+				/>
 			</div>
 			{selection && (
 				// Same trick as the card: one transparent button over the whole row,
