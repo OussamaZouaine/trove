@@ -19,7 +19,7 @@ The step-by-step roadmap is in [PLAN.md](./PLAN.md).
 ## What it does
 
 - Paste a link (with or without `https://`) and it is saved with a preview.
-- YouTube links show their thumbnail; the player loads only when you click it, so a big board stays light.
+- YouTube links show their thumbnail; clicking it opens the video in a dialog (grid cards and list rows alike). The player is created only while the dialog is open, so a big board stays light and closing it stops the video.
 - Other links show the page's image, title and description (falling back to the site's favicon).
 - Filter by type (All / Videos / Links) via the URL, e.g. `/?kind=video`.
 - Import a browser bookmarks export (HTML) at `/import`. Links are saved without fetching previews, so a big file imports fast; repeats and non-web links are skipped and counted. Optionally each folder in the file becomes a collection.
@@ -74,7 +74,7 @@ src/
   lib/          auth.ts (Better Auth config, server only), auth-client.ts (browser)
   db/           Drizzle schema and db client
 scripts/        create-user.ts: creates the one account or resets its password
-  components/   app components (bookmark card, sidebar, delete button)
+  components/   app components (bookmark card and row, sidebar, video dialog, delete dialogs)
     ui/         shadcn components
 ```
 

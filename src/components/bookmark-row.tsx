@@ -3,6 +3,7 @@ import { useState } from "react";
 import { getDomain, KindTag, type Selection } from "#/components/bookmark-card";
 import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
 import { MoveToCollection } from "#/components/move-to-collection";
+import { VideoDialog } from "#/components/video-dialog";
 import type { bookmarks } from "#/db/schema";
 
 type Bookmark = typeof bookmarks.$inferSelect;
@@ -24,6 +25,27 @@ export function BookmarkRow({
 }) {
 	const isVideo = bookmark.kind === "youtube";
 
+	// The title / details column, shared by the video and the link layouts.
+	const text = (
+		<span className="flex min-w-0 flex-1 flex-col gap-1">
+			<span className="line-clamp-2 text-base leading-snug font-semibold tracking-tight group-hover:text-brand sm:line-clamp-1">
+				{bookmark.title ?? bookmark.url}
+			</span>
+			{/* For YouTube the description column holds the channel name, so it is
+			    shown with the source in the small line instead (like the card). */}
+			{!isVideo && bookmark.description && (
+				<span className="line-clamp-1 hidden text-sm text-muted-foreground sm:block">
+					{bookmark.description}
+				</span>
+			)}
+			<span className="truncate text-xs font-medium text-muted-foreground">
+				{isVideo && bookmark.description
+					? `${bookmark.description} · youtube.com`
+					: getDomain(bookmark.url)}
+			</span>
+		</span>
+	);
+
 	return (
 		<div className="relative flex items-center gap-3 p-3 sm:gap-4 sm:px-4">
 			{selection && (
@@ -42,33 +64,47 @@ export function BookmarkRow({
 					)}
 				</span>
 			)}
-			<a
-				href={bookmark.url}
-				target="_blank"
-				rel="noopener noreferrer"
-				// `min-w-0` lets this flex child shrink below its content width, which
-				// is what makes the `truncate` / `line-clamp` classes inside work.
-				className="group flex min-w-0 flex-1 items-center gap-3 sm:gap-4"
-			>
-				<Thumb bookmark={bookmark} isVideo={isVideo} />
-				<span className="flex min-w-0 flex-1 flex-col gap-1">
-					<span className="line-clamp-2 text-base leading-snug font-semibold tracking-tight group-hover:text-brand sm:line-clamp-1">
-						{bookmark.title ?? bookmark.url}
-					</span>
-					{/* For YouTube the description column holds the channel name, so it
-					    is shown with the source in the small line instead (like the card). */}
-					{!isVideo && bookmark.description && (
-						<span className="line-clamp-1 hidden text-sm text-muted-foreground sm:block">
-							{bookmark.description}
-						</span>
-					)}
-					<span className="truncate text-xs font-medium text-muted-foreground">
-						{isVideo && bookmark.description
-							? `${bookmark.description} · youtube.com`
-							: getDomain(bookmark.url)}
-					</span>
-				</span>
-			</a>
+			{isVideo && bookmark.embedUrl ? (
+				// Videos: the thumbnail opens the player dialog, and the title is a
+				// separate link to YouTube. They are siblings (not nested) because a
+				// <button> inside an <a> is invalid HTML.
+				<>
+					<VideoDialog
+						embedUrl={bookmark.embedUrl}
+						url={bookmark.url}
+						title={bookmark.title ?? "YouTube video"}
+						channel={bookmark.description}
+					>
+						<button
+							type="button"
+							aria-label={`Play video: ${bookmark.title ?? bookmark.url}`}
+							className="shrink-0 rounded-lg"
+						>
+							<Thumb bookmark={bookmark} isVideo={isVideo} />
+						</button>
+					</VideoDialog>
+					<a
+						href={bookmark.url}
+						target="_blank"
+						rel="noopener noreferrer"
+						className="group flex min-w-0 flex-1 items-center"
+					>
+						{text}
+					</a>
+				</>
+			) : (
+				<a
+					href={bookmark.url}
+					target="_blank"
+					rel="noopener noreferrer"
+					// `min-w-0` lets this flex child shrink below its content width, which
+					// is what makes the `truncate` / `line-clamp` classes inside work.
+					className="group flex min-w-0 flex-1 items-center gap-3 sm:gap-4"
+				>
+					<Thumb bookmark={bookmark} isVideo={isVideo} />
+					{text}
+				</a>
+			)}
 			{/* Fixed-width column: the tags of every row start at the same x. Hidden
 			    on phones, where the thumbnail and title already say what it is. */}
 			<div className="hidden w-20 shrink-0 sm:flex">

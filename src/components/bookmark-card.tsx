@@ -2,6 +2,7 @@ import { Check, ImageOff, Play } from "lucide-react";
 import { useState } from "react";
 import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
 import { MoveToCollection } from "#/components/move-to-collection";
+import { VideoDialog } from "#/components/video-dialog";
 // `import type` is erased at build time. That matters here: the schema file
 // pulls in drizzle and must never end up in the browser bundle, but a type
 // import costs nothing at runtime.
@@ -114,32 +115,23 @@ function YoutubeCard({
 	bookmark: Bookmark;
 	embedUrl: string;
 }) {
-	// "Facade" pattern: show the saved thumbnail and only mount the real player
-	// once the user clicks. Each YouTube iframe loads a full player (scripts,
-	// network, memory), so a board of many videos would defeat the purpose of
-	// this app, which is to stop browser tabs from eating RAM.
-	const [playing, setPlaying] = useState(false);
 	const title = bookmark.title ?? "YouTube video";
 
 	return (
 		<article className={cardClass}>
-			{/* `aspect-video` is a Tailwind utility for aspect-ratio 16/9: the box
-			    keeps its shape at any width without padding hacks. Both branches
-			    use it, so the card doesn't jump in size when the player appears. */}
-			{playing ? (
-				<iframe
-					// `autoplay=1` starts the video right away: the click that got us
-					// here counts as the user gesture browsers require for autoplay.
-					src={`${embedUrl}?autoplay=1`}
-					title={title}
-					className="aspect-video w-full"
-					allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-					allowFullScreen
-				/>
-			) : (
+			{/* "Facade" pattern: the card shows only the saved thumbnail. The real
+			    player lives in a dialog that is mounted when you click (see
+			    VideoDialog), so a board of many videos stays light. `aspect-video`
+			    is a Tailwind utility for aspect-ratio 16/9: the box keeps its shape
+			    at any width without padding hacks. */}
+			<VideoDialog
+				embedUrl={embedUrl}
+				url={bookmark.url}
+				title={title}
+				channel={bookmark.description}
+			>
 				<button
 					type="button"
-					onClick={() => setPlaying(true)}
 					aria-label={`Play video: ${title}`}
 					className="group relative block aspect-video w-full bg-muted"
 				>
@@ -162,7 +154,7 @@ function YoutubeCard({
 						</span>
 					</span>
 				</button>
-			)}
+			</VideoDialog>
 			<div className="flex flex-1 flex-col gap-2.5 p-4">
 				<KindTag kind="video" />
 				<a
