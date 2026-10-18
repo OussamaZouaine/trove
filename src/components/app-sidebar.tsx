@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Folder, Gem, Home, Menu, Upload, X } from "lucide-react";
+import { Folder, Gem, Home, Menu, Settings, Upload, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 // The app's left navigation. It is shown from the `md` breakpoint up; on
@@ -11,6 +11,11 @@ export function AppSidebar() {
 			<Wordmark />
 			<nav aria-label="Main" className="flex flex-col gap-0.5">
 				<NavLinks />
+			</nav>
+			{/* `mt-auto` pushes Settings to the bottom of the column, away from the
+			    everyday destinations (as in the design). */}
+			<nav aria-label="Account" className="mt-auto flex flex-col gap-0.5">
+				<SettingsLink />
 			</nav>
 		</aside>
 	);
@@ -36,6 +41,14 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 				Import
 			</NavLink>
 		</>
+	);
+}
+
+function SettingsLink({ onNavigate }: { onNavigate?: () => void }) {
+	return (
+		<NavLink to="/settings" icon={<Settings />} onNavigate={onNavigate}>
+			Settings
+		</NavLink>
 	);
 }
 
@@ -77,6 +90,7 @@ export function MobileTopBar() {
 					className="absolute inset-x-0 top-full z-30 flex flex-col gap-0.5 border-b bg-background p-2 shadow-lg"
 				>
 					<NavLinks onNavigate={() => setOpen(false)} />
+					<SettingsLink onNavigate={() => setOpen(false)} />
 				</nav>
 			)}
 		</header>
@@ -106,7 +120,7 @@ function NavLink({
 	onNavigate,
 	children,
 }: {
-	to: "/" | "/collections" | "/import";
+	to: "/" | "/collections" | "/import" | "/settings";
 	icon: React.ReactNode;
 	// `false` keeps the link highlighted on nested pages (/collections/5).
 	exact?: boolean;
