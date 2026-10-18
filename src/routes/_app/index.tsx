@@ -2,6 +2,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
 import { z } from "zod";
+import { EmptyBoard } from "#/components/empty-board";
 import { PagedBookmarks } from "#/components/paged-bookmarks";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -47,6 +48,8 @@ function Home() {
 	const [url, setUrl] = useState("");
 	const [error, setError] = useState("");
 	const [saving, setSaving] = useState(false);
+	// Truly empty board (not just an empty filter): show the welcome state.
+	const isEmpty = !kind && firstPage.total === 0;
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		// Stop the browser's full-page form submit; we call the server function.
@@ -118,27 +121,31 @@ function Home() {
 				)}
 			</section>
 
-			<section className="flex flex-col gap-4">
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<h2 className="text-xl font-semibold tracking-tight">
-						Recently saved
-					</h2>
-					<nav aria-label="Filter by type" className="flex gap-2">
-						<FilterPill kind={undefined}>All</FilterPill>
-						<FilterPill kind="video">Videos</FilterPill>
-						<FilterPill kind="link">Links</FilterPill>
-					</nav>
-				</div>
-				<PagedBookmarks
-					firstPage={firstPage}
-					filter={{ kind }}
-					empty={
-						kind
-							? `No ${kind === "video" ? "videos" : "links"} saved yet.`
-							: "Nothing saved yet. Paste a link above to get started."
-					}
-				/>
-			</section>
+			{isEmpty ? (
+				<EmptyBoard />
+			) : (
+				<section className="flex flex-col gap-4">
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						<h2 className="text-xl font-semibold tracking-tight">
+							Recently saved
+						</h2>
+						<nav aria-label="Filter by type" className="flex gap-2">
+							<FilterPill kind={undefined}>All</FilterPill>
+							<FilterPill kind="video">Videos</FilterPill>
+							<FilterPill kind="link">Links</FilterPill>
+						</nav>
+					</div>
+					<PagedBookmarks
+						firstPage={firstPage}
+						filter={{ kind }}
+						empty={
+							kind
+								? `No ${kind === "video" ? "videos" : "links"} saved yet.`
+								: "Nothing saved yet. Paste a link above to get started."
+						}
+					/>
+				</section>
+			)}
 		</div>
 	);
 }
