@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { LogOut } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -17,7 +17,7 @@ function SettingsPage() {
 	const { user } = Route.useRouteContext();
 
 	return (
-		<div className="flex flex-col gap-8">
+		<div className="flex max-w-3xl flex-col gap-8">
 			<header className="flex flex-col gap-1.5">
 				<h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
 				<p className="text-sm text-muted-foreground">
@@ -25,23 +25,127 @@ function SettingsPage() {
 				</p>
 			</header>
 
-			<section className="flex max-w-2xl flex-col gap-4 rounded-2xl border bg-card p-6">
-				<h2 className="text-base font-semibold tracking-tight">Account</h2>
-				<dl className="flex flex-col gap-3 text-sm">
-					<div className="flex flex-col gap-0.5">
-						<dt className="text-muted-foreground">Name</dt>
-						<dd className="font-medium">{user.name}</dd>
-					</div>
-					<div className="flex flex-col gap-0.5">
-						<dt className="text-muted-foreground">Email</dt>
-						<dd className="font-medium">{user.email}</dd>
-					</div>
-				</dl>
-			</section>
-
-			<ChangePassword />
-			<SignOut />
+			{/* Sections are separated by hairlines (`divide-y`) instead of boxed in
+			    cards, as in the design: each one has its label on the left and its
+			    controls on the right. */}
+			<div className="divide-y border-y">
+				<Section
+					title="Account"
+					description="How you sign in and what we call you."
+				>
+					<AccountForm
+						// `key` remounts the form when the saved name changes, so its
+						// field starts from the new value without an effect to sync it.
+						key={user.name}
+						name={user.name}
+						email={user.email}
+					/>
+				</Section>
+				<Section title="Password" description="Change it whenever you like.">
+					<ChangePassword />
+				</Section>
+				<Section
+					title="Sign out"
+					description="End this session on this device."
+				>
+					<SignOut />
+				</Section>
+			</div>
 		</div>
+	);
+}
+
+// One settings row: label column + controls column. On a phone the two stack.
+// The left column is a fixed width at `md` and up so every section's controls
+// start at the same x, which is what makes the page look ordered.
+function Section({
+	title,
+	description,
+	children,
+}: {
+	title: string;
+	description: string;
+	children: ReactNode;
+}) {
+	return (
+		<section className="grid gap-4 py-8 md:grid-cols-[15rem_1fr] md:gap-8">
+			<div className="flex flex-col gap-1">
+				<h2 className="text-base font-semibold tracking-tight">{title}</h2>
+				<p className="text-sm text-muted-foreground">{description}</p>
+			</div>
+			<div>{children}</div>
+		</section>
+	);
+}
+
+// Name is editable; the email is the sign-in identity and is shown read-only
+// (greyed), because changing it would need email verification, which Trove
+// does not have.
+function AccountForm({ name, email }: { name: string; email: string }) {
+	const router = useRouter();
+	const [value, setValue] = useState(name);
+	const [error, setError] = useState("");
+	const [saved, setSaved] = useState(false);
+	const [busy, setBusy] = useState(false);
+
+	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		setError("");
+		setSaved(false);
+		const trimmed = value.trim();
+		if (!trimmed) return setError("Give yourself a name.");
+
+		setBusy(true);
+		const { error: failure } = await authClient.updateUser({ name: trimmed });
+		setBusy(false);
+		if (failure) return setError("Could not save. Try again.");
+		// Re-run `beforeLoad` so the layout's `user` (and this form) get the new name.
+		await router.invalidate();
+		setSaved(true);
+	}
+
+	return (
+		<form onSubmit={handleSubmit} className="flex flex-col gap-5">
+			<div className="flex flex-col gap-2">
+				<Label htmlFor="name">Name</Label>
+				<Input
+					id="name"
+					autoComplete="name"
+					required
+					maxLength={60}
+					value={value}
+					onChange={(e) => setValue(e.target.value)}
+					className="h-11 rounded-lg"
+				/>
+			</div>
+			<div className="flex flex-col gap-2">
+				<Label htmlFor="email">Email</Label>
+				<Input
+					id="email"
+					type="email"
+					value={email}
+					readOnly
+					disabled
+					className="h-11 rounded-lg bg-muted"
+				/>
+			</div>
+			{error && (
+				<p role="alert" className="text-sm font-medium text-destructive">
+					{error}
+				</p>
+			)}
+			{/* <output> has an implicit "status" role: announced politely. */}
+			{saved && (
+				<output className="text-sm font-medium text-mint">Saved.</output>
+			)}
+			<Button
+				type="submit"
+				disabled={busy || value.trim() === name}
+				className="h-11 w-fit px-5"
+			>
+				{busy ? "Saving..." : "Save changes"}
+			</Button>
+		</form>
 	);
 }
 
@@ -86,62 +190,58 @@ function ChangePassword() {
 	}
 
 	return (
-		<section className="flex max-w-2xl flex-col gap-4 rounded-2xl border bg-card p-6">
-			<h2 className="text-base font-semibold tracking-tight">Password</h2>
-			<form onSubmit={handleSubmit} className="flex max-w-sm flex-col gap-4">
-				<div className="flex flex-col gap-2">
-					<Label htmlFor="current-password">Current password</Label>
-					<Input
-						id="current-password"
-						type="password"
-						autoComplete="current-password"
-						required
-						value={current}
-						onChange={(e) => setCurrent(e.target.value)}
-						className="h-11"
-					/>
-				</div>
-				<div className="flex flex-col gap-2">
-					<Label htmlFor="new-password">New password</Label>
-					<Input
-						id="new-password"
-						type="password"
-						autoComplete="new-password"
-						required
-						minLength={8}
-						value={next}
-						onChange={(e) => setNext(e.target.value)}
-						className="h-11"
-					/>
-				</div>
-				<div className="flex flex-col gap-2">
-					<Label htmlFor="repeat-password">Repeat new password</Label>
-					<Input
-						id="repeat-password"
-						type="password"
-						autoComplete="new-password"
-						required
-						value={repeat}
-						onChange={(e) => setRepeat(e.target.value)}
-						className="h-11"
-					/>
-				</div>
-				{error && (
-					<p role="alert" className="text-sm font-medium text-destructive">
-						{error}
-					</p>
-				)}
-				{/* <output> has an implicit "status" role: announced politely. */}
-				{done && (
-					<output className="text-sm font-medium text-mint">
-						Password changed. Other devices were signed out.
-					</output>
-				)}
-				<Button type="submit" disabled={busy} className="h-11 w-fit px-5">
-					{busy ? "Saving..." : "Change password"}
-				</Button>
-			</form>
-		</section>
+		<form onSubmit={handleSubmit} className="flex flex-col gap-5">
+			<div className="flex flex-col gap-2">
+				<Label htmlFor="current-password">Current password</Label>
+				<Input
+					id="current-password"
+					type="password"
+					autoComplete="current-password"
+					required
+					value={current}
+					onChange={(e) => setCurrent(e.target.value)}
+					className="h-11 rounded-lg"
+				/>
+			</div>
+			<div className="flex flex-col gap-2">
+				<Label htmlFor="new-password">New password</Label>
+				<Input
+					id="new-password"
+					type="password"
+					autoComplete="new-password"
+					required
+					minLength={8}
+					value={next}
+					onChange={(e) => setNext(e.target.value)}
+					className="h-11 rounded-lg"
+				/>
+			</div>
+			<div className="flex flex-col gap-2">
+				<Label htmlFor="repeat-password">Repeat new password</Label>
+				<Input
+					id="repeat-password"
+					type="password"
+					autoComplete="new-password"
+					required
+					value={repeat}
+					onChange={(e) => setRepeat(e.target.value)}
+					className="h-11 rounded-lg"
+				/>
+			</div>
+			{error && (
+				<p role="alert" className="text-sm font-medium text-destructive">
+					{error}
+				</p>
+			)}
+			{done && (
+				<output className="text-sm font-medium text-mint">
+					Password changed. Other devices were signed out.
+				</output>
+			)}
+			<Button type="submit" disabled={busy} className="h-11 w-fit px-5">
+				{busy ? "Saving..." : "Change password"}
+			</Button>
+		</form>
 	);
 }
 
@@ -160,8 +260,7 @@ function SignOut() {
 	}
 
 	return (
-		<section className="flex max-w-2xl flex-col gap-3 rounded-2xl border bg-card p-6">
-			<h2 className="text-base font-semibold tracking-tight">Sign out</h2>
+		<div className="flex flex-wrap items-center justify-between gap-4">
 			<p className="text-sm text-muted-foreground">
 				You will need your email and password to get back in.
 			</p>
@@ -170,11 +269,11 @@ function SignOut() {
 				variant="outline"
 				onClick={handleSignOut}
 				disabled={busy}
-				className="h-11 w-fit px-5"
+				className="h-11 px-5"
 			>
 				<LogOut aria-hidden="true" />
 				{busy ? "Signing out..." : "Sign out"}
 			</Button>
-		</section>
+		</div>
 	);
 }
