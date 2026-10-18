@@ -1,8 +1,16 @@
+import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type ReactNode, useState } from "react";
 import { BookmarkCard } from "#/components/bookmark-card";
 import { Button } from "#/components/ui/button";
 import { getBookmarks } from "#/server/bookmarks";
+import { setBookmarksCollection } from "#/server/collections";
+
+// Collection names, loaded by the `_app` layout (see move-to-collection.tsx).
+const layoutRoute = getRouteApi("/_app");
+
+// Shared empty set so "nothing selected" is a stable value between renders.
+const EMPTY: Set<number> = new Set();
 
 type Page = Awaited<ReturnType<typeof getBookmarks>>;
 
@@ -37,6 +45,46 @@ export function PagedBookmarks({
 		: firstPage.items;
 	const nextCursor = appended ? appended.nextCursor : firstPage.nextCursor;
 
+	// Select mode. Like `more`, the chosen ids are tied to the loader result they
+	// were picked from (`base`): a filter change or refresh returns a new object
+	// and the selection quietly resets instead of holding ids that may be gone.
+	const [selecting, setSelecting] = useState(false);
+	const [picked, setPicked] = useState<{ base: Page; ids: Set<number> } | null>(
+		null,
+	);
+	const selected = picked?.base === firstPage ? picked.ids : EMPTY;
+	const collections = layoutRoute.useLoaderData();
+	const router = useRouter();
+	const moveMany = useServerFn(setBookmarksCollection);
+	const [moving, setMoving] = useState(false);
+
+	function toggle(id: number) {
+		const ids = new Set(selected);
+		if (!ids.delete(id)) ids.add(id);
+		setPicked({ base: firstPage, ids });
+	}
+
+	async function handleMove(value: string) {
+		if (value === "") return;
+		setMoving(true);
+		setError("");
+		try {
+			await moveMany({
+				data: {
+					bookmarkIds: [...selected],
+					collectionId: value === "none" ? null : Number(value),
+				},
+			});
+			setPicked(null);
+			setSelecting(false);
+			await router.invalidate();
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Something went wrong");
+		} finally {
+			setMoving(false);
+		}
+	}
+
 	const [loadingMore, setLoadingMore] = useState(false);
 	const [error, setError] = useState("");
 
@@ -64,6 +112,19 @@ export function PagedBookmarks({
 
 	return (
 		<>
+			<div className="flex justify-end">
+				<Button
+					type="button"
+					variant={selecting ? "secondary" : "outline"}
+					size="sm"
+					onClick={() => {
+						setSelecting(!selecting);
+						setPicked(null);
+					}}
+				>
+					{selecting ? "Cancel selection" : "Select"}
+				</Button>
+			</div>
 			{/* Responsive grid: the column count is chosen by viewport width using
 			    Tailwind's mobile-first breakpoints (1 column by default, 2 from
 			    `sm`, 3 from `lg`). */}
@@ -72,7 +133,17 @@ export function PagedBookmarks({
 					// `key` lets React match list items between renders (needed
 					// because the list changes when bookmarks are added/removed).
 					<li key={bookmark.id}>
-						<BookmarkCard bookmark={bookmark} />
+						<BookmarkCard
+							bookmark={bookmark}
+							selection={
+								selecting
+									? {
+											selected: selected.has(bookmark.id),
+											onToggle: () => toggle(bookmark.id),
+										}
+									: undefined
+							}
+						/>
 					</li>
 				))}
 			</ul>
@@ -91,6 +162,48 @@ export function PagedBookmarks({
 						<p role="alert" className="text-sm text-destructive">
 							{error}
 						</p>
+					)}
+				</div>
+			)}
+			{selecting && (
+				// `sticky bottom-4`: the bar stays at the bottom of the screen while
+				// the list scrolls, but never leaves the list's own area.
+				<div className="sticky bottom-4 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-3 rounded-2xl border bg-card px-4 py-3 shadow-lg">
+					<span className="text-sm font-semibold">
+						{selected.size} selected
+					</span>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						onClick={() =>
+							setPicked({
+								base: firstPage,
+								ids: new Set(bookmarks.map((b) => b.id)),
+							})
+						}
+					>
+						Select all {bookmarks.length} shown
+					</Button>
+					<select
+						aria-label="Move selected bookmarks to"
+						value=""
+						disabled={selected.size === 0 || moving}
+						onChange={(e) => handleMove(e.target.value)}
+						className="h-9 rounded-md border bg-background px-2 text-sm disabled:opacity-50"
+					>
+						<option value="">{moving ? "Moving..." : "Move to..."}</option>
+						<option value="none">No collection</option>
+						{collections.map((c) => (
+							<option key={c.id} value={c.id}>
+								{c.name}
+							</option>
+						))}
+					</select>
+					{error && (
+						<span role="alert" className="text-sm text-destructive">
+							{error}
+						</span>
 					)}
 				</div>
 			)}

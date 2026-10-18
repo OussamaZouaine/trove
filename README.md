@@ -21,7 +21,8 @@ The step-by-step roadmap is in [PLAN.md](./PLAN.md).
 - YouTube links show their thumbnail; the player loads only when you click it, so a big board stays light.
 - Other links show the page's image, title and description (falling back to the site's favicon).
 - Filter by type (All / Videos / Links) via the URL, e.g. `/?kind=video`.
-- Import a browser bookmarks export (HTML) at `/import`. Links are saved without fetching previews, so a big file imports fast; repeats and non-web links are skipped and counted.
+- Import a browser bookmarks export (HTML) at `/import`. Links are saved without fetching previews, so a big file imports fast; repeats and non-web links are skipped and counted. Optionally each folder in the file becomes a collection.
+- Collections: group bookmarks, open a collection's page, move one bookmark from its card or many at once with "Select". The board loads 24 bookmarks at a time ("Load more"), so thousands of links stay fast.
 - Duplicates are blocked, tracking params (`utm_*`, `fbclid`...) are stripped, and links to private or local addresses are refused (SSRF protection).
 
 ## Getting started
@@ -52,6 +53,7 @@ src/
     _app/       pages
   server/       code that runs only on the server
     bookmarks.ts  server functions: list, add, delete
+    collections.ts  server functions: collections and moving bookmarks into them
     import.ts     server function: bulk import of a bookmarks file
     import-parse.ts  parses the exported HTML into a clean link list
     metadata.ts   builds the preview for a URL

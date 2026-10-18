@@ -1,4 +1,4 @@
-import { ImageOff, Play } from "lucide-react";
+import { Check, ImageOff, Play } from "lucide-react";
 import { useState } from "react";
 import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
 import { MoveToCollection } from "#/components/move-to-collection";
@@ -18,7 +18,14 @@ const cardClass =
 
 // One card on the board. It picks its layout from `kind`: an embedded player
 // for YouTube, a clickable preview for everything else.
-export function BookmarkCard({ bookmark }: { bookmark: Bookmark }) {
+export function BookmarkCard({
+	bookmark,
+	selection,
+}: {
+	bookmark: Bookmark;
+	// Present only while the board is in select mode (see PagedBookmarks).
+	selection?: { selected: boolean; onToggle: () => void };
+}) {
 	// Also covers rows saved before metadata existed (kind is null): they get
 	// the link layout with their URL as the title.
 	const card =
@@ -28,20 +35,49 @@ export function BookmarkCard({ bookmark }: { bookmark: Bookmark }) {
 			<LinkCard bookmark={bookmark} />
 		);
 
-	// The delete control is a SIBLING of the card, positioned over its top-right
-	// corner, not a child. A link card is one big <a>, and a <button> inside an
+	// The controls are SIBLINGS of the card, positioned over its top-right
+	// corner, not children. A link card is one big <a>, and a <button> inside an
 	// <a> is invalid HTML and would also trigger the link when clicked.
-	// `relative` makes this wrapper the anchor for the `absolute` button.
+	// `relative` makes this wrapper the anchor for the `absolute` pieces.
 	return (
 		<div className="relative h-full">
 			{card}
-			<div className="absolute top-2 right-2 flex items-start gap-1">
-				<MoveToCollection
-					bookmarkId={bookmark.id}
-					collectionId={bookmark.collectionId}
-				/>
-				<DeleteBookmarkButton id={bookmark.id} />
-			</div>
+			{selection ? (
+				// Select mode: one transparent button covers the whole card, so a
+				// click anywhere toggles it instead of opening the link or starting
+				// the video. `aria-pressed` tells screen readers it is a toggle.
+				<button
+					type="button"
+					aria-pressed={selection.selected}
+					aria-label={`Select ${bookmark.title ?? bookmark.url}`}
+					onClick={selection.onToggle}
+					className={`absolute inset-0 z-10 rounded-2xl transition-colors ${
+						selection.selected
+							? "bg-brand/10 ring-2 ring-brand"
+							: "hover:bg-foreground/5"
+					}`}
+				>
+					<span
+						className={`absolute top-2 left-2 flex size-6 items-center justify-center rounded-full border-2 ${
+							selection.selected
+								? "border-brand bg-brand text-white"
+								: "border-white bg-black/30"
+						}`}
+					>
+						{selection.selected && (
+							<Check className="size-3.5" aria-hidden="true" />
+						)}
+					</span>
+				</button>
+			) : (
+				<div className="absolute top-2 right-2 flex items-start gap-1">
+					<MoveToCollection
+						bookmarkId={bookmark.id}
+						collectionId={bookmark.collectionId}
+					/>
+					<DeleteBookmarkButton id={bookmark.id} />
+				</div>
+			)}
 		</div>
 	);
 }

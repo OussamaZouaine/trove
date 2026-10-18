@@ -39,14 +39,14 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 
 The Paper file "Trove Design System" has these screens: Foundations (tokens), Components, Board screen, Collections, Import, Settings, Sign in, "Board screen · empty" and "Board screen · mobile".
 
-Built in the app: the tokens in `src/styles.css`, the app shell (`_app.tsx` and `app-sidebar.tsx`), bookmark cards, the board page with its Videos/Links filter, and Import (`/import`, `server/import.ts`, `server/import-parse.ts`). Imported rows are saved without fetching previews (`getOfflineMetadata`); import ignores folders and has no review step before saving.
+Built in the app: the tokens in `src/styles.css`, the app shell (`_app.tsx` and `app-sidebar.tsx`), bookmark cards, the board page (paged with "Load more", Videos/Links filter, select mode for bulk moves), Collections (list, detail page, "Move to..." on cards), and Import (`/import`, `server/import.ts`, `server/import-parse.ts`). Imported rows are saved without fetching previews (`getOfflineMetadata`); import can turn folders into collections, and has no review step before saving.
 
 Not built yet (designs only, in this order of preference):
-1. Collections (also adds real entries to the sidebar, and lets Import map folders to collections).
+1. Collection rename.
 2. Import review step (found, duplicates, skipped, before saving); not designed in Paper yet.
 3. Settings and Sign in (both need auth, which is on the "Later" list in `PLAN.md`).
 4. The empty-state and mobile board layouts. Check the live board against them.
 
-Known mismatches: the Paper sidebar logo is a bag icon while the app uses the lucide `Gem` icon (pick one). The Paper sidebar lists All saved, Collections, Import and Settings, but the app has no Collections or Settings yet.
+Known mismatches: the Paper sidebar logo is a bag icon while the app uses the lucide `Gem` icon (pick one). The Paper sidebar also lists Settings, which the app does not have yet. The page content is centered in the app; the Paper screens keep it next to the sidebar.
 
 Work step by step, one small commit per piece, and check each change in Chrome.
