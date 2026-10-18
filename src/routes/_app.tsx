@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { AppSidebar, Wordmark } from "#/components/app-sidebar";
+import { AppSidebar, MobileTopBar } from "#/components/app-sidebar";
 import { getCollectionNames } from "#/server/collections";
 
 // CONCEPT: layout route. The leading underscore in `_app` makes it "pathless":
@@ -20,10 +20,8 @@ function AppLayout() {
 		<div className="flex min-h-screen">
 			<AppSidebar />
 			<div className="flex min-w-0 flex-1 flex-col">
-				{/* Mobile-only top bar, hidden once the sidebar appears. */}
-				<header className="flex h-14 items-center border-b px-2 md:hidden">
-					<Wordmark />
-				</header>
+				{/* Mobile-only top bar (logo + menu), hidden once the sidebar appears. */}
+				<MobileTopBar />
 				{/* `min-w-0` on the flex parent above lets long titles shrink
 				    instead of stretching the page sideways. Content is capped at 6xl
 					    and centered (`mx-auto`) in the space beside the sidebar, so on a
