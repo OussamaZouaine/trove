@@ -28,6 +28,22 @@ export const auth = betterAuth({
 		disableSignUp: true,
 	},
 
+	// Slows down password guessing. The library only limits in production by
+	// default and allows ~3 tries per 10 seconds (thousands a day); this is on
+	// everywhere (so what we test is what runs) and allows 5 tries per 5
+	// minutes on the two endpoints that take a password. Counters live in memory,
+	// which is fine for one server and resets on restart.
+	// Deploy note: the limit is per client IP, and behind a reverse proxy the IP
+	// must come from a trusted header (see `advanced.ipAddress.trustedProxies` in
+	// the Better Auth docs), otherwise every visitor looks like the proxy.
+	rateLimit: {
+		enabled: true,
+		customRules: {
+			"/sign-in/email": { window: 300, max: 5 },
+			"/change-password": { window: 300, max: 5 },
+		},
+	},
+
 	plugins: [
 		// CONCEPT: TanStack Start sets response headers through its own request
 		// context, which Better Auth can't see by itself. This plugin copies the
