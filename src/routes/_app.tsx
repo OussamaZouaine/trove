@@ -1,5 +1,6 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { AppSidebar, MobileTopBar } from "#/components/app-sidebar";
+import { getSession } from "#/server/auth";
 import { getCollectionNames } from "#/server/collections";
 
 // CONCEPT: layout route. The leading underscore in `_app` makes it "pathless":
@@ -8,6 +9,23 @@ import { getCollectionNames } from "#/server/collections";
 // the TanStack Router equivalent of a Next.js `layout.tsx` inside a route
 // group like `(app)`.
 export const Route = createFileRoute("/_app")({
+	// CONCEPT: `beforeLoad` runs before this route's (and every child's) loader
+	// and can redirect. Here it is the login guard for every page inside `_app`:
+	// no session means a redirect to /sign-in, remembering where the visitor was
+	// headed. What it returns is merged into the route context, so child routes
+	// can read `user` without asking again. Next.js equivalent: middleware.ts or
+	// a check in a layout. It also runs on client-side navigations, so a session
+	// that expired while the tab was open is noticed on the next click.
+	beforeLoad: async ({ location }) => {
+		const session = await getSession();
+		if (!session) {
+			throw redirect({
+				to: "/sign-in",
+				search: { redirect: location.href },
+			});
+		}
+		return { user: session.user };
+	},
 	// Collection names for every card's "Move to..." menu. A layout loader runs
 	// for all pages inside it, and `router.invalidate()` refreshes it too, so a
 	// newly created collection shows up in the menus right away.
