@@ -1,0 +1,35 @@
+// Server-side auth setup (Better Auth). Import this only from server code:
+// it reads secrets and talks to the database.
+//
+// CONCEPT: Better Auth is a library, not a service. It adds its own tables
+// (user, session, account, verification) to OUR Postgres through the Drizzle
+// adapter, and exposes one request handler (mounted in
+// `routes/api/auth/$.tsx`) plus `auth.api.*` functions for server code.
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { tanstackStartCookies } from "better-auth/tanstack-start";
+import { db } from "#/db";
+
+export const auth = betterAuth({
+	// Reads BETTER_AUTH_SECRET (signs cookies) and BETTER_AUTH_URL (the app's
+	// public address) from the environment on its own.
+	database: drizzleAdapter(db, { provider: "pg" }),
+
+	emailAndPassword: {
+		enabled: true,
+		// Trove has exactly one user. With sign-up off, the public
+		// `/api/auth/sign-up/email` endpoint refuses everyone, so nobody can
+		// create a second account on a deployed copy. The one account is created
+		// by a script (see PLAN.md, Phase 6, step 4).
+		disableSignUp: true,
+	},
+
+	plugins: [
+		// CONCEPT: TanStack Start sets response headers through its own request
+		// context, which Better Auth can't see by itself. This plugin copies the
+		// session cookie Better Auth wants to set onto the real response, so
+		// signing in from a server function works. The docs require it to be the
+		// LAST plugin in the list.
+		tanstackStartCookies(),
+	],
+});
