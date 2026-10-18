@@ -189,3 +189,28 @@ export const deleteBookmark = createServerFn({ method: "POST" })
 			return { id: data.id };
 		}),
 	);
+
+// Wipe every bookmark. Collections stay (now empty); only the links go.
+//
+// The Settings dialog makes you type the word DELETE. The SAME word is required
+// here, on the server, because a button that is disabled in the browser is only
+// a suggestion: a replayed request, a bug, or a second tab must not be able to
+// empty the board with an empty body.
+export const CONFIRM_WORD = "DELETE";
+
+export const deleteAllSchema = z.object({
+	confirm: z.literal(CONFIRM_WORD, {
+		error: `Type ${CONFIRM_WORD} to confirm`,
+	}),
+});
+
+export const deleteAllBookmarks = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
+	.validator((input: unknown) => parseInput(deleteAllSchema, input))
+	.handler(() =>
+		guard(async () => {
+			// node-postgres reports how many rows the DELETE removed.
+			const result = await db.delete(bookmarks);
+			return { deleted: result.rowCount ?? 0 };
+		}),
+	);

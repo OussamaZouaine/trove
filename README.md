@@ -27,6 +27,7 @@ The step-by-step roadmap is in [PLAN.md](./PLAN.md).
 - Private by default: every page redirects to `/sign-in` and every server function checks the session. There is exactly one account (public sign-up is off); `/settings` has change password and sign out.
 - Light, Dark or System theme, chosen in Settings and remembered per device.
 - Export everything from Settings as a standard bookmarks HTML file (collections become folders), which Import reads back.
+- Delete all bookmarks from Settings, behind a dialog that makes you type DELETE (the server checks the word too). Collections stay, empty.
 - Duplicates are blocked, tracking params (`utm_*`, `fbclid`...) are stripped, and links to private or local addresses are refused (SSRF protection).
 
 ## Getting started

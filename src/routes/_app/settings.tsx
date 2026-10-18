@@ -2,11 +2,23 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Download, LogOut } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+	AlertDialogTrigger,
+} from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { getStoredTheme, saveTheme, type Theme } from "#/lib/theme";
+import { CONFIRM_WORD, deleteAllBookmarks } from "#/server/bookmarks";
 import { exportBookmarks } from "#/server/export";
 
 export const Route = createFileRoute("/_app/settings")({
@@ -51,7 +63,10 @@ function SettingsPage() {
 					<ChangePassword />
 				</Section>
 				<Section title="Your data" description="It is yours. Take it with you.">
-					<ExportData />
+					<div className="flex flex-col gap-5">
+						<ExportData />
+						<DeleteAllData />
+					</div>
 				</Section>
 				<Section
 					title="Sign out"
@@ -365,6 +380,127 @@ function ExportData() {
 			{count !== null && (
 				<output className="text-sm font-medium text-mint">
 					Exported {count.toLocaleString("en-US")} bookmarks.
+				</output>
+			)}
+		</div>
+	);
+}
+
+// The red "danger zone" row plus its confirmation dialog.
+//
+// CONCEPT: shadcn's AlertDialog (Radix underneath). Unlike a normal dialog it
+// cannot be dismissed by clicking outside, it traps keyboard focus, and it
+// announces itself to screen readers as an alert: right for a question that
+// must be answered. Making the user TYPE a word adds friction on purpose, so a
+// reflex click can't wipe the board. The server demands the same word again.
+function DeleteAllData() {
+	const router = useRouter();
+	const deleteAll = useServerFn(deleteAllBookmarks);
+	const [open, setOpen] = useState(false);
+	const [typed, setTyped] = useState("");
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState("");
+	const [deleted, setDeleted] = useState<number | null>(null);
+
+	// Exact match, case-sensitive, no trimming: closest to "I meant to do this".
+	const confirmed = typed === CONFIRM_WORD;
+
+	async function handleDelete() {
+		setBusy(true);
+		setError("");
+		try {
+			const result = await deleteAll({ data: { confirm: typed } });
+			setDeleted(result.deleted);
+			setOpen(false);
+			// The board's data is now stale (and empty); reload it.
+			await router.invalidate();
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Could not delete.");
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	return (
+		<div className="flex flex-col gap-3">
+			<div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-danger-soft p-4">
+				<div className="flex flex-col gap-0.5">
+					<p className="text-sm font-semibold text-destructive">
+						Delete all bookmarks
+					</p>
+					<p className="text-sm text-muted-foreground">
+						This cannot be undone.
+					</p>
+				</div>
+				<AlertDialog
+					open={open}
+					onOpenChange={(next) => {
+						// Don't let Escape or Cancel interrupt a delete in progress.
+						if (busy) return;
+						setOpen(next);
+						// Start from an empty box every time the dialog opens.
+						setTyped("");
+						setError("");
+					}}
+				>
+					<AlertDialogTrigger asChild>
+						<Button type="button" variant="destructive" className="h-11 px-5">
+							Delete everything
+						</Button>
+					</AlertDialogTrigger>
+					<AlertDialogContent>
+						<AlertDialogHeader>
+							<AlertDialogTitle>Delete all bookmarks?</AlertDialogTitle>
+							<AlertDialogDescription>
+								Every saved bookmark will be permanently deleted. Your
+								collections stay, but they will be empty. There is no undo, so
+								export first if you might want them back.
+							</AlertDialogDescription>
+						</AlertDialogHeader>
+						<div className="flex flex-col gap-2">
+							<Label htmlFor="confirm-delete">
+								Type {CONFIRM_WORD} to confirm
+							</Label>
+							<Input
+								id="confirm-delete"
+								value={typed}
+								onChange={(e) => setTyped(e.target.value)}
+								autoComplete="off"
+								autoCapitalize="off"
+								spellCheck={false}
+								className="h-11 rounded-lg"
+							/>
+							{error && (
+								<p
+									role="alert"
+									className="text-sm font-medium text-destructive"
+								>
+									{error}
+								</p>
+							)}
+						</div>
+						<AlertDialogFooter>
+							<AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+							{/* Radix closes the dialog on any Action click by default.
+							    `preventDefault` keeps it open while the request runs; we
+							    close it ourselves on success. */}
+							<AlertDialogAction
+								variant="destructive"
+								disabled={!confirmed || busy}
+								onClick={(event) => {
+									event.preventDefault();
+									handleDelete();
+								}}
+							>
+								{busy ? "Deleting..." : "Delete everything"}
+							</AlertDialogAction>
+						</AlertDialogFooter>
+					</AlertDialogContent>
+				</AlertDialog>
+			</div>
+			{deleted !== null && (
+				<output className="text-sm font-medium text-mint">
+					Deleted {deleted.toLocaleString("en-US")} bookmarks.
 				</output>
 			)}
 		</div>
