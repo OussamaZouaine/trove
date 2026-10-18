@@ -63,6 +63,11 @@ async function main() {
 	const ctx = await auth.$context;
 
 	const email = (await ask("Email: ")).toLowerCase();
+	if (!email) {
+		throw new Error(
+			"No input received. Run this in a terminal where you can type (not through a tool that has no keyboard).",
+		);
+	}
 	if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("That is not an email.");
 
 	const existing = await ctx.internalAdapter.findUserByEmail(email);
