@@ -22,6 +22,8 @@ function ImportPage() {
 	const router = useRouter();
 	const runImport = useServerFn(importBookmarks);
 	const [file, setFile] = useState<File | null>(null);
+	// On by default: folders are the part of a big export worth keeping.
+	const [useFolders, setUseFolders] = useState(true);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	const [summary, setSummary] = useState<Summary | null>(null);
@@ -34,7 +36,9 @@ function ImportPage() {
 		try {
 			// `File.text()` reads the file in the browser; only its text is sent.
 			// The server does the parsing (it has cheerio, and never trusts the client).
-			setSummary(await runImport({ data: { html: await file.text() } }));
+			setSummary(
+				await runImport({ data: { html: await file.text(), useFolders } }),
+			);
 			// The board's loader data is now stale, so refresh it (see index.tsx).
 			await router.invalidate();
 		} catch (e) {
@@ -83,6 +87,22 @@ function ImportPage() {
 			</label>
 
 			<div className="flex flex-col items-start gap-3">
+				<label className="flex max-w-2xl cursor-pointer items-start gap-3 text-sm">
+					<input
+						type="checkbox"
+						checked={useFolders}
+						onChange={(e) => setUseFolders(e.target.checked)}
+						className="mt-0.5 size-4 accent-brand"
+					/>
+					<span className="flex flex-col gap-0.5">
+						<span className="font-medium">Sort into collections by folder</span>
+						<span className="text-muted-foreground">
+							Each folder in the file becomes a collection. Links you already
+							saved are filed too, unless you put them in a collection yourself.
+							Browser folders like "Bookmarks Toolbar" are ignored.
+						</span>
+					</span>
+				</label>
 				<Button
 					type="button"
 					onClick={handleImport}
@@ -127,6 +147,13 @@ function ImportSummary({ summary }: { summary: Summary }) {
 				{summary.duplicates} already saved or repeated, {summary.invalid}{" "}
 				skipped (not web links).
 			</p>
+			{summary.collections > 0 && (
+				<p className="text-muted-foreground">
+					Sorted into {summary.collections}{" "}
+					{summary.collections === 1 ? "collection" : "collections"}
+					{summary.filed > 0 && `, ${summary.filed} existing filed`}.
+				</p>
+			)}
 			<Link to="/" className="font-medium text-brand hover:underline">
 				See them on your board
 			</Link>

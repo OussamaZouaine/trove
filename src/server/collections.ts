@@ -2,7 +2,7 @@
 // Same shape as bookmarks.ts: GET to read, POST to change, every handler body
 // wrapped in `guard`, every input validated on the server.
 import { createServerFn } from "@tanstack/react-start";
-import { asc, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db";
 import { bookmarks, collections } from "#/db/schema";
@@ -144,5 +144,35 @@ export const getCollection = createServerFn({ method: "GET" })
 				.from(collections)
 				.where(eq(collections.id, data.id));
 			return found ?? null;
+		}),
+	);
+
+// Move many bookmarks at once (the board's select mode). One UPDATE with
+// `id IN (...)` instead of one request per bookmark. The cap only stops absurd
+// requests; the board can hold a few thousand loaded cards.
+const bulkMoveSchema = z.object({
+	bookmarkIds: z
+		.array(z.number().int().positive())
+		.min(1, "Select at least one bookmark")
+		.max(5000, "Select fewer bookmarks at a time"),
+	collectionId: z.number().int().positive("Invalid collection id").nullable(),
+});
+
+export const setBookmarksCollection = createServerFn({ method: "POST" })
+	.validator((input: unknown) => parseInput(bulkMoveSchema, input))
+	.handler(({ data }) =>
+		guard(async () => {
+			if (data.collectionId !== null) {
+				const [found] = await db
+					.select({ id: collections.id })
+					.from(collections)
+					.where(eq(collections.id, data.collectionId));
+				if (!found) throw new UserError("That collection no longer exists");
+			}
+			await db
+				.update(bookmarks)
+				.set({ collectionId: data.collectionId })
+				.where(inArray(bookmarks.id, data.bookmarkIds));
+			return { moved: data.bookmarkIds.length };
 		}),
 	);
