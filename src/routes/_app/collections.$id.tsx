@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { PagedBookmarks } from "#/components/paged-bookmarks";
+import { RenameCollection } from "#/components/rename-collection";
 import { getBookmarks } from "#/server/bookmarks";
 import { getCollection } from "#/server/collections";
 
@@ -43,9 +44,7 @@ function CollectionPage() {
 					All collections
 				</Link>
 				<div className="flex flex-col gap-1.5">
-					<h1 className="text-3xl font-semibold tracking-tight">
-						{collection.name}
-					</h1>
+					<RenameCollection id={collection.id} name={collection.name} />
 					<p className="text-sm text-muted-foreground">
 						{firstPage.total === 1
 							? "1 bookmark"

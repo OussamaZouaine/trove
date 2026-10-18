@@ -65,13 +65,15 @@ export const getCollectionNames = createServerFn({ method: "GET" }).handler(
 		),
 );
 
-const createSchema = z.object({
-	name: z
-		.string()
-		.trim()
-		.min(1, "Give the collection a name")
-		.max(60, "Keep the name under 60 characters"),
-});
+// One definition of a valid name, shared by create and rename so the rules
+// can't drift apart.
+const nameField = z
+	.string()
+	.trim()
+	.min(1, "Give the collection a name")
+	.max(60, "Keep the name under 60 characters");
+
+const createSchema = z.object({ name: nameField });
 
 export const createCollection = createServerFn({ method: "POST" })
 	.validator((input: unknown) => parseInput(createSchema, input))
@@ -103,6 +105,37 @@ export const deleteCollection = createServerFn({ method: "POST" })
 			// kept and simply become uncollected.
 			await db.delete(collections).where(eq(collections.id, data.id));
 			return { id: data.id };
+		}),
+	);
+
+const renameSchema = z.object({
+	id: z.number().int().positive("Invalid collection id"),
+	name: nameField,
+});
+
+export const renameCollection = createServerFn({ method: "POST" })
+	.validator((input: unknown) => parseInput(renameSchema, input))
+	.handler(({ data }) =>
+		guard(async () => {
+			try {
+				const [updated] = await db
+					.update(collections)
+					.set({ name: data.name })
+					.where(eq(collections.id, data.id))
+					.returning({ id: collections.id, name: collections.name });
+				if (!updated) throw new UserError("That collection no longer exists");
+				return updated;
+			} catch (error) {
+				// Postgres error 23505 = unique violation: another collection already
+				// has this name. (Drizzle may wrap the driver error in `cause`.)
+				const code =
+					(error as { code?: string }).code ??
+					(error as { cause?: { code?: string } }).cause?.code;
+				if (code === "23505") {
+					throw new UserError("You already have a collection with that name");
+				}
+				throw error;
+			}
 		}),
 	);
 
