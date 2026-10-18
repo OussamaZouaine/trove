@@ -19,12 +19,101 @@ const importSchema = z.object({
 	html: z.string().max(MAX_FILE_CHARS, "That file is too large to import"),
 	// Put each bookmark in a collection named after its folder in the file.
 	useFolders: z.boolean().default(false),
+	// Folders the user unticked on the review step: their links are still saved,
+	// just without a collection. Only meaningful with `useFolders`.
+	excludedFolders: z.array(z.string()).max(50_000).default([]),
+});
+
+// The preview only needs the file.
+const previewSchema = z.object({
+	html: importSchema.shape.html,
 });
 
 // Rows per INSERT. Postgres allows ~65k bind parameters per statement and each
 // row uses 8, so 500 rows is far inside the limit while still being 1 query
 // per 500 links instead of 1 per link.
 const CHUNK = 500;
+
+// Which of these URLs are already saved? Chunked because every URL is a bind
+// parameter and Postgres caps those at ~65k per statement.
+async function findSavedUrls(urls: string[]): Promise<Set<string>> {
+	const saved = new Set<string>();
+	for (let i = 0; i < urls.length; i += 5000) {
+		const rows = await db
+			.select({ url: bookmarks.url })
+			.from(bookmarks)
+			.where(inArray(bookmarks.url, urls.slice(i, i + 5000)));
+		for (const row of rows) saved.add(row.url);
+	}
+	return saved;
+}
+
+// CONCEPT: two server functions for one feature. This one is the "dry run" of
+// the import: it parses the file and checks the database but writes nothing, so
+// the page can show a review step. `importBookmarks` below does the real save.
+// (Next.js equivalent: two Server Actions, or two route handlers.)
+export const previewImport = createServerFn({ method: "POST" })
+	.validator((input: unknown) => parseInput(previewSchema, input))
+	.handler(({ data }) =>
+		guard(async () => {
+			const parsed = parseBookmarksHtml(data.html);
+			if (parsed.found === 0) {
+				throw new UserError("No bookmarks found in that file");
+			}
+
+			const saved = await findSavedUrls(parsed.bookmarks.map((b) => b.url));
+
+			// Tally new vs already-saved links per folder (null = no folder).
+			const tally = new Map<
+				string | null,
+				{ fresh: number; alreadySaved: number }
+			>();
+			for (const b of parsed.bookmarks) {
+				const entry = tally.get(b.folder) ?? { fresh: 0, alreadySaved: 0 };
+				if (saved.has(b.url)) entry.alreadySaved++;
+				else entry.fresh++;
+				tally.set(b.folder, entry);
+			}
+
+			const folderNames = [...tally.keys()].filter(
+				(name): name is string => name !== null,
+			);
+			// Folders that already exist as collections get merged into, not duplicated.
+			const existing =
+				folderNames.length > 0
+					? new Set(
+							(
+								await db
+									.select({ name: collections.name })
+									.from(collections)
+									.where(inArray(collections.name, folderNames))
+							).map((c) => c.name),
+						)
+					: new Set<string>();
+
+			const folders = folderNames
+				.map((name) => ({
+					name,
+					fresh: tally.get(name)?.fresh ?? 0,
+					alreadySaved: tally.get(name)?.alreadySaved ?? 0,
+					exists: existing.has(name),
+				}))
+				// Biggest folders first: they are the ones worth a look.
+				.sort((a, b) => b.fresh + b.alreadySaved - (a.fresh + a.alreadySaved));
+
+			const alreadySaved = parsed.bookmarks.filter((b) =>
+				saved.has(b.url),
+			).length;
+			return {
+				found: parsed.found,
+				fresh: parsed.bookmarks.length - alreadySaved,
+				// Already on the board, plus repeats within the file itself.
+				duplicates: alreadySaved + parsed.duplicates,
+				invalid: parsed.invalid,
+				folders,
+			};
+		}),
+	);
 
 export const importBookmarks = createServerFn({ method: "POST" })
 	.validator((input: unknown) => parseInput(importSchema, input))
@@ -40,9 +129,12 @@ export const importBookmarks = createServerFn({ method: "POST" })
 			// carry its `collectionId` in the same INSERT. Empty when not mapping.
 			const collectionIds = new Map<string, number>();
 			if (data.useFolders) {
+				const excluded = new Set(data.excludedFolders);
 				const names = [
 					...new Set(
-						parsed.bookmarks.flatMap((b) => (b.folder ? [b.folder] : [])),
+						parsed.bookmarks.flatMap((b) =>
+							b.folder && !excluded.has(b.folder) ? [b.folder] : [],
+						),
 					),
 				];
 				if (names.length > 0) {

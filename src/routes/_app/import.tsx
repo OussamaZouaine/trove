@@ -3,9 +3,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { Upload } from "lucide-react";
 import { useState } from "react";
 import { Button } from "#/components/ui/button";
-import { importBookmarks } from "#/server/import";
+import { importBookmarks, previewImport } from "#/server/import";
 
 type Summary = Awaited<ReturnType<typeof importBookmarks>>;
+type Preview = Awaited<ReturnType<typeof previewImport>>;
 
 // CONCEPT: file-based routing. This file lives at `src/routes/_app/import.tsx`,
 // so it becomes the URL `/import`, and because it sits inside `_app/` it renders
@@ -17,18 +18,22 @@ export const Route = createFileRoute("/_app/import")({
 	component: ImportPage,
 });
 
-// Pick a bookmarks file, send its text to the server, show what happened.
+// Two steps: pick a file and review what it contains (nothing saved yet), then
+// confirm. The preview comes from `previewImport`, the save from `importBookmarks`.
 function ImportPage() {
 	const router = useRouter();
+	const runPreview = useServerFn(previewImport);
 	const runImport = useServerFn(importBookmarks);
 	const [file, setFile] = useState<File | null>(null);
-	// On by default: folders are the part of a big export worth keeping.
-	const [useFolders, setUseFolders] = useState(true);
+	const [preview, setPreview] = useState<Preview | null>(null);
+	// Folders the user unticked. Stored as "excluded" (not "included") so a fresh
+	// preview starts with every folder ticked and nothing to initialise.
+	const [excluded, setExcluded] = useState<Set<string>>(new Set());
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	const [summary, setSummary] = useState<Summary | null>(null);
 
-	async function handleImport() {
+	async function handleReview() {
 		if (!file) return;
 		setBusy(true);
 		setError("");
@@ -36,9 +41,32 @@ function ImportPage() {
 		try {
 			// `File.text()` reads the file in the browser; only its text is sent.
 			// The server does the parsing (it has cheerio, and never trusts the client).
+			setPreview(await runPreview({ data: { html: await file.text() } }));
+			setExcluded(new Set());
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Something went wrong");
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	async function handleImport() {
+		if (!file || !preview) return;
+		setBusy(true);
+		setError("");
+		try {
+			// The file is sent again instead of kept on the server: no server-side
+			// state to expire or clean up, and the browser still has it in memory.
 			setSummary(
-				await runImport({ data: { html: await file.text(), useFolders } }),
+				await runImport({
+					data: {
+						html: await file.text(),
+						useFolders: preview.folders.length > 0,
+						excludedFolders: [...excluded],
+					},
+				}),
 			);
+			setPreview(null);
 			// The board's loader data is now stale, so refresh it (see index.tsx).
 			await router.invalidate();
 		} catch (e) {
@@ -48,6 +76,29 @@ function ImportPage() {
 		}
 	}
 
+	// Back to the first step, forgetting the file.
+	function reset() {
+		setFile(null);
+		setPreview(null);
+		setExcluded(new Set());
+		setError("");
+	}
+
+	if (preview) {
+		return (
+			<ReviewStep
+				fileName={file?.name ?? ""}
+				preview={preview}
+				excluded={excluded}
+				onExcludedChange={setExcluded}
+				busy={busy}
+				error={error}
+				onImport={handleImport}
+				onCancel={reset}
+			/>
+		);
+	}
+
 	return (
 		<div className="flex flex-col gap-8">
 			<header className="flex flex-col gap-1.5">
@@ -55,7 +106,8 @@ function ImportPage() {
 					Import bookmarks
 				</h1>
 				<p className="text-sm text-muted-foreground">
-					Bring in the bookmarks you already have from your browser.
+					Bring in the bookmarks you already have from your browser. Nothing is
+					saved until you review it.
 				</p>
 			</header>
 
@@ -87,29 +139,13 @@ function ImportPage() {
 			</label>
 
 			<div className="flex flex-col items-start gap-3">
-				<label className="flex max-w-2xl cursor-pointer items-start gap-3 text-sm">
-					<input
-						type="checkbox"
-						checked={useFolders}
-						onChange={(e) => setUseFolders(e.target.checked)}
-						className="mt-0.5 size-4 accent-brand"
-					/>
-					<span className="flex flex-col gap-0.5">
-						<span className="font-medium">Sort into collections by folder</span>
-						<span className="text-muted-foreground">
-							Each folder in the file becomes a collection. Links you already
-							saved are filed too, unless you put them in a collection yourself.
-							Browser folders like "Bookmarks Toolbar" are ignored.
-						</span>
-					</span>
-				</label>
 				<Button
 					type="button"
-					onClick={handleImport}
+					onClick={handleReview}
 					disabled={!file || busy}
 					className="h-11 px-5"
 				>
-					{busy ? "Importing..." : "Import"}
+					{busy ? "Reading file..." : "Review"}
 				</Button>
 				{/* role="alert" makes screen readers announce the error. */}
 				{error && (
@@ -130,6 +166,197 @@ function ImportPage() {
 					<li>Save the HTML file, then pick it above.</li>
 				</ol>
 			</section>
+		</div>
+	);
+}
+
+const fmt = (n: number) => n.toLocaleString("en-US");
+
+// Step 2: what the file contains, before anything is saved. One row per folder
+// with a checkbox that decides whether it becomes a collection.
+function ReviewStep({
+	fileName,
+	preview,
+	excluded,
+	onExcludedChange,
+	busy,
+	error,
+	onImport,
+	onCancel,
+}: {
+	fileName: string;
+	preview: Preview;
+	excluded: Set<string>;
+	onExcludedChange: (next: Set<string>) => void;
+	busy: boolean;
+	error: string;
+	onImport: () => void;
+	onCancel: () => void;
+}) {
+	const kept = preview.folders.filter((f) => !excluded.has(f.name));
+	const inCollections = kept.reduce((sum, f) => sum + f.fresh, 0);
+	const withoutCollection = preview.fresh - inCollections;
+
+	function toggle(name: string) {
+		// React compares state by identity, so a changed Set must be a new Set.
+		const next = new Set(excluded);
+		if (next.has(name)) next.delete(name);
+		else next.add(name);
+		onExcludedChange(next);
+	}
+
+	// Full class names are written out (never built from pieces) because
+	// Tailwind only generates classes it can find as whole strings in the source.
+	const counts = [
+		{
+			label: "Found",
+			value: preview.found,
+			note: "links in the file",
+			box: "bg-brand-soft",
+			text: "text-brand",
+		},
+		{
+			label: "New",
+			value: preview.fresh,
+			note: "will be saved",
+			box: "bg-mint-soft",
+			text: "text-mint",
+		},
+		{
+			label: "Duplicates",
+			value: preview.duplicates,
+			note: "already saved or repeated",
+			box: "bg-butter-soft",
+			text: "text-butter",
+		},
+		{
+			label: "Skipped",
+			value: preview.invalid,
+			note: "not web links",
+			box: "bg-muted",
+			text: "text-muted-foreground",
+		},
+	];
+
+	return (
+		<div className="flex flex-col gap-8">
+			<header className="flex flex-wrap items-end justify-between gap-4">
+				<div className="flex flex-col gap-1.5">
+					<h1 className="text-3xl font-semibold tracking-tight">
+						Review your import
+					</h1>
+					<p className="text-sm text-muted-foreground">
+						{fileName} · nothing is saved until you confirm.
+					</p>
+				</div>
+				<Button
+					type="button"
+					variant="outline"
+					onClick={onCancel}
+					disabled={busy}
+				>
+					Choose another file
+				</Button>
+			</header>
+
+			<dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+				{counts.map((c) => (
+					<div
+						key={c.label}
+						className={`flex flex-col gap-1 rounded-2xl p-5 ${c.box}`}
+					>
+						<dt className={`text-xs font-semibold ${c.text}`}>{c.label}</dt>
+						<dd className="text-4xl font-semibold tracking-tight">
+							{fmt(c.value)}
+						</dd>
+						<dd className="text-sm text-muted-foreground">{c.note}</dd>
+					</div>
+				))}
+			</dl>
+
+			{preview.folders.length > 0 && (
+				<section className="flex flex-col gap-3">
+					<div className="flex flex-wrap items-baseline justify-between gap-2">
+						<h2 className="text-xl font-semibold tracking-tight">
+							Collections from folders
+						</h2>
+						<p className="text-sm text-muted-foreground">
+							Untick a folder to save its links without a collection.
+						</p>
+					</div>
+					{/* Big exports can have hundreds of folders, so the list scrolls in
+					    its own box instead of pushing the confirm bar off screen. */}
+					<ul className="max-h-96 divide-y overflow-y-auto rounded-2xl border">
+						{preview.folders.map((f) => (
+							<li key={f.name}>
+								<label className="flex cursor-pointer items-center gap-4 px-5 py-4 text-sm">
+									<input
+										type="checkbox"
+										checked={!excluded.has(f.name)}
+										onChange={() => toggle(f.name)}
+										className="size-5 shrink-0 accent-brand"
+									/>
+									<span className="min-w-0 grow truncate font-semibold">
+										{f.name}
+									</span>
+									{/* Fixed widths make every row's numbers line up in columns. */}
+									<span className="w-24 shrink-0 text-right tabular-nums">
+										{fmt(f.fresh)} new
+									</span>
+									<span className="hidden w-36 shrink-0 text-right text-muted-foreground tabular-nums sm:block">
+										{fmt(f.alreadySaved)} already saved
+									</span>
+									<span
+										className={`w-16 shrink-0 rounded-full px-2.5 py-0.5 text-center text-xs font-semibold ${f.exists ? "bg-muted text-muted-foreground" : "bg-mint-soft text-mint"}`}
+									>
+										{f.exists ? "Exists" : "New"}
+									</span>
+								</label>
+							</li>
+						))}
+					</ul>
+				</section>
+			)}
+
+			<div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-muted p-5">
+				<div className="flex max-w-2xl flex-col gap-0.5">
+					<p className="text-base font-semibold">
+						Ready to save {fmt(preview.fresh)} bookmarks
+					</p>
+					<p className="text-sm text-muted-foreground">
+						{kept.length > 0 &&
+							`${fmt(inCollections)} go into ${kept.length} ${kept.length === 1 ? "collection" : "collections"}${withoutCollection > 0 ? `, ${fmt(withoutCollection)} ${withoutCollection === 1 ? "is" : "are"} saved without one` : ""}. `}
+						{fmt(preview.duplicates)} duplicates and {fmt(preview.invalid)}{" "}
+						non-web links are skipped.
+					</p>
+					{error && (
+						<p
+							role="alert"
+							className="pt-1 text-sm font-medium text-destructive"
+						>
+							{error}
+						</p>
+					)}
+				</div>
+				<div className="flex items-center gap-2">
+					<Button
+						type="button"
+						variant="ghost"
+						onClick={onCancel}
+						disabled={busy}
+					>
+						Cancel
+					</Button>
+					<Button
+						type="button"
+						className="h-11 px-5"
+						onClick={onImport}
+						disabled={busy || preview.fresh === 0}
+					>
+						{busy ? "Importing..." : `Import ${fmt(preview.fresh)} bookmarks`}
+					</Button>
+				</div>
+			</div>
 		</div>
 	);
 }
