@@ -37,9 +37,9 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 
 ## Design status
 
-The Paper file "Trove Design System" has these screens: Foundations (tokens), Components, Board screen, Collections, Import, Settings, Sign in, "Board screen · empty" and "Board screen · mobile".
+The Paper file "Trove Design System" has these screens: Foundations (tokens), Components, Board screen, Collections, Import, Settings, Sign in, "Board screen · empty", "Board screen · mobile", "Board screen · list" and "Import · review".
 
-Built in the app: the tokens in `src/styles.css`, the app shell (`_app.tsx` and `app-sidebar.tsx`), bookmark cards, the board page (paged with "Load more", Videos/Links filter, select mode for bulk moves), Collections (list, detail page, rename, "Move to..." on cards), and Import (`/import`, `server/import.ts`, `server/import-parse.ts`). Imported rows are saved without fetching previews (`getOfflineMetadata`); the board has the empty-state layout and a phone menu (hamburger in the top bar); import can turn folders into collections, and has a review step before saving (`previewImport`: counts, per-folder opt-out).
+Built in the app: the tokens in `src/styles.css`, the app shell (`_app.tsx` and `app-sidebar.tsx`), bookmark cards, the board page (paged with "Load more", Videos/Links filter, select mode for bulk moves, Grid/List layout in the `?view=` search param, one toolbar row in `PagedBookmarks`), Collections (list, detail page, rename, "Move to..." on cards), and Import (`/import`, `server/import.ts`, `server/import-parse.ts`). Imported rows are saved without fetching previews (`getOfflineMetadata`); the board has the empty-state layout and a phone menu (hamburger in the top bar); import can turn folders into collections, and has a review step before saving (`previewImport`: counts, per-folder opt-out).
 
 Not built yet (designs only): Settings and Sign in (both need auth, which is on the "Later" list in `PLAN.md`).
 
