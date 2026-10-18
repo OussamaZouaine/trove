@@ -5,9 +5,14 @@ import { inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db";
 import { bookmarks, collections } from "#/db/schema";
+import { authMiddleware } from "./auth";
 import { guard, parseInput, UserError } from "./errors";
 import { parseBookmarksHtml } from "./import-parse";
 import { getOfflineMetadata } from "./metadata";
+
+// Every server function here starts with `.middleware([authMiddleware])`: each
+// one is a public HTTP endpoint, so each must check the session itself (see
+// `auth.ts`). A new function added to this file needs the same line.
 
 // The browser sends the file's text as one JSON string. Each bookmark costs
 // ~200 bytes (more with embedded base64 icons), so a 19,000-link Zen export is
@@ -53,6 +58,7 @@ async function findSavedUrls(urls: string[]): Promise<Set<string>> {
 // the page can show a review step. `importBookmarks` below does the real save.
 // (Next.js equivalent: two Server Actions, or two route handlers.)
 export const previewImport = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(previewSchema, input))
 	.handler(({ data }) =>
 		guard(async () => {
@@ -116,6 +122,7 @@ export const previewImport = createServerFn({ method: "POST" })
 	);
 
 export const importBookmarks = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(importSchema, input))
 	.handler(({ data }) =>
 		guard(async () => {

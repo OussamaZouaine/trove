@@ -10,10 +10,15 @@ import { and, desc, eq, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db";
 import { bookmarks } from "#/db/schema";
+import { authMiddleware } from "./auth";
 import { guard, parseInput, UserError } from "./errors";
 import { getMetadata } from "./metadata";
 import { assertPublicUrl } from "./ssrf";
 import { normalizeUrl, withProtocol } from "./url";
+
+// Every server function here starts with `.middleware([authMiddleware])`: each
+// one is a public HTTP endpoint, so each must check the session itself (see
+// `auth.ts`). A new function added to this file needs the same line.
 
 // Bookmarks per page. 24 divides evenly into the 2- and 3-column grids, so the
 // last row of a full page is never ragged.
@@ -40,6 +45,7 @@ const listSchema = z.object({
 // Every handler body is wrapped in `guard` (see errors.ts) so that an unexpected
 // failure, such as the database being down, never leaks its raw message.
 export const getBookmarks = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(listSchema, input ?? {}))
 	.handler(({ data }) =>
 		guard(async () => {
@@ -126,6 +132,7 @@ const addBookmarkSchema = z.object({
 // so validation must live on the server, not only in the form.
 // (Newer Start versions rename it `inputValidator`; this version uses `validator`.)
 export const addBookmark = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(addBookmarkSchema, input))
 	.handler(({ data }) =>
 		guard(async () => {
@@ -172,6 +179,7 @@ const deleteBookmarkSchema = z.object({
 });
 
 export const deleteBookmark = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(deleteBookmarkSchema, input))
 	.handler(({ data }) =>
 		guard(async () => {

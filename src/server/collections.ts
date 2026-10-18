@@ -6,64 +6,75 @@ import { asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db";
 import { bookmarks, collections } from "#/db/schema";
+import { authMiddleware } from "./auth";
 import { guard, parseInput, UserError } from "./errors";
+
+// Every server function here starts with `.middleware([authMiddleware])`: each
+// one is a public HTTP endpoint, so each must check the session itself (see
+// `auth.ts`). A new function added to this file needs the same line.
 
 // How many thumbnails make up a collection's cover mosaic.
 const COVERS = 4;
 
 // Everything the Collections page needs in one call: each collection with how
 // many bookmarks it holds and a few images for its cover.
-export const getCollections = createServerFn({ method: "GET" }).handler(() =>
-	guard(async () => {
-		// LEFT JOIN so an empty collection still shows up (with a count of 0).
-		// Counting `bookmarks.id` (not `*`) ignores the NULL row the join makes
-		// for an empty collection.
-		const rows = await db
-			.select({
-				id: collections.id,
-				name: collections.name,
-				count: sql<number>`count(${bookmarks.id})::int`,
-			})
-			.from(collections)
-			.leftJoin(bookmarks, eq(bookmarks.collectionId, collections.id))
-			.groupBy(collections.id)
-			.orderBy(desc(collections.createdAt));
+export const getCollections = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.handler(() =>
+		guard(async () => {
+			// LEFT JOIN so an empty collection still shows up (with a count of 0).
+			// Counting `bookmarks.id` (not `*`) ignores the NULL row the join makes
+			// for an empty collection.
+			const rows = await db
+				.select({
+					id: collections.id,
+					name: collections.name,
+					count: sql<number>`count(${bookmarks.id})::int`,
+				})
+				.from(collections)
+				.leftJoin(bookmarks, eq(bookmarks.collectionId, collections.id))
+				.groupBy(collections.id)
+				.orderBy(desc(collections.createdAt));
 
-		// Covers: one query for the images of every collected bookmark, newest
-		// first, then keep the first few per collection in JS. Simple, and fine
-		// at the size of a personal board.
-		const images = await db
-			.select({ collectionId: bookmarks.collectionId, image: bookmarks.image })
-			.from(bookmarks)
-			.where(isNotNull(bookmarks.collectionId))
-			.orderBy(desc(bookmarks.createdAt));
+			// Covers: one query for the images of every collected bookmark, newest
+			// first, then keep the first few per collection in JS. Simple, and fine
+			// at the size of a personal board.
+			const images = await db
+				.select({
+					collectionId: bookmarks.collectionId,
+					image: bookmarks.image,
+				})
+				.from(bookmarks)
+				.where(isNotNull(bookmarks.collectionId))
+				.orderBy(desc(bookmarks.createdAt));
 
-		const covers = new Map<number, string[]>();
-		for (const { collectionId, image } of images) {
-			// Favicons are tiny; stretched over a cover tile they turn into blurry
-			// blobs (same reason bookmark cards show them small), so skip them.
-			if (collectionId === null || !image) continue;
-			if (image.includes("google.com/s2/favicons")) continue;
-			const list = covers.get(collectionId) ?? [];
-			if (list.length < COVERS) list.push(image);
-			covers.set(collectionId, list);
-		}
+			const covers = new Map<number, string[]>();
+			for (const { collectionId, image } of images) {
+				// Favicons are tiny; stretched over a cover tile they turn into blurry
+				// blobs (same reason bookmark cards show them small), so skip them.
+				if (collectionId === null || !image) continue;
+				if (image.includes("google.com/s2/favicons")) continue;
+				const list = covers.get(collectionId) ?? [];
+				if (list.length < COVERS) list.push(image);
+				covers.set(collectionId, list);
+			}
 
-		return rows.map((row) => ({ ...row, covers: covers.get(row.id) ?? [] }));
-	}),
-);
+			return rows.map((row) => ({ ...row, covers: covers.get(row.id) ?? [] }));
+		}),
+	);
 
 // Just id + name of every collection, A to Z: feeds the "Move to..." menu on
 // each card. Separate from `getCollections` because it needs no counts or covers.
-export const getCollectionNames = createServerFn({ method: "GET" }).handler(
-	() =>
+export const getCollectionNames = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.handler(() =>
 		guard(() =>
 			db
 				.select({ id: collections.id, name: collections.name })
 				.from(collections)
 				.orderBy(asc(collections.name)),
 		),
-);
+	);
 
 // One definition of a valid name, shared by create and rename so the rules
 // can't drift apart.
@@ -76,6 +87,7 @@ const nameField = z
 const createSchema = z.object({ name: nameField });
 
 export const createCollection = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(createSchema, input))
 	.handler(({ data }) =>
 		guard(async () => {
@@ -98,6 +110,7 @@ const idSchema = z.object({
 });
 
 export const deleteCollection = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(idSchema, input))
 	.handler(({ data }) =>
 		guard(async () => {
@@ -114,6 +127,7 @@ const renameSchema = z.object({
 });
 
 export const renameCollection = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(renameSchema, input))
 	.handler(({ data }) =>
 		guard(async () => {
@@ -146,6 +160,7 @@ const moveSchema = z.object({
 });
 
 export const setBookmarkCollection = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(moveSchema, input))
 	.handler(({ data }) =>
 		guard(async () => {
@@ -169,6 +184,7 @@ export const setBookmarkCollection = createServerFn({ method: "POST" })
 // One collection by id, for the detail page header. Returns null (not an error)
 // when it doesn't exist so the route can answer with a proper "not found".
 export const getCollection = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(idSchema, input))
 	.handler(({ data }) =>
 		guard(async () => {
@@ -192,6 +208,7 @@ const bulkMoveSchema = z.object({
 });
 
 export const setBookmarksCollection = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(bulkMoveSchema, input))
 	.handler(({ data }) =>
 		guard(async () => {
