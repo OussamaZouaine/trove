@@ -31,6 +31,7 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 - DB: schema in `src/db/schema.ts`, Drizzle config in `drizzle.config.ts`.
 - Design: the visual system lives in the Paper file "Trove Design System" (slate ink, plaster, one amethyst accent, Instrument Sans). Its tokens are mirrored in `src/styles.css` (shadcn variables plus `brand`, `butter`, `mint`). Use those tokens and utilities (`bg-brand-soft`, `text-muted-foreground`, `rounded-2xl`) instead of raw colors.
 - Pages live under the pathless layout route `src/routes/_app.tsx` (sidebar + main); new pages go in `src/routes/_app/`.
+- Auth: every `createServerFn` in `src/server/` (except `getSession`) MUST have `.middleware([authMiddleware])` (from `src/server/auth.ts`); a server function is a public HTTP endpoint, and the page guard in `_app.tsx` does not protect it. Pages go under `_app/` so the login guard covers them; only `sign-in` sits outside. There is one account, created with `pnpm create-user` (sign-up is disabled in `src/lib/auth.ts`).
 - Lint/format with `pnpm check` (Biome) before finishing a change.
 - Tailwind: never write a literal bracketed class (arbitrary value/variant) in comments or text outside a real `className`; Tailwind scans all source and it breaks the build.
 - Git commits: plain messages, no mention of Claude or co-author trailers.
@@ -41,8 +42,8 @@ The Paper file "Trove Design System" has these screens: Foundations (tokens), Co
 
 Built in the app: the tokens in `src/styles.css`, the app shell (`_app.tsx` and `app-sidebar.tsx`), bookmark cards, the board page (paged with "Load more", Videos/Links filter, select mode for bulk moves, Grid/List layout in the `?view=` search param, one toolbar row in `PagedBookmarks`), Collections (list, detail page, rename, "Move to..." on cards), and Import (`/import`, `server/import.ts`, `server/import-parse.ts`). Imported rows are saved without fetching previews (`getOfflineMetadata`); the board has the empty-state layout and a phone menu (hamburger in the top bar); import can turn folders into collections, and has a review step before saving (`previewImport`: counts, per-folder opt-out).
 
-Not built yet (designs only): Settings and Sign in (both need auth, which is on the "Later" list in `PLAN.md`).
+Auth (Phase 6) is built: `/sign-in` and `/settings` exist, but were built from the design tokens because Paper was unreachable, so compare them with the "Sign in" and "Settings" screens when Paper is back.
 
-Known mismatches: the Paper sidebar logo is a bag icon while the app uses the lucide `Gem` icon (pick one). The Paper sidebar also lists Settings, which the app does not have yet. The page content is centered in the app; the Paper screens keep it next to the sidebar.
+Known mismatches: the Paper sidebar logo is a bag icon while the app uses the lucide `Gem` icon (pick one). The page content is centered in the app; the Paper screens keep it next to the sidebar.
 
 Work step by step, one small commit per piece, and check each change in Chrome.

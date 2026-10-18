@@ -13,6 +13,7 @@ The step-by-step roadmap is in [PLAN.md](./PLAN.md).
 - PostgreSQL 16 (Docker Compose) + [Drizzle ORM](https://orm.drizzle.team)
 - Tailwind CSS v4 + shadcn/ui
 - `cheerio` for reading page metadata
+- [Better Auth](https://www.better-auth.com) for sign-in (email + password, sessions in Postgres)
 - Biome for lint/format, pnpm as package manager
 
 ## What it does
@@ -23,15 +24,17 @@ The step-by-step roadmap is in [PLAN.md](./PLAN.md).
 - Filter by type (All / Videos / Links) via the URL, e.g. `/?kind=video`.
 - Import a browser bookmarks export (HTML) at `/import`. Links are saved without fetching previews, so a big file imports fast; repeats and non-web links are skipped and counted. Optionally each folder in the file becomes a collection.
 - Collections: group bookmarks, open a collection's page, move one bookmark from its card or many at once with "Select". The board loads 24 bookmarks at a time ("Load more"), so thousands of links stay fast.
+- Private by default: every page redirects to `/sign-in` and every server function checks the session. There is exactly one account (public sign-up is off); `/settings` has change password and sign out.
 - Duplicates are blocked, tracking params (`utm_*`, `fbclid`...) are stripped, and links to private or local addresses are refused (SSRF protection).
 
 ## Getting started
 
 ```bash
 pnpm install
-cp .env.example .env        # then set your Postgres password in DATABASE_URL
+cp .env.example .env        # set the Postgres password and a random BETTER_AUTH_SECRET
 docker compose up -d        # starts Postgres (container: trove-db)
 pnpm drizzle-kit push       # creates the tables from src/db/schema.ts
+pnpm create-user            # asks for your email + password (the one account)
 pnpm dev                    # http://localhost:3000
 ```
 
@@ -43,6 +46,7 @@ pnpm dev                    # http://localhost:3000
 | `pnpm build` / `pnpm start` | Production build / run it |
 | `pnpm check` | Biome lint + format check |
 | `pnpm drizzle-kit push` | Sync the DB with `src/db/schema.ts` |
+| `pnpm create-user` | Create the one account, or reset its password (run it in a real terminal) |
 
 ## Project layout
 
@@ -50,7 +54,9 @@ pnpm dev                    # http://localhost:3000
 src/
   routes/       file-based routes (routeTree.gen.ts is generated, don't edit)
     _app.tsx    layout route: sidebar + main area for everything in _app/
-    _app/       pages
+    _app/       pages (behind the login guard)
+    sign-in.tsx the sign-in page (outside _app, no sidebar)
+    api/auth/   catch-all endpoint that serves Better Auth
   server/       code that runs only on the server
     bookmarks.ts  server functions: list, add, delete
     collections.ts  server functions: collections and moving bookmarks into them
@@ -60,7 +66,10 @@ src/
     ssrf.ts       blocks private addresses, limits redirects and page size
     url.ts        URL cleaning and normalization
     errors.ts     user-facing vs internal errors
+    auth.ts       getSession and authMiddleware (required on every server function)
+  lib/          auth.ts (Better Auth config, server only), auth-client.ts (browser)
   db/           Drizzle schema and db client
+scripts/        create-user.ts: creates the one account or resets its password
   components/   app components (bookmark card, sidebar, delete button)
     ui/         shadcn components
 ```
