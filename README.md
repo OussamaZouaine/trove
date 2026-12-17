@@ -43,6 +43,13 @@ pnpm create-user            # asks for your email + password (the one account)
 pnpm dev                    # http://localhost:3000
 ```
 
+## Deployment
+
+Deployed on Railway: https://trove-production-405a3545.up.railway.app (project `strong-forgiveness`, region `ams`, app + Postgres services). Every push to `master` auto-deploys from [OussamaZouaine/trove](https://github.com/OussamaZouaine/trove).
+
+- App env vars: `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` = the Railway URL.
+- To sync the schema or create the account on Railway, set `DATABASE_URL` to the Postgres public TCP proxy URL (`railway tcp-proxy list --service Postgres`) and run `pnpm drizzle-kit push --force` / `pnpm create-user` locally. Remove the TCP proxy when done.
+
 ## Scripts
 
 | Command | What it does |
