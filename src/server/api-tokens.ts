@@ -104,3 +104,29 @@ export const deleteApiToken = createServerFn({ method: "POST" })
 			return { id: data.id };
 		}),
 	);
+
+// Reads `Authorization: Bearer <token>` from an API request and returns the
+// token row, or null when the header is missing or the token is unknown. The
+// extension's routes have no session cookie, so this is their whole auth check.
+export async function authenticateToken(
+	request: Request,
+): Promise<{ id: number; name: string } | null> {
+	const header = request.headers.get("authorization");
+	if (!header?.startsWith("Bearer ")) return null;
+	const token = header.slice("Bearer ".length).trim();
+	if (!token.startsWith(TOKEN_PREFIX)) return null;
+	const [row] = await db
+		.select({ id: apiTokens.id, name: apiTokens.name })
+		.from(apiTokens)
+		.where(eq(apiTokens.tokenHash, hashToken(token)));
+	return row ?? null;
+}
+
+// Stamped on every authenticated call, so Settings can show when a token was
+// last used (and whether revoking it would break something).
+export async function touchToken(id: number): Promise<void> {
+	await db
+		.update(apiTokens)
+		.set({ lastUsedAt: new Date() })
+		.where(eq(apiTokens.id, id));
+}

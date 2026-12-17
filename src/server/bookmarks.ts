@@ -126,7 +126,10 @@ export const getBookmarks = createServerFn({ method: "GET" })
 // together. Why not `z.string().url()`? It accepts schemes like `javascript:`,
 // and a saved `javascript:` link rendered in an <a> tag is an XSS hole. So we
 // parse with `new URL()` ourselves and allow only http(s).
-const addBookmarkSchema = z.object({
+//
+// Exported because the extension's API route (`routes/api/extension/save.ts`)
+// validates the same way; the two entry points must never drift apart.
+export const addBookmarkSchema = z.object({
 	url: z
 		.string()
 		.trim()
@@ -153,6 +156,63 @@ const addBookmarkSchema = z.object({
 	collectionId: z.number().int().positive().optional(),
 });
 
+// The insert itself, shared by `addBookmark` (session cookie) and the browser
+// extension's API route (personal access token). Keeping it in one place means
+// duplicates, SSRF checks, URL cleaning and metadata behave identically no
+// matter how a link arrives.
+export async function saveBookmark(
+	url: string,
+	collectionId?: number,
+): Promise<typeof bookmarks.$inferSelect> {
+	// Refuse localhost and private-network addresses up front (SSRF, see
+	// ssrf.ts). The error message is safe to show: it names no internals.
+	await assertPublicUrl(new URL(url));
+
+	// A collection that was deleted in another tab would otherwise fail on
+	// the foreign key; check first so the message is readable.
+	if (collectionId !== undefined) {
+		const [found] = await db
+			.select({ id: collections.id })
+			.from(collections)
+			.where(eq(collections.id, collectionId));
+		if (!found) throw new UserError("That collection no longer exists");
+	}
+
+	// Check for a duplicate BEFORE fetching metadata: the fetch can take up
+	// to ~8s, and there is no point downloading a page we already have.
+	const existing = await db
+		.select({ id: bookmarks.id })
+		.from(bookmarks)
+		.where(eq(bookmarks.url, url))
+		.limit(1);
+	if (existing.length > 0) {
+		throw new UserError("You already saved this link");
+	}
+
+	// Fetch the preview data BEFORE inserting so the row is written once,
+	// already complete. `getMetadata` never throws, so a broken site can't
+	// block saving. The cost: "Add" waits for that fetch (at most ~8s).
+	const metadata = await getMetadata(url);
+
+	// The check above can lose a race (two tabs adding the same link at the
+	// same moment). `onConflictDoNothing` turns the database's unique
+	// constraint into an empty result instead of a crash, so we can still
+	// answer with the same friendly message.
+	const [created] = await db
+		.insert(bookmarks)
+		.values({
+			url,
+			...metadata,
+			collectionId: collectionId ?? null,
+		})
+		.onConflictDoNothing({ target: bookmarks.url })
+		.returning();
+	if (!created) {
+		throw new UserError("You already saved this link");
+	}
+	return created;
+}
+
 // POST function: it mutates data, so it uses POST (GET must stay side-effect
 // free, since browsers and prefetchers may repeat it).
 //
@@ -164,55 +224,7 @@ export const addBookmark = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(addBookmarkSchema, input))
 	.handler(({ data }) =>
-		guard(async () => {
-			// Refuse localhost and private-network addresses up front (SSRF, see
-			// ssrf.ts). The error message is safe to show: it names no internals.
-			await assertPublicUrl(new URL(data.url));
-
-			// A collection that was deleted in another tab would otherwise fail on
-			// the foreign key; check first so the message is readable.
-			if (data.collectionId !== undefined) {
-				const [found] = await db
-					.select({ id: collections.id })
-					.from(collections)
-					.where(eq(collections.id, data.collectionId));
-				if (!found) throw new UserError("That collection no longer exists");
-			}
-
-			// Check for a duplicate BEFORE fetching metadata: the fetch can take up
-			// to ~8s, and there is no point downloading a page we already have.
-			const existing = await db
-				.select({ id: bookmarks.id })
-				.from(bookmarks)
-				.where(eq(bookmarks.url, data.url))
-				.limit(1);
-			if (existing.length > 0) {
-				throw new UserError("You already saved this link");
-			}
-
-			// Fetch the preview data BEFORE inserting so the row is written once,
-			// already complete. `getMetadata` never throws, so a broken site can't
-			// block saving. The cost: "Add" waits for that fetch (at most ~8s).
-			const metadata = await getMetadata(data.url);
-
-			// The check above can lose a race (two tabs adding the same link at the
-			// same moment). `onConflictDoNothing` turns the database's unique
-			// constraint into an empty result instead of a crash, so we can still
-			// answer with the same friendly message.
-			const [created] = await db
-				.insert(bookmarks)
-				.values({
-					url: data.url,
-					...metadata,
-					collectionId: data.collectionId ?? null,
-				})
-				.onConflictDoNothing({ target: bookmarks.url })
-				.returning();
-			if (!created) {
-				throw new UserError("You already saved this link");
-			}
-			return created;
-		}),
+		guard(() => saveBookmark(data.url, data.collectionId)),
 	);
 
 // POST function again: deleting changes data. The id comes from the client, so
