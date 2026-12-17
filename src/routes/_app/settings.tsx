@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Download, LogOut } from "lucide-react";
+import { Copy, Download, KeyRound, LogOut, Trash2 } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import {
 	AlertDialog,
@@ -18,10 +18,18 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { getStoredTheme, saveTheme, type Theme } from "#/lib/theme";
+import {
+	createApiToken,
+	deleteApiToken,
+	listApiTokens,
+} from "#/server/api-tokens";
 import { CONFIRM_WORD, deleteAllBookmarks } from "#/server/bookmarks";
 import { exportBookmarks } from "#/server/export";
 
 export const Route = createFileRoute("/_app/settings")({
+	// Tokens are part of the page, so they load with it (and reload after
+	// `router.invalidate()`, like every other loader in the app).
+	loader: () => listApiTokens(),
 	component: SettingsPage,
 });
 
@@ -61,6 +69,12 @@ function SettingsPage() {
 				</Section>
 				<Section title="Password" description="Change it whenever you like.">
 					<ChangePassword />
+				</Section>
+				<Section
+					title="Browser extension"
+					description="Save the page you are on without opening Trove."
+				>
+					<ApiTokens />
 				</Section>
 				<Section title="Your data" description="It is yours. Take it with you.">
 					<div className="flex flex-col gap-5">
@@ -319,6 +333,222 @@ function ThemePicker() {
 				</label>
 			))}
 		</fieldset>
+	);
+}
+
+// Tokens for the browser extension. A token is shown once, at creation; after
+// that only its prefix is listed, because the server keeps just a hash. Revoking
+// one cuts off any extension using it immediately.
+function ApiTokens() {
+	const router = useRouter();
+	const tokens = Route.useLoaderData();
+	const createFn = useServerFn(createApiToken);
+	const [name, setName] = useState("");
+	const [created, setCreated] = useState("");
+	const [copied, setCopied] = useState(false);
+	const [error, setError] = useState("");
+	const [busy, setBusy] = useState(false);
+
+	async function handleCreate(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		setError("");
+		setCopied(false);
+		setCreated("");
+		setBusy(true);
+		try {
+			const result = await createFn({
+				data: { name: name.trim() || "Browser extension" },
+			});
+			setCreated(result.token);
+			setName("");
+			await router.invalidate();
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Could not create a token.");
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	async function copyToken() {
+		if (!created) return;
+		try {
+			await navigator.clipboard.writeText(created);
+			setCopied(true);
+		} catch {
+			// Clipboard access can be refused; the input is selectable either way.
+			setError("Could not copy. Select the token and copy it manually.");
+		}
+	}
+
+	return (
+		<div className="flex flex-col gap-6">
+			<form onSubmit={handleCreate} className="flex flex-col gap-3">
+				<div className="flex flex-col gap-2">
+					<Label htmlFor="token-name">Token name</Label>
+					<Input
+						id="token-name"
+						placeholder="Chrome on my laptop"
+						maxLength={60}
+						value={name}
+						onChange={(e) => setName(e.target.value)}
+						className="h-11 rounded-lg"
+					/>
+				</div>
+				<Button type="submit" disabled={busy} className="h-11 w-fit px-5">
+					<KeyRound aria-hidden="true" />
+					{busy ? "Creating..." : "Create token"}
+				</Button>
+			</form>
+
+			{error && (
+				<p role="alert" className="text-sm font-medium text-destructive">
+					{error}
+				</p>
+			)}
+
+			{created && (
+				<div className="flex flex-col gap-2 rounded-xl bg-brand-soft p-4">
+					<p className="text-sm font-semibold">Your new token</p>
+					<div className="flex flex-wrap items-center gap-2">
+						<Input
+							readOnly
+							value={created}
+							onFocus={(e) => e.currentTarget.select()}
+							className="h-11 min-w-0 flex-1 rounded-lg font-mono text-xs"
+							aria-label="New token"
+						/>
+						<Button
+							type="button"
+							variant="outline"
+							onClick={copyToken}
+							className="h-11 px-4"
+						>
+							<Copy aria-hidden="true" />
+							{copied ? "Copied" : "Copy"}
+						</Button>
+					</div>
+					<p className="text-xs text-muted-foreground">
+						Copy it now: it will not be shown again. Paste it into the
+						extension's options page.
+					</p>
+				</div>
+			)}
+
+			<div className="flex flex-col gap-2">
+				<p className="text-sm font-semibold">Active tokens</p>
+				{tokens.length === 0 ? (
+					<p className="text-sm text-muted-foreground">
+						No tokens yet. Create one when you install the extension.
+					</p>
+				) : (
+					<ul className="divide-y border-y">
+						{tokens.map((token) => (
+							<li
+								key={token.id}
+								className="flex flex-wrap items-center justify-between gap-3 py-3"
+							>
+								<div className="flex flex-col gap-0.5">
+									<p className="text-sm font-medium">{token.name}</p>
+									<p className="font-mono text-xs text-muted-foreground">
+										{token.tokenPrefix}... · created{" "}
+										{formatDay(token.createdAt)} ·{" "}
+										{token.lastUsedAt
+											? `last used ${formatDay(token.lastUsedAt)}`
+											: "never used"}
+									</p>
+								</div>
+								<RevokeToken id={token.id} name={token.name} />
+							</li>
+						))}
+					</ul>
+				)}
+				<p className="text-xs text-muted-foreground">
+					A token can save links and read your collections, nothing else. Treat
+					it like a password.
+				</p>
+			</div>
+		</div>
+	);
+}
+
+// `Intl` with a fixed locale gives the same string on the server and in the
+// browser, so the list does not change when the page hydrates.
+function formatDay(value: Date | string): string {
+	return new Intl.DateTimeFormat("en-US", {
+		year: "numeric",
+		month: "short",
+		day: "numeric",
+	}).format(new Date(value));
+}
+
+function RevokeToken({ id, name }: { id: number; name: string }) {
+	const router = useRouter();
+	const deleteFn = useServerFn(deleteApiToken);
+	const [open, setOpen] = useState(false);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState("");
+
+	async function handleDelete() {
+		setBusy(true);
+		setError("");
+		try {
+			await deleteFn({ data: { id } });
+			setOpen(false);
+			await router.invalidate();
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Could not revoke the token.");
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	return (
+		<AlertDialog
+			open={open}
+			onOpenChange={(next) => {
+				if (busy) return;
+				setOpen(next);
+				setError("");
+			}}
+		>
+			<AlertDialogTrigger asChild>
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon"
+					aria-label={`Revoke ${name}`}
+				>
+					<Trash2 aria-hidden="true" />
+				</Button>
+			</AlertDialogTrigger>
+			<AlertDialogContent>
+				<AlertDialogHeader>
+					<AlertDialogTitle>Revoke this token?</AlertDialogTitle>
+					<AlertDialogDescription>
+						"{name}" stops working immediately. Any extension using it will need
+						a new token.
+					</AlertDialogDescription>
+				</AlertDialogHeader>
+				{error && (
+					<p role="alert" className="text-sm font-medium text-destructive">
+						{error}
+					</p>
+				)}
+				<AlertDialogFooter>
+					<AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+					<AlertDialogAction
+						variant="destructive"
+						disabled={busy}
+						onClick={(event) => {
+							event.preventDefault();
+							handleDelete();
+						}}
+					>
+						{busy ? "Revoking..." : "Revoke"}
+					</AlertDialogAction>
+				</AlertDialogFooter>
+			</AlertDialogContent>
+		</AlertDialog>
 	);
 }
 

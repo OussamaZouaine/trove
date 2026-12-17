@@ -42,6 +42,25 @@ export const bookmarks = pgTable("bookmarks", {
 	}),
 });
 
+// Personal access tokens for the browser extension. The extension can't use the
+// session cookie (HttpOnly, SameSite, and a `chrome-extension://` origin), so it
+// authenticates with one of these instead. Only the SHA-256 hash is stored: a
+// database leak must not hand out working tokens, and the plain token is shown
+// exactly once, when it is created. There is no user column because Trove has
+// one account; adding multi-user later means a `userId` here too.
+export const apiTokens = pgTable("api_tokens", {
+	id: serial("id").primaryKey(),
+	// A label like "Chrome on my laptop", so the list is readable.
+	name: text("name").notNull(),
+	// `unique` turns "is this token valid?" into one indexed lookup.
+	tokenHash: text("token_hash").notNull().unique(),
+	// The first characters, safe to display, to tell two tokens apart.
+	tokenPrefix: text("token_prefix").notNull(),
+	createdAt: timestamp("created_at").defaultNow().notNull(),
+	// Updated by the API on every request; null means never used.
+	lastUsedAt: timestamp("last_used_at"),
+});
+
 // ---------------------------------------------------------------------------
 // Auth tables, owned by Better Auth. Generated with `auth generate --adapter
 // drizzle` and copied here so `drizzle-kit push` creates them with the rest.
