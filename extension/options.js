@@ -4,6 +4,9 @@
 
 const DEFAULT_BASE_URL = "https://trove-production-405a3545.up.railway.app";
 
+// Same shim as popup.js: `browser.*` (promises) in Firefox, `chrome.*` in Chrome.
+const api = globalThis.browser ?? globalThis.chrome;
+
 const form = document.getElementById("form");
 const baseUrlInput = document.getElementById("base-url");
 const tokenInput = document.getElementById("token");
@@ -52,7 +55,7 @@ async function testConnection(baseUrl, token) {
 }
 
 async function init() {
-	const stored = await chrome.storage.local.get([
+	const stored = await api.storage.local.get([
 		"troveBaseUrl",
 		"troveToken",
 	]);
@@ -74,7 +77,7 @@ async function init() {
 			setStatus("That does not look like a Trove token.", "error");
 			return;
 		}
-		await chrome.storage.local.set({ troveBaseUrl: baseUrl, troveToken: token });
+		await api.storage.local.set({ troveBaseUrl: baseUrl, troveToken: token });
 		baseUrlInput.value = baseUrl;
 		tokenInput.value = token;
 		setStatus("Saved.", "success");

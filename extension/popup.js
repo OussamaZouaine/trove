@@ -1,10 +1,15 @@
 // Popup logic: show the current tab, let the user pick a collection, and POST
 // it to Trove's extension API with the personal access token from options.
 //
-// The token and server URL live in `chrome.storage.local` (this browser only,
-// not synced). Nothing is hard-coded except the default server URL.
+// The token and server URL live in the extension's local storage (this browser
+// only, not synced). Nothing is hard-coded except the default server URL.
 
 const DEFAULT_BASE_URL = "https://trove-production-405a3545.up.railway.app";
+
+// Firefox exposes promise-based APIs as `browser.*` and keeps `chrome.*` as the
+// callback form; Chrome's `chrome.*` is promise-based in MV3. Picking whichever
+// exists gives one codebase that runs in both.
+const api = globalThis.browser ?? globalThis.chrome;
 
 const setupSection = document.getElementById("setup");
 const mainSection = document.getElementById("main");
@@ -23,7 +28,7 @@ function setStatus(text, kind = "") {
 }
 
 async function getConfig() {
-	const stored = await chrome.storage.local.get([
+	const stored = await api.storage.local.get([
 		"troveToken",
 		"troveBaseUrl",
 		"troveCollectionId",
@@ -36,7 +41,7 @@ async function getConfig() {
 }
 
 function openOptions() {
-	chrome.runtime.openOptionsPage();
+	api.runtime.openOptionsPage();
 }
 
 async function loadCollections({ token, baseUrl, collectionId }) {
@@ -94,7 +99,7 @@ async function save() {
 		const data = await response.json().catch(() => ({}));
 
 		if (response.ok) {
-			await chrome.storage.local.set({
+			await api.storage.local.set({
 				troveCollectionId: collectionEl.value,
 			});
 			const title = data.bookmark?.title;
@@ -134,7 +139,7 @@ async function init() {
 	}
 
 	mainSection.hidden = false;
-	const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+	const [tab] = await api.tabs.query({ active: true, currentWindow: true });
 	currentTab = tab ?? null;
 
 	if (!currentTab?.url || !/^https?:/i.test(currentTab.url)) {

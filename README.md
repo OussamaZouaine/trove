@@ -18,7 +18,7 @@ It is a single-user app protected by a sign-in, so a deployed copy shows nothing
 
 ### Browser extension
 
-- A small Chrome/Edge extension in [`extension/`](./extension) saves the current page (and optionally a collection) from the toolbar. It authenticates with a personal access token created in **Settings → Browser extension**; the token can be revoked there and is stored only in the browser. See [`extension/README.md`](./extension/README.md) for loading it unpacked.
+- A small Chrome/Edge/Firefox extension in [`extension/`](./extension) saves the current page (and optionally a collection) from the toolbar. It authenticates with a personal access token created in **Settings → Browser extension**; the token can be revoked there and is stored only in the browser. See [`extension/README.md`](./extension/README.md) for loading it unpacked.
 
 ### Finding things
 
@@ -123,7 +123,7 @@ src/
   styles.css         design tokens and Tailwind entry
 scripts/
   create-user.ts     creates the one account or resets its password
-extension/           Chrome/Edge extension (MV3, no build step), see its README
+extension/           Chrome/Edge/Firefox extension (MV3, no build step), see its README
 ```
 
 The visual system uses a small set of design tokens (slate ink, plaster, one amethyst accent, Instrument Sans) defined in `src/styles.css` as shadcn variables plus `brand`, `butter` and `mint`. Components style with those tokens, so light and dark themes work without per-component color code.

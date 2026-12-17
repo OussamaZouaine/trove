@@ -7,10 +7,19 @@
     "default_title": "Save to Trove",
     "default_popup": "popup.html"
   },
-  "options_page": "options.html",
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
   "permissions": ["storage", "activeTab"],
   "host_permissions": [
     "https://trove-production-405a3545.up.railway.app/*",
     "http://localhost:3000/*"
-  ]
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "trove@personal",
+      "strict_min_version": "115.0"
+    }
+  }
 }
