@@ -43,7 +43,7 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 - Hosted on Railway: project `strong-forgiveness` (`bd795d75-3501-446c-b61b-5e2e3cbd927c`), service `trove`, Postgres service `Postgres`, region `ams`. Live at https://trove-production-405a3545.up.railway.app
 - GitHub auto-deploy: every push to `master` builds with Railpack (`pnpm build` then `node .output/server/index.mjs`). `packageManager` is pinned in `package.json` because Railpack otherwise picks pnpm 9, which rejects `pnpm-workspace.yaml` without `packages`.
 - Railway env vars on the app: `DATABASE_URL` references `${{Postgres.DATABASE_URL}}`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (must match the Railway URL). A new account starts on the 30-day Trial; downgrade to Free in the dashboard when it ends.
-- To run `pnpm drizzle-kit push` or `pnpm create-user` against production, set `DATABASE_URL` to the Postgres TCP proxy URL (`railway tcp-proxy list --service Postgres`; created on demand). Delete the proxy when done — it exposes Postgres publicly.
+- Production has one account, created with `pnpm create-user` against the Railway DB (run it again with the same email to reset its password). To run `pnpm drizzle-kit push` or `pnpm create-user` against production, set `DATABASE_URL` to the Postgres TCP proxy URL (`railway tcp-proxy create --port 5432 --service Postgres`), then delete the proxy when done — it exposes Postgres publicly.
 
 ## Design status
 
