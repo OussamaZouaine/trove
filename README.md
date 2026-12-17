@@ -1,90 +1,131 @@
 # Trove
 
-A personal place to save links and favorite videos, so I don't keep dozens of
-browser tabs open (they eat RAM). Paste a URL and Trove saves it with a preview:
-an embedded player for YouTube, an image + title + description card for other
-sites.
+Trove is a personal library for bookmarks, videos and other links — one quiet place to keep everything that would otherwise sit in dozens of open browser tabs. Paste a URL and Trove saves it with a preview: an embedded player for YouTube, and an image, title and description card for other sites.
 
-The step-by-step roadmap is in [PLAN.md](./PLAN.md).
+It is a single-user app protected by a sign-in, so a deployed copy shows nothing but the sign-in page to anyone without the account.
 
-## Stack
+- **Live app:** https://trove-production-405a3545.up.railway.app
+- **Build plan:** [PLAN.md](./PLAN.md) — the project was built step by step as a way to learn [TanStack Start](https://tanstack.com/start).
 
-- [TanStack Start](https://tanstack.com/start) (React, TanStack Router, server functions)
-- PostgreSQL 16 (Docker Compose) + [Drizzle ORM](https://orm.drizzle.team)
-- Tailwind CSS v4 + shadcn/ui
+## Features
+
+### Saving links
+
+- Paste a link with or without `https://`. Trove fetches its title, description and image (Open Graph tags, with `<title>` and meta description as fallbacks) and saves it as a card.
+- YouTube links are recognised from `youtube.com/watch?v=` and `youtu.be/` URLs. They show a thumbnail, and clicking it plays the video in a dialog. The player is only created while the dialog is open, so a large board stays light and closing the dialog stops playback.
+- Pages that cannot be fetched or block scraping still save: they fall back to the site's hostname and favicon.
+- Duplicate links are blocked, tracking parameters (`utm_*`, `fbclid`, ...) are stripped before saving, and links to private or local addresses are refused (SSRF protection: hostname resolution checks, capped redirects and page size).
+
+### Finding things
+
+- **Collections:** group bookmarks into collections, open a collection's own page, rename or delete it. Move one bookmark from its card, or select several and move them together. Folder pickers are searchable, and each card on the board shows the collection it belongs to.
+- **Search and filter:** search by title or site domain (case-insensitive) from the board or a collection page, and combine it with the All / Videos / Links type filter. Both live in the URL (`?q=figma`, `?kind=video`, `?view=list`), so views can be bookmarked or shared with yourself.
+- **Layout:** switch between a grid of cards and a compact list. The board loads 24 bookmarks at a time with "Load more", so thousands of links stay fast.
+- **Responsive UI:** a sticky top bar holds the breadcrumb and the current page's main actions (new bookmark, new collection, and on a collection page: save into it, delete it). On phones it collapses into a menu drawer.
+
+### Import and export
+
+- **Import** a browser bookmarks export (HTML file) at `/import`. Rows are saved without fetching previews, so large files import quickly. Repeats and non-web links are skipped and counted, and you review a summary before saving: per-folder counts and the option to turn each folder into a collection.
+- **Export** everything from Settings as a standard bookmarks HTML file — collections become folders — which Import can read back.
+
+### Settings and security
+
+- Every page redirects to `/sign-in` when logged out, and every server function checks the session, because server functions are public HTTP endpoints.
+- There is exactly one account; public sign-up is disabled, and the account is created with a script (`pnpm create-user`). `/settings` has change password and sign out, with rate limiting on the password endpoints.
+- Choose Light, Dark or System theme in Settings; the choice is remembered per device.
+- Delete all bookmarks from Settings behind a typed `DELETE` confirmation (checked on the server too). Collections are kept, empty.
+
+## Tech stack
+
+- [TanStack Start](https://tanstack.com/start) (React 19, TanStack Router, Query and Form, server functions)
+- PostgreSQL 16 + [Drizzle ORM](https://orm.drizzle.team) (`drizzle-orm/node-postgres`)
+- [Better Auth](https://www.better-auth.com) for email + password sign-in, with sessions stored in Postgres
+- Tailwind CSS v4 + [shadcn/ui](https://ui.shadcn.com) and lucide icons
 - `cheerio` for reading page metadata
-- [Better Auth](https://www.better-auth.com) for sign-in (email + password, sessions in Postgres)
-- Biome for lint/format, pnpm as package manager
-
-## What it does
-
-- Paste a link (with or without `https://`) and it is saved with a preview.
-- YouTube links show their thumbnail; clicking it opens the video in a dialog (grid cards and list rows alike). The player is created only while the dialog is open, so a big board stays light and closing it stops the video.
-- Other links show the page's image, title and description (falling back to the site's favicon).
-- Filter by type (All / Videos / Links) via the URL, e.g. `/?kind=video`.
-- Search by title or site (the domain, not the path) from the board or a collection page, e.g. `/?q=figma`. It works together with the type filter and is case-insensitive. Each card on the board shows the collection it is in.
-- Import a browser bookmarks export (HTML) at `/import`. Links are saved without fetching previews, so a big file imports fast; repeats and non-web links are skipped and counted. Optionally each folder in the file becomes a collection.
-- Collections: group bookmarks, open a collection's page, move one bookmark from its card or many at once with "Select". The board loads 24 bookmarks at a time ("Load more"), so thousands of links stay fast.
-- Private by default: every page redirects to `/sign-in` and every server function checks the session. There is exactly one account (public sign-up is off); `/settings` has change password and sign out.
-- A sticky top bar with a breadcrumb and the current page's main actions (New bookmark, New collection, and on a collection page: save into it, delete it). On phones it holds a menu drawer.
-- Light, Dark or System theme, chosen in Settings and remembered per device.
-- Export everything from Settings as a standard bookmarks HTML file (collections become folders), which Import reads back.
-- Delete all bookmarks from Settings, behind a dialog that makes you type DELETE (the server checks the word too). Collections stay, empty.
-- Duplicates are blocked, tracking params (`utm_*`, `fbclid`...) are stripped, and links to private or local addresses are refused (SSRF protection).
+- Vite, Nitro, Biome for lint/format, pnpm as package manager
 
 ## Getting started
 
+Prerequisites: Node.js 22+, [pnpm](https://pnpm.io), and Docker (for the local Postgres).
+
 ```bash
 pnpm install
-cp .env.example .env        # set the Postgres password and a random BETTER_AUTH_SECRET
-docker compose up -d        # starts Postgres (container: trove-db)
+cp .env.example .env        # set POSTGRES_PASSWORD and a random BETTER_AUTH_SECRET
+docker compose up -d        # starts Postgres 16 in container trove-db
 pnpm drizzle-kit push       # creates the tables from src/db/schema.ts
-pnpm create-user            # asks for your email + password (the one account)
+pnpm create-user            # creates the one account (asks for email + password)
 pnpm dev                    # http://localhost:3000
 ```
 
-## Deployment
+On Windows PowerShell, copy the env file with `Copy-Item .env.example .env`. Then sign in at http://localhost:3000 with the email and password you entered.
 
-Deployed on Railway: https://trove-production-405a3545.up.railway.app (project `strong-forgiveness`, region `ams`, app + Postgres services). Every push to `master` auto-deploys from [OussamaZouaine/trove](https://github.com/OussamaZouaine/trove).
+### Environment variables
 
-- App env vars: `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` = the Railway URL.
-- To sync the schema or create the account on Railway, set `DATABASE_URL` to the Postgres public TCP proxy URL (`railway tcp-proxy list --service Postgres`) and run `pnpm drizzle-kit push --force` / `pnpm create-user` locally. Remove the TCP proxy when done.
+| Variable | Purpose |
+| --- | --- |
+| `POSTGRES_PASSWORD` | Password for the local Docker Postgres (used by `docker-compose.yml`) |
+| `DATABASE_URL` | Postgres connection string, e.g. `postgres://postgres:<password>@localhost:5432/trove` |
+| `BETTER_AUTH_SECRET` | Signs session cookies. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
+| `BETTER_AUTH_URL` | Public address of the app; `http://localhost:3000` locally |
 
 ## Scripts
 
 | Command | What it does |
-| ------- | ------------ |
+| --- | --- |
 | `pnpm dev` | Dev server on port 3000 |
-| `pnpm build` / `pnpm start` | Production build / run it |
+| `pnpm build` / `pnpm start` | Production build / run the built server (`.output/server/index.mjs`) |
 | `pnpm check` | Biome lint + format check |
-| `pnpm drizzle-kit push` | Sync the DB with `src/db/schema.ts` |
-| `pnpm create-user` | Create the one account, or reset its password (run it in a real terminal) |
+| `pnpm drizzle-kit push` | Sync the database with `src/db/schema.ts` |
+| `pnpm create-user` | Create the one account, or reset its password (run it in a real terminal so the password is not echoed) |
+| `pnpm generate-routes` | Regenerate `src/routeTree.gen.ts` from `src/routes` |
 
-## Project layout
+## Deployment
+
+Trove is deployed on [Railway](https://railway.com) (region `ams`, app and Postgres services in one project). Every push to `master` on [OussamaZouaine/trove](https://github.com/OussamaZouaine/trove) auto-deploys: Railpack runs `pnpm build` and starts `node .output/server/index.mjs`.
+
+App environment variables on Railway:
+
+- `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` (Railway's reference to the Postgres service)
+- `BETTER_AUTH_SECRET` (a fresh random secret)
+- `BETTER_AUTH_URL` = the public Railway URL
+
+To push the schema or create/reset the account on Railway, open the Postgres public TCP proxy (`railway tcp-proxy create --port 5432 --service Postgres`), point `DATABASE_URL` at the proxy URL, and run `pnpm drizzle-kit push --force` or `pnpm create-user` locally. Delete the proxy afterwards — it exposes the database to the internet.
+
+## Project structure
 
 ```
 src/
-  routes/       file-based routes (routeTree.gen.ts is generated, don't edit)
-    _app.tsx    layout route: sidebar + main area for everything in _app/
-    _app/       pages (behind the login guard)
-    sign-in.tsx the sign-in page (outside _app, no sidebar)
-    api/auth/   catch-all endpoint that serves Better Auth
-  server/       code that runs only on the server
-    bookmarks.ts  server functions: list, add, delete
-    collections.ts  server functions: collections and moving bookmarks into them
-    import.ts     server function: bulk import of a bookmarks file
+  routes/            file-based routes (routeTree.gen.ts is generated)
+    _app.tsx         layout route: sidebar + main area for everything in _app/
+    _app/            pages behind the login guard: board, collections, import, settings
+    sign-in.tsx      sign-in page (outside _app, no sidebar)
+    api/auth/        catch-all endpoint that serves Better Auth
+  server/            code that runs only on the server
+    auth.ts          getSession and authMiddleware (required on every server function)
+    bookmarks.ts     server functions: list, add, delete, delete all
+    collections.ts   server functions: collections and moving bookmarks into them
+    import.ts        bulk import of a bookmarks file
     import-parse.ts  parses the exported HTML into a clean link list
-    export.ts     server function: builds the bookmarks HTML file for download
-    metadata.ts   builds the preview for a URL
-    ssrf.ts       blocks private addresses, limits redirects and page size
-    url.ts        URL cleaning and normalization
-    errors.ts     user-facing vs internal errors
-    auth.ts       getSession and authMiddleware (required on every server function)
-  lib/          auth.ts (Better Auth config, server only), auth-client.ts (browser)
-  db/           Drizzle schema and db client
-scripts/        create-user.ts: creates the one account or resets its password
-  components/   app components (bookmark card and row, sidebar, video dialog, delete dialogs)
-    ui/         shadcn components
+    export.ts        builds the bookmarks HTML file for download
+    metadata.ts      builds the preview for a URL (YouTube + Open Graph)
+    ssrf.ts          blocks private addresses, limits redirects and page size
+    url.ts           URL cleaning and normalization
+    errors.ts        user-facing vs internal errors
+  lib/               auth.ts (Better Auth config, server only), auth-client.ts (browser), theme.ts
+  db/                Drizzle schema and client
+  components/        app components (cards, rows, sidebar, header, dialogs, pickers, toolbar)
+    ui/              shadcn/ui components
+  styles.css         design tokens and Tailwind entry
+scripts/
+  create-user.ts     creates the one account or resets its password
 ```
 
-Add shadcn components with `pnpm dlx shadcn@latest add <name>`.
+The visual system uses a small set of design tokens (slate ink, plaster, one amethyst accent, Instrument Sans) defined in `src/styles.css` as shadcn variables plus `brand`, `butter` and `mint`. Components style with those tokens, so light and dark themes work without per-component color code.
+
+## Adding components
+
+Add shadcn/ui components with:
+
+```bash
+pnpm dlx shadcn@latest add <name>
+```
