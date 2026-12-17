@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Trove extension settings</title>
+		<link rel="stylesheet" href="styles.css" />
+	</head>
+	<body class="options">
+		<main>
+			<header class="top">
+				<span class="mark" aria-hidden="true">◆</span>
+				<h1>Trove</h1>
+			</header>
+
+			<p class="lead">Connect this browser to your Trove.</p>
+			<p class="hint">
+				In Trove, open <strong>Settings → Browser extension</strong>, create a
+				token and paste it below. A token can save links and read your
+				collections; treat it like a password.
+			</p>
+
+			<form id="form">
+				<label class="field">
+					<span>Server URL</span>
+					<input
+						id="base-url"
+						type="url"
+						required
+						placeholder="https://trove-production-405a3545.up.railway.app"
+						autocomplete="off"
+						spellcheck="false"
+					/>
+				</label>
+
+				<label class="field">
+					<span>Token</span>
+					<input
+						id="token"
+						type="password"
+						required
+						placeholder="trove_..."
+						autocomplete="off"
+						spellcheck="false"
+					/>
+				</label>
+
+				<div class="actions">
+					<button id="save" class="primary" type="submit">Save</button>
+					<button id="test" class="quiet" type="button">Test connection</button>
+				</div>
+				<p id="status" class="status" role="status" aria-live="polite"></p>
+			</form>
+		</main>
+
+		<script src="options.js" defer></script>
+	</body>
+</html>

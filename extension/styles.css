@@ -1,0 +1,204 @@
+/* Shared by the popup and the options page. Plain CSS: an extension this small
+   does not need a build step. Colors follow Trove's tokens loosely: plaster
+   background, slate ink, one amethyst accent. */
+
+:root {
+	color-scheme: light dark;
+	--bg: #f7f5f0;
+	--fg: #23212a;
+	--muted: #6b6874;
+	--border: #e2ddd2;
+	--card: #ffffff;
+	--accent: #6d4aff;
+	--accent-fg: #ffffff;
+	--success: #1f7a4d;
+	--error: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: #25232b;
+		--fg: #f2efe8;
+		--muted: #a9a5b4;
+		--border: #3a3742;
+		--card: #2e2b35;
+		--accent: #9b85ff;
+		--accent-fg: #1a1720;
+		--success: #7fd8a8;
+		--error: #ff9a92;
+	}
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--fg);
+	font:
+		14px/1.45 ui-sans-serif,
+		system-ui,
+		-apple-system,
+		"Segoe UI",
+		sans-serif;
+}
+
+body.popup {
+	width: 340px;
+	padding: 16px;
+}
+
+body.options {
+	padding: 40px 20px;
+}
+
+body.options main {
+	max-width: 480px;
+	margin: 0 auto;
+}
+
+.top {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 16px;
+}
+
+.mark {
+	color: var(--accent);
+	font-size: 15px;
+}
+
+h1 {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 600;
+	letter-spacing: 0.01em;
+}
+
+.top button {
+	margin-left: auto;
+}
+
+.lead {
+	margin: 0 0 6px;
+	font-weight: 500;
+}
+
+.hint {
+	margin: 0 0 16px;
+	color: var(--muted);
+	font-size: 12.5px;
+}
+
+.page {
+	margin-bottom: 14px;
+	padding: 12px;
+	border: 1px solid var(--border);
+	border-radius: 12px;
+	background: var(--card);
+}
+
+.page-title {
+	margin: 0 0 2px;
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.page-url {
+	margin: 0;
+	overflow: hidden;
+	color: var(--muted);
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-bottom: 14px;
+	font-weight: 500;
+}
+
+.field span {
+	font-size: 12.5px;
+}
+
+input,
+select {
+	width: 100%;
+	padding: 9px 10px;
+	border: 1px solid var(--border);
+	border-radius: 9px;
+	background: var(--card);
+	color: var(--fg);
+	font: inherit;
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+button {
+	cursor: pointer;
+	border: 0;
+	border-radius: 9px;
+	font: inherit;
+	font-weight: 600;
+}
+
+button:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+
+.primary {
+	width: 100%;
+	padding: 10px 14px;
+	background: var(--accent);
+	color: var(--accent-fg);
+}
+
+.quiet {
+	padding: 4px 8px;
+	background: transparent;
+	color: var(--muted);
+	font-weight: 500;
+}
+
+.quiet:hover {
+	color: var(--fg);
+}
+
+.actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.actions .primary {
+	width: auto;
+}
+
+.status {
+	min-height: 18px;
+	margin: 10px 0 0;
+	font-size: 12.5px;
+}
+
+.status.success {
+	color: var(--success);
+}
+
+.status.error {
+	color: var(--error);
+}

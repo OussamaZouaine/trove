@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Trove",
+  "version": "0.1.0",
+  "description": "Save the page you are on to Trove, with its preview.",
+  "action": {
+    "default_title": "Save to Trove",
+    "default_popup": "popup.html"
+  },
+  "options_page": "options.html",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": [
+    "https://trove-production-405a3545.up.railway.app/*",
+    "http://localhost:3000/*"
+  ]
+}

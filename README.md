@@ -16,6 +16,10 @@ It is a single-user app protected by a sign-in, so a deployed copy shows nothing
 - Pages that cannot be fetched or block scraping still save: they fall back to the site's hostname and favicon.
 - Duplicate links are blocked, tracking parameters (`utm_*`, `fbclid`, ...) are stripped before saving, and links to private or local addresses are refused (SSRF protection: hostname resolution checks, capped redirects and page size).
 
+### Browser extension
+
+- A small Chrome/Edge extension in [`extension/`](./extension) saves the current page (and optionally a collection) from the toolbar. It authenticates with a personal access token created in **Settings → Browser extension**; the token can be revoked there and is stored only in the browser. See [`extension/README.md`](./extension/README.md) for loading it unpacked.
+
 ### Finding things
 
 - **Collections:** group bookmarks into collections, open a collection's own page, rename or delete it. Move one bookmark from its card, or select several and move them together. Folder pickers are searchable, and each card on the board shows the collection it belongs to.
@@ -82,7 +86,6 @@ On Windows PowerShell, copy the env file with `Copy-Item .env.example .env`. The
 ## Deployment
 
 Trove is deployed on [Railway](https://railway.com) (region `ams`, app and Postgres services in one project). Every push to `master` on [OussamaZouaine/trove](https://github.com/OussamaZouaine/trove) auto-deploys: Railpack runs `pnpm build` and starts `node .output/server/index.mjs`.
-
 App environment variables on Railway:
 
 - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` (Railway's reference to the Postgres service)
@@ -100,9 +103,11 @@ src/
     _app/            pages behind the login guard: board, collections, import, settings
     sign-in.tsx      sign-in page (outside _app, no sidebar)
     api/auth/        catch-all endpoint that serves Better Auth
+    api/extension/   token-authenticated endpoints for the browser extension
   server/            code that runs only on the server
     auth.ts          getSession and authMiddleware (required on every server function)
-    bookmarks.ts     server functions: list, add, delete, delete all
+    api-tokens.ts    personal access tokens for the browser extension
+    bookmarks.ts     server functions: list, add, delete, delete all (and the shared save)
     collections.ts   server functions: collections and moving bookmarks into them
     import.ts        bulk import of a bookmarks file
     import-parse.ts  parses the exported HTML into a clean link list
@@ -118,6 +123,7 @@ src/
   styles.css         design tokens and Tailwind entry
 scripts/
   create-user.ts     creates the one account or resets its password
+extension/           Chrome/Edge extension (MV3, no build step), see its README
 ```
 
 The visual system uses a small set of design tokens (slate ink, plaster, one amethyst accent, Instrument Sans) defined in `src/styles.css` as shadcn variables plus `brand`, `butter` and `mint`. Components style with those tokens, so light and dark themes work without per-component color code.
