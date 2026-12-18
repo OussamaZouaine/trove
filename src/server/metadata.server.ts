@@ -15,8 +15,9 @@ export type Metadata = {
 };
 
 // Many sites answer the default fetch user agent with a 403 or a bot-wall
-// page, so we present ourselves as a regular desktop browser.
-const BROWSER_UA =
+// page, so we present ourselves as a regular desktop browser. Exported for
+// the enrichment fetcher (enrich.server.ts), which hits the same sites again.
+export const BROWSER_UA =
 	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
 // Never let a slow site hang the "Add" button forever.

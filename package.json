@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite dev --port 3000",
     "create-user": "tsx --env-file=.env scripts/create-user.ts",
+    "enrich": "tsx --env-file=.env scripts/enrich.ts",
     "generate-routes": "tsr generate",
     "build": "vite build",
     "preview": "vite preview",
