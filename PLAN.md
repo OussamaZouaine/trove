@@ -111,6 +111,18 @@ Steps, one commit each, check each in Chrome. Check the current Better Auth docs
 
 ---
 
+## Phase 7: Smart summaries and tags (built)
+
+1. Extend `bookmarks` with `summary` (text), `tags` (`text[]`), `enrich_status` (`pending` | `done` | `failed`, default `pending`) and `enriched_at` (timestamp).
+2. `src/server/enrich.server.ts` (server-only): one Gemini Interactions API call per bookmark with structured JSON output `{ summary, tags }`. Links fetch up to ~6000 chars of page text through `safeFetch` + cheerio and fall back to the stored title/description; YouTube links are sent as `{ type: "video", uri }` (no transcript scraper). Outcomes are `ok`, `rate_limit`, `missing_key` or `failed`, never thrown.
+3. `enrichBatch` processes up to 20 rows in id order (pending, or failed when retrying) and is shared by `src/server/enrich.ts` (`getEnrichStats`, `enrichPending` for Settings) and `scripts/enrich.ts` (`pnpm enrich`, with `--all`, `--limit`, `--retry-failed`, `--delay`).
+4. Settings gets a "Smart summaries" section with pending/done/failed counts, a Summarize button and a Retry failed button; cards and list rows show the summary and tags.
+5. Saving a bookmark never blocks on Gemini: new rows default to `pending`.
+
+**Done when:** setting `GEMINI_API_KEY` enables Settings → Smart summaries, a click (or `pnpm enrich`) writes a summary and tags to the bookmark row, and they show on the card/list row.
+
+---
+
 ## Later (do NOT build yet)
 
 - Tags/collections and search

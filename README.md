@@ -32,6 +32,12 @@ It is a single-user app protected by a sign-in, so a deployed copy shows nothing
 - **Import** a browser bookmarks export (HTML file) at `/import`. Rows are saved without fetching previews, so large files import quickly. Repeats and non-web links are skipped and counted, and you review a summary before saving: per-folder counts and the option to turn each folder into a collection.
 - **Export** everything from Settings as a standard bookmarks HTML file — collections become folders — which Import can read back.
 
+### Smart summaries and tags
+
+- Add a free [Google AI Studio](https://aistudio.google.com/apikey) key as `GEMINI_API_KEY` and Trove can summarize and tag saved bookmarks with Gemini (`gemini-3.5-flash-lite`, free tier). Links are read up to ~1,500 words (SSRF-safe); pages that can't be read fall back to their saved title and description, and are marked failed rather than given invented details when there is nothing real to work from. YouTube links are sent to Gemini as video input, so no transcript scraping is needed.
+- **Settings → Smart summaries** shows pending / done / failed counts and summarizes the next 5 pending bookmarks or retries failed ones. For a full backfill run `pnpm enrich` in a terminal (`--all`, `--limit=20`, `--retry-failed`, `--delay=4500`).
+- Saving a bookmark never waits for Gemini: new rows start pending, and failed rows are only retried when you ask. Requests are stateless on Google's side (`store: false`).
+
 ### Settings and security
 
 - Every page redirects to `/sign-in` when logged out, and every server function checks the session, because server functions are public HTTP endpoints.
@@ -72,6 +78,8 @@ On Windows PowerShell, copy the env file with `Copy-Item .env.example .env`. The
 | `DATABASE_URL` | Postgres connection string, e.g. `postgres://postgres:<password>@localhost:5432/trove` |
 | `BETTER_AUTH_SECRET` | Signs session cookies. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
 | `BETTER_AUTH_URL` | Public address of the app; `http://localhost:3000` locally |
+| `GEMINI_API_KEY` | Optional; free Google AI Studio key for smart summaries and tags. Leave empty to keep the feature off |
+| `GEMINI_MODEL` | Optional; overrides the Gemini model (defaults to `gemini-3.5-flash-lite`) |
 
 ## Scripts
 
@@ -82,6 +90,7 @@ On Windows PowerShell, copy the env file with `Copy-Item .env.example .env`. The
 | `pnpm check` | Biome lint + format check |
 | `pnpm drizzle-kit push` | Sync the database with `src/db/schema.server.ts` |
 | `pnpm create-user` | Create the one account, or reset its password (run it in a real terminal so the password is not echoed) |
+| `pnpm enrich` | Summarize and tag pending bookmarks with Gemini (`--all`, `--limit=20`, `--retry-failed`, `--delay=4500`) |
 | `pnpm generate-routes` | Regenerate `src/routeTree.gen.ts` from `src/routes` |
 | `pnpm ext:build` / `pnpm ext:build:firefox` | Build the browser extension into `extension/.output/chrome-mv3` / `firefox-mv3` |
 | `pnpm ext:dev` | Run the extension in Chrome with auto-reload |
@@ -94,6 +103,7 @@ App environment variables on Railway:
 - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` (Railway's reference to the Postgres service)
 - `BETTER_AUTH_SECRET` (a fresh random secret)
 - `BETTER_AUTH_URL` = the public Railway URL
+- `GEMINI_API_KEY` = optional free Google AI Studio key for smart summaries/tags (`GEMINI_MODEL` optional, defaults to `gemini-3.5-flash-lite`)
 
 To push the schema or create/reset the account on Railway, open the Postgres public TCP proxy (`railway tcp-proxy create --port 5432 --service Postgres`), point `DATABASE_URL` at the proxy URL, and run `pnpm drizzle-kit push --force` or `pnpm create-user` locally. Delete the proxy afterwards — it exposes the database to the internet.
 
@@ -113,6 +123,8 @@ src/
     api-tokens.server.ts  token hashing/lookup helpers (server-only)
     bookmarks.ts     server functions: list, add, delete, delete all
     bookmarks.server.ts  shared bookmark insert (used by the form and the extension API)
+    enrich.ts        server functions: enrichment counts and batch run for Settings
+    enrich.server.ts Gemini summary/tag generation and batching (server-only)
     collections.ts   server functions: collections and moving bookmarks into them
     import.ts        bulk import of a bookmarks file
     import-parse.server.ts  parses the exported HTML into a clean link list
@@ -128,6 +140,7 @@ src/
   styles.css         design tokens and Tailwind entry
 scripts/
   create-user.ts     creates the one account or resets its password
+  enrich.ts          backfills summaries and tags for pending bookmarks
 extension/           Chrome/Edge/Firefox extension (WXT, workspace package), see its README
 ```
 
