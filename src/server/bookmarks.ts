@@ -8,12 +8,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { and, desc, eq, ilike, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "#/db";
-import { bookmarks, collections } from "#/db/schema";
+import { db } from "#/db/index.server";
+import { bookmarks } from "#/db/schema.server";
+import { CONFIRM_WORD } from "#/lib/confirm-delete";
 import { authMiddleware } from "./auth";
-import { guard, parseInput, UserError } from "./errors";
-import { getMetadata } from "./metadata";
-import { assertPublicUrl } from "./ssrf";
+import { saveBookmark } from "./bookmarks.server";
+import { guard, parseInput } from "./errors";
 import { normalizeUrl, withProtocol } from "./url";
 
 // Every server function here starts with `.middleware([authMiddleware])`: each
@@ -156,62 +156,9 @@ export const addBookmarkSchema = z.object({
 	collectionId: z.number().int().positive().optional(),
 });
 
-// The insert itself, shared by `addBookmark` (session cookie) and the browser
-// extension's API route (personal access token). Keeping it in one place means
-// duplicates, SSRF checks, URL cleaning and metadata behave identically no
-// matter how a link arrives.
-export async function saveBookmark(
-	url: string,
-	collectionId?: number,
-): Promise<typeof bookmarks.$inferSelect> {
-	// Refuse localhost and private-network addresses up front (SSRF, see
-	// ssrf.ts). The error message is safe to show: it names no internals.
-	await assertPublicUrl(new URL(url));
-
-	// A collection that was deleted in another tab would otherwise fail on
-	// the foreign key; check first so the message is readable.
-	if (collectionId !== undefined) {
-		const [found] = await db
-			.select({ id: collections.id })
-			.from(collections)
-			.where(eq(collections.id, collectionId));
-		if (!found) throw new UserError("That collection no longer exists");
-	}
-
-	// Check for a duplicate BEFORE fetching metadata: the fetch can take up
-	// to ~8s, and there is no point downloading a page we already have.
-	const existing = await db
-		.select({ id: bookmarks.id })
-		.from(bookmarks)
-		.where(eq(bookmarks.url, url))
-		.limit(1);
-	if (existing.length > 0) {
-		throw new UserError("You already saved this link");
-	}
-
-	// Fetch the preview data BEFORE inserting so the row is written once,
-	// already complete. `getMetadata` never throws, so a broken site can't
-	// block saving. The cost: "Add" waits for that fetch (at most ~8s).
-	const metadata = await getMetadata(url);
-
-	// The check above can lose a race (two tabs adding the same link at the
-	// same moment). `onConflictDoNothing` turns the database's unique
-	// constraint into an empty result instead of a crash, so we can still
-	// answer with the same friendly message.
-	const [created] = await db
-		.insert(bookmarks)
-		.values({
-			url,
-			...metadata,
-			collectionId: collectionId ?? null,
-		})
-		.onConflictDoNothing({ target: bookmarks.url })
-		.returning();
-	if (!created) {
-		throw new UserError("You already saved this link");
-	}
-	return created;
-}
+// The insert itself lives in `bookmarks.server.ts` (shared with the browser
+// extension's API route). It is server-only, so it is kept out of this module's
+// browser build by TanStack Start's import protection.
 
 // POST function: it mutates data, so it uses POST (GET must stay side-effect
 // free, since browsers and prefetchers may repeat it).
@@ -251,9 +198,7 @@ export const deleteBookmark = createServerFn({ method: "POST" })
 // here, on the server, because a button that is disabled in the browser is only
 // a suggestion: a replayed request, a bug, or a second tab must not be able to
 // empty the board with an empty body.
-export const CONFIRM_WORD = "DELETE";
-
-export const deleteAllSchema = z.object({
+const deleteAllSchema = z.object({
 	confirm: z.literal(CONFIRM_WORD, {
 		error: `Type ${CONFIRM_WORD} to confirm`,
 	}),

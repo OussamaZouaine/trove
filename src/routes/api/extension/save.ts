@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { authenticateToken, touchToken } from "#/server/api-tokens";
-import { addBookmarkSchema, saveBookmark } from "#/server/bookmarks";
+import { authenticateToken, touchToken } from "#/server/api-tokens.server";
+import { addBookmarkSchema } from "#/server/bookmarks";
+import { saveBookmark } from "#/server/bookmarks.server";
 import { parseInput, UserError } from "#/server/errors";
 
 // CONCEPT: server route, not a server function. A route with `server.handlers`

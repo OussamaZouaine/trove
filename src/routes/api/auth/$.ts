@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { auth } from "#/lib/auth";
+import { auth } from "#/lib/auth.server";
 
 // CONCEPT: server route. A route file with a `server.handlers` block is a plain
 // HTTP endpoint (no component): here it answers GET and POST to `/api/auth/...`.

@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { asc } from "drizzle-orm";
-import { db } from "#/db";
-import { collections } from "#/db/schema";
-import { authenticateToken, touchToken } from "#/server/api-tokens";
+import { db } from "#/db/index.server";
+import { collections } from "#/db/schema.server";
+import { authenticateToken, touchToken } from "#/server/api-tokens.server";
 
 // Lists the collection names for the extension's "save into..." picker. Same
 // token auth as `/api/extension/save`; read-only, so a GET is enough.

@@ -8,8 +8,8 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
-import { db } from "#/db";
-import * as schema from "#/db/schema";
+import { db } from "#/db/index.server";
+import * as schema from "#/db/schema.server";
 
 // Reads BETTER_AUTH_SECRET (signs cookies) and BETTER_AUTH_URL (the app's
 // public address) from the environment on its own.

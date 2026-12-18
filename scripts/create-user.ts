@@ -4,13 +4,13 @@
 //   pnpm create-user
 //
 // Why a script and not a sign-up page: public sign-up is switched off in
-// `src/lib/auth.ts`, so the sign-up URL refuses everyone. This is the only way
+// `src/lib/auth.server.ts`, so the sign-up URL refuses everyone. This is the only way
 // an account comes into existence, and it needs access to your database.
 //
 // Forgot the password? Run it again with the same email: it sets a new one.
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
-import { auth } from "#/lib/auth";
+import { auth } from "#/lib/auth.server";
 
 // Prompts. Typed lines are queued as they arrive, so it works the same whether
 // you type them or pipe them in (piped input can hit end-of-file before the

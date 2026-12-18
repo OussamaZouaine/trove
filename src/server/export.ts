@@ -4,8 +4,8 @@
 // export -> import gives the same board back.
 import { createServerFn } from "@tanstack/react-start";
 import { asc } from "drizzle-orm";
-import { db } from "#/db";
-import { bookmarks, collections } from "#/db/schema";
+import { db } from "#/db/index.server";
+import { bookmarks, collections } from "#/db/schema.server";
 import { authMiddleware } from "./auth";
 import { guard } from "./errors";
 

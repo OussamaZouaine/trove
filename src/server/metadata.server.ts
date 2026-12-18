@@ -4,7 +4,7 @@
 // from other server code (`addBookmark`), never from the browser, so it needs
 // no endpoint. Keeping it separate keeps `bookmarks.ts` focused on the database.
 import * as cheerio from "cheerio";
-import { readTextLimited, safeFetch } from "./ssrf";
+import { readTextLimited, safeFetch } from "./ssrf.server";
 
 export type Metadata = {
 	kind: "youtube" | "link";
@@ -116,7 +116,7 @@ async function getYoutubeMetadata(url: URL, id: string): Promise<Metadata> {
 async function getLinkMetadata(url: URL): Promise<Metadata> {
 	try {
 		// `safeFetch` instead of `fetch`: it refuses private addresses, including
-		// ones reached through redirects (see ssrf.ts).
+		// ones reached through redirects (see ssrf.server.ts).
 		const res = await safeFetch(url, {
 			headers: { "user-agent": BROWSER_UA, accept: "text/html" },
 			// `AbortSignal.timeout` aborts the request after N ms.

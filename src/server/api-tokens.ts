@@ -2,38 +2,24 @@
 // extension). Creating, listing and revoking them goes through normal server
 // functions, so the session middleware protects them like any other action.
 //
-// The token itself is generated here, returned ONCE, and only its SHA-256 hash
-// is stored (see the `apiTokens` table in `schema.ts`). A hash is enough
-// because the token is a random 32-byte secret: there is nothing to "read back"
-// and no dictionary attack to worry about, unlike a password.
-import { createHash, randomBytes } from "node:crypto";
+// The token itself is generated on the server (see api-tokens.server.ts),
+// returned ONCE, and only its SHA-256 hash is stored (see the `apiTokens` table
+// in schema.server.ts). A hash is enough because the token is a random 32-byte
+// secret: there is nothing to "read back" and no dictionary attack to worry
+// about, unlike a password.
+//
+// Plain helpers that use `node:crypto` or the database live in
+// `api-tokens.server.ts`, not here: this file is in the client's import graph
+// (Settings calls its server functions), and anything server-only left at the
+// top level would be pulled into the browser bundle.
 import { createServerFn } from "@tanstack/react-start";
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "#/db";
-import { apiTokens } from "#/db/schema";
+import { db } from "#/db/index.server";
+import { apiTokens } from "#/db/schema.server";
+import { generateToken, hashToken, tokenPrefix } from "./api-tokens.server";
 import { authMiddleware } from "./auth";
 import { guard, parseInput, UserError } from "./errors";
-
-const TOKEN_PREFIX = "trove_";
-
-// SHA-256 of the token, hex. Used for both storing and looking up a token.
-export function hashToken(token: string): string {
-	return createHash("sha256").update(token).digest("hex");
-}
-
-// `trove_` plus 32 random bytes, base64url-encoded. The prefix makes a leaked
-// token recognisable in logs and secret scanners; the randomness is what keeps
-// it unguessable.
-function generateToken(): string {
-	return TOKEN_PREFIX + randomBytes(32).toString("base64url");
-}
-
-// The part shown in the Settings list: enough to recognise a token, too little
-// to use it.
-function tokenPrefix(token: string): string {
-	return token.slice(0, TOKEN_PREFIX.length + 6);
-}
 
 // GET: the token list. The hash is never selected, so it cannot leak through
 // the page (or the server function's JSON response).
@@ -104,29 +90,3 @@ export const deleteApiToken = createServerFn({ method: "POST" })
 			return { id: data.id };
 		}),
 	);
-
-// Reads `Authorization: Bearer <token>` from an API request and returns the
-// token row, or null when the header is missing or the token is unknown. The
-// extension's routes have no session cookie, so this is their whole auth check.
-export async function authenticateToken(
-	request: Request,
-): Promise<{ id: number; name: string } | null> {
-	const header = request.headers.get("authorization");
-	if (!header?.startsWith("Bearer ")) return null;
-	const token = header.slice("Bearer ".length).trim();
-	if (!token.startsWith(TOKEN_PREFIX)) return null;
-	const [row] = await db
-		.select({ id: apiTokens.id, name: apiTokens.name })
-		.from(apiTokens)
-		.where(eq(apiTokens.tokenHash, hashToken(token)));
-	return row ?? null;
-}
-
-// Stamped on every authenticated call, so Settings can show when a token was
-// last used (and whether revoking it would break something).
-export async function touchToken(id: number): Promise<void> {
-	await db
-		.update(apiTokens)
-		.set({ lastUsedAt: new Date() })
-		.where(eq(apiTokens.id, id));
-}

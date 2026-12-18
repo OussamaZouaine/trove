@@ -17,13 +17,14 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
+import { CONFIRM_WORD } from "#/lib/confirm-delete";
 import { getStoredTheme, saveTheme, type Theme } from "#/lib/theme";
 import {
 	createApiToken,
 	deleteApiToken,
 	listApiTokens,
 } from "#/server/api-tokens";
-import { CONFIRM_WORD, deleteAllBookmarks } from "#/server/bookmarks";
+import { deleteAllBookmarks } from "#/server/bookmarks";
 import { exportBookmarks } from "#/server/export";
 
 export const Route = createFileRoute("/_app/settings")({

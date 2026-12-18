@@ -6,7 +6,7 @@ import { VideoDialog } from "#/components/video-dialog";
 // `import type` is erased at build time. That matters here: the schema file
 // pulls in drizzle and must never end up in the browser bundle, but a type
 // import costs nothing at runtime.
-import type { bookmarks } from "#/db/schema";
+import type { bookmarks } from "#/db/schema.server";
 
 // The row type, derived from the table definition so the card can never
 // drift from the database columns.

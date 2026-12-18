@@ -1,14 +1,14 @@
 // Bulk import of a browser bookmarks export. The file is parsed in
-// `import-parse.ts`; this module is the server function that saves the result.
+// `import-parse.server.ts`; this module is the server function that saves the result.
 import { createServerFn } from "@tanstack/react-start";
 import { inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "#/db";
-import { bookmarks, collections } from "#/db/schema";
+import { db } from "#/db/index.server";
+import { bookmarks, collections } from "#/db/schema.server";
 import { authMiddleware } from "./auth";
 import { guard, parseInput, UserError } from "./errors";
-import { parseBookmarksHtml } from "./import-parse";
-import { getOfflineMetadata } from "./metadata";
+import { parseBookmarksHtml } from "./import-parse.server";
+import { getOfflineMetadata } from "./metadata.server";
 
 // Every server function here starts with `.middleware([authMiddleware])`: each
 // one is a public HTTP endpoint, so each must check the session itself (see

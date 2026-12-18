@@ -4,7 +4,7 @@ import { getDomain, KindTag, type Selection } from "#/components/bookmark-card";
 import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
 import { MoveToCollection } from "#/components/move-to-collection";
 import { VideoDialog } from "#/components/video-dialog";
-import type { bookmarks } from "#/db/schema";
+import type { bookmarks } from "#/db/schema.server";
 
 type Bookmark = typeof bookmarks.$inferSelect;
 

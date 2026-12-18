@@ -1,7 +1,7 @@
 // Server-side session checks, shared by the page guard and every server function.
 import { createMiddleware, createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { auth } from "#/lib/auth";
+import { auth } from "#/lib/auth.server";
 import { UserError } from "./errors";
 
 // The signed-in user's session, or null. Better Auth reads the session cookie

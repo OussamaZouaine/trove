@@ -4,8 +4,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "#/db";
-import { bookmarks, collections } from "#/db/schema";
+import { db } from "#/db/index.server";
+import { bookmarks, collections } from "#/db/schema.server";
 import { authMiddleware } from "./auth";
 import { guard, parseInput, UserError } from "./errors";
 
