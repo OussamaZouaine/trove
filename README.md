@@ -18,7 +18,7 @@ It is a single-user app protected by a sign-in, so a deployed copy shows nothing
 
 ### Browser extension
 
-- A small Chrome/Edge/Firefox extension in [`extension/`](./extension) saves the current page (and optionally a collection) from the toolbar. It authenticates with a personal access token created in **Settings → Browser extension**; the token can be revoked there and is stored only in the browser. See [`extension/README.md`](./extension/README.md) for loading it unpacked.
+- A small Chrome/Edge/Firefox extension in [`extension/`](./extension), built with [WXT](https://wxt.dev), saves the current page (and optionally a collection) from the toolbar. It authenticates with a personal access token created in **Settings → Browser extension**; the token can be revoked there and is stored only in the browser. See [`extension/README.md`](./extension/README.md) for building and loading it.
 
 ### Finding things
 
@@ -46,6 +46,7 @@ It is a single-user app protected by a sign-in, so a deployed copy shows nothing
 - [Better Auth](https://www.better-auth.com) for email + password sign-in, with sessions stored in Postgres
 - Tailwind CSS v4 + [shadcn/ui](https://ui.shadcn.com) and lucide icons
 - `cheerio` for reading page metadata
+- [WXT](https://wxt.dev) + Vite for the browser extension (a pnpm workspace package)
 - Vite, Nitro, Biome for lint/format, pnpm as package manager
 
 ## Getting started
@@ -82,6 +83,8 @@ On Windows PowerShell, copy the env file with `Copy-Item .env.example .env`. The
 | `pnpm drizzle-kit push` | Sync the database with `src/db/schema.ts` |
 | `pnpm create-user` | Create the one account, or reset its password (run it in a real terminal so the password is not echoed) |
 | `pnpm generate-routes` | Regenerate `src/routeTree.gen.ts` from `src/routes` |
+| `pnpm ext:build` / `pnpm ext:build:firefox` | Build the browser extension into `extension/.output/chrome-mv3` / `firefox-mv3` |
+| `pnpm ext:dev` | Run the extension in Chrome with auto-reload |
 
 ## Deployment
 
@@ -123,7 +126,7 @@ src/
   styles.css         design tokens and Tailwind entry
 scripts/
   create-user.ts     creates the one account or resets its password
-extension/           Chrome/Edge/Firefox extension (MV3, no build step), see its README
+extension/           Chrome/Edge/Firefox extension (WXT, workspace package), see its README
 ```
 
 The visual system uses a small set of design tokens (slate ink, plaster, one amethyst accent, Instrument Sans) defined in `src/styles.css` as shadcn variables plus `brand`, `butter` and `mint`. Components style with those tokens, so light and dark themes work without per-component color code.
