@@ -17,6 +17,23 @@ type Bookmark = typeof bookmarks.$inferSelect;
 const cardClass =
 	"flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground";
 
+// AI-generated tags as quiet pills on the cards. List rows use plain `#tag`
+// text instead so a row stays one line tall.
+export function SmartTags({ tags }: { tags: string[] }) {
+	return (
+		<div className="flex flex-wrap gap-1.5">
+			{tags.map((tag) => (
+				<span
+					key={tag}
+					className="inline-flex h-5 max-w-full items-center truncate rounded-full bg-muted px-2 text-xs font-medium text-muted-foreground"
+				>
+					#{tag}
+				</span>
+			))}
+		</div>
+	);
+}
+
 // Select-mode state for one item, shared by cards and list rows.
 export type Selection = { selected: boolean; onToggle: () => void };
 
@@ -195,12 +212,25 @@ function YoutubeCard({
 				>
 					{bookmark.title ?? bookmark.url}
 				</a>
-				{/* For YouTube the description column holds the channel name. */}
-				{bookmark.description && (
-					<p className="mt-auto text-xs font-medium text-muted-foreground">
-						{bookmark.description} · youtube.com
+				{/* The AI summary replaces the original meta description when we
+				    have one: it says what the video is about, while the channel
+				    stays in the footer below. */}
+				{bookmark.summary && (
+					<p className="line-clamp-3 text-sm text-muted-foreground">
+						{bookmark.summary}
 					</p>
 				)}
+				<div className="mt-auto flex flex-col gap-2">
+					{bookmark.tags && bookmark.tags.length > 0 && (
+						<SmartTags tags={bookmark.tags} />
+					)}
+					{/* For YouTube the description column holds the channel name. */}
+					{bookmark.description && (
+						<p className="text-xs font-medium text-muted-foreground">
+							{bookmark.description} · youtube.com
+						</p>
+					)}
+				</div>
 			</div>
 		</article>
 	);
@@ -266,17 +296,27 @@ function LinkCard({
 				<h2 className="line-clamp-2 text-base leading-snug font-semibold tracking-tight">
 					{bookmark.title ?? bookmark.url}
 				</h2>
-				{bookmark.description && (
-					// `line-clamp-2` cuts long text at 2 lines with an ellipsis.
+				{bookmark.summary ? (
+					// `line-clamp-3` cuts long text at 3 lines with an ellipsis.
+					<p className="line-clamp-3 text-sm text-muted-foreground">
+						{bookmark.summary}
+					</p>
+				) : bookmark.description ? (
 					<p className="line-clamp-2 text-sm text-muted-foreground">
 						{bookmark.description}
 					</p>
-				)}
-				{/* `mt-auto` pushes the domain to the bottom, so cards of different
-				    heights in the same grid row still align their footers. */}
-				<p className="mt-auto truncate text-xs font-medium text-muted-foreground">
-					{getDomain(bookmark.url)}
-				</p>
+				) : null}
+				{/* `mt-auto` on the footer wrapper pushes tags and domain to the
+				    bottom, so cards of different heights in the same grid row still
+				    align their footers. */}
+				<div className="mt-auto flex flex-col gap-2">
+					{bookmark.tags && bookmark.tags.length > 0 && (
+						<SmartTags tags={bookmark.tags} />
+					)}
+					<p className="truncate text-xs font-medium text-muted-foreground">
+						{getDomain(bookmark.url)}
+					</p>
+				</div>
 			</div>
 		</a>
 	);

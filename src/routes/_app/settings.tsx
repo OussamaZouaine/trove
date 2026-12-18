@@ -1,6 +1,14 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Copy, Download, KeyRound, LogOut, Trash2 } from "lucide-react";
+import {
+	Copy,
+	Download,
+	KeyRound,
+	LogOut,
+	RotateCcw,
+	Sparkles,
+	Trash2,
+} from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import {
 	AlertDialog,
@@ -25,12 +33,19 @@ import {
 	listApiTokens,
 } from "#/server/api-tokens";
 import { deleteAllBookmarks } from "#/server/bookmarks";
+import { enrichPending, getEnrichStats } from "#/server/enrich";
 import { exportBookmarks } from "#/server/export";
 
 export const Route = createFileRoute("/_app/settings")({
-	// Tokens are part of the page, so they load with it (and reload after
-	// `router.invalidate()`, like every other loader in the app).
-	loader: () => listApiTokens(),
+	// Tokens and enrichment counts are independent, so load them together (and
+	// reload after `router.invalidate()`, like every other loader in the app).
+	loader: async () => {
+		const [tokens, enrich] = await Promise.all([
+			listApiTokens(),
+			getEnrichStats(),
+		]);
+		return { tokens, enrich };
+	},
 	component: SettingsPage,
 });
 
@@ -76,6 +91,12 @@ function SettingsPage() {
 					description="Save the page you are on without opening Trove."
 				>
 					<ApiTokens />
+				</Section>
+				<Section
+					title="Smart summaries"
+					description="Summarize saved links and videos, and tag them automatically."
+				>
+					<EnrichPanel />
 				</Section>
 				<Section title="Your data" description="It is yours. Take it with you.">
 					<div className="flex flex-col gap-5">
@@ -342,7 +363,7 @@ function ThemePicker() {
 // one cuts off any extension using it immediately.
 function ApiTokens() {
 	const router = useRouter();
-	const tokens = Route.useLoaderData();
+	const { tokens } = Route.useLoaderData();
 	const createFn = useServerFn(createApiToken);
 	const [name, setName] = useState("");
 	const [created, setCreated] = useState("");
@@ -468,6 +489,110 @@ function ApiTokens() {
 					it like a password.
 				</p>
 			</div>
+		</div>
+	);
+}
+
+// Runs the Gemini enrichment in small batches from Settings. One click is one
+// server function call that awaits every item on the server, so the button
+// stays busy until the batch finishes and then reloads the counters.
+function EnrichPanel() {
+	const router = useRouter();
+	const { enrich } = Route.useLoaderData();
+	const runEnrich = useServerFn(enrichPending);
+	const [busy, setBusy] = useState<"pending" | "failed" | null>(null);
+	const [message, setMessage] = useState("");
+	const [error, setError] = useState("");
+	// Matches the server default; kept small so one request doesn't run for
+	// minutes when several videos are in the batch.
+	const batch = 5;
+	const { pending, done, failed, configured } = enrich;
+
+	async function handleRun(retryFailed: boolean) {
+		setBusy(retryFailed ? "failed" : "pending");
+		setError("");
+		setMessage("");
+		try {
+			const result = await runEnrich({
+				data: { limit: batch, retryFailed },
+			});
+			const parts: string[] = [];
+			if (result.enriched > 0) parts.push(`Summarized ${result.enriched}`);
+			if (result.failed > 0) parts.push(`${result.failed} failed`);
+			if (result.rateLimited) {
+				parts.push("Gemini's rate limit was reached — try again in a minute");
+			}
+			setMessage(parts.join(" · ") || "Nothing to summarize.");
+			await router.invalidate();
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Could not summarize.");
+		} finally {
+			setBusy(null);
+		}
+	}
+
+	return (
+		<div className="flex flex-col gap-3">
+			<div className="flex flex-col gap-1">
+				<p className="text-sm font-semibold">Summary and tags</p>
+				<p className="text-xs text-muted-foreground">
+					{pending.toLocaleString("en-US")} pending ·{" "}
+					{done.toLocaleString("en-US")} done
+					{failed > 0 ? ` · ${failed.toLocaleString("en-US")} failed` : ""}
+				</p>
+			</div>
+			{!configured && (
+				<p className="text-sm text-muted-foreground">
+					Add{" "}
+					<code className="rounded bg-muted px-1 py-0.5 text-xs">
+						GEMINI_API_KEY
+					</code>{" "}
+					to the server's environment to turn this on.
+				</p>
+			)}
+			<div className="flex flex-wrap items-center gap-2">
+				<Button
+					type="button"
+					variant="outline"
+					onClick={() => handleRun(false)}
+					disabled={!configured || pending === 0 || busy !== null}
+					className="h-11 px-5"
+				>
+					<Sparkles aria-hidden="true" />
+					{busy === "pending"
+						? "Summarizing..."
+						: pending > 0
+							? `Summarize ${Math.min(batch, pending)} pending`
+							: "Nothing pending"}
+				</Button>
+				{failed > 0 && (
+					<Button
+						type="button"
+						variant="outline"
+						onClick={() => handleRun(true)}
+						disabled={!configured || busy !== null}
+						className="h-11 px-5"
+					>
+						<RotateCcw aria-hidden="true" />
+						{busy === "failed"
+							? "Retrying..."
+							: `Retry ${Math.min(batch, failed)} failed`}
+					</Button>
+				)}
+			</div>
+			{error && (
+				<p role="alert" className="text-sm font-medium text-destructive">
+					{error}
+				</p>
+			)}
+			{message && (
+				<output className="text-sm font-medium text-mint">{message}</output>
+			)}
+			<p className="text-xs text-muted-foreground">
+				Each click summarizes up to {batch} bookmarks; videos take longer. For
+				large batches run <code>pnpm enrich</code> in a terminal (add{" "}
+				<code>--all</code> to keep going).
+			</p>
 		</div>
 	);
 }

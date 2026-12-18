@@ -34,13 +34,17 @@ export function BookmarkRow({
 			<span className="line-clamp-2 text-base leading-snug font-semibold tracking-tight group-hover:text-brand sm:line-clamp-1">
 				{bookmark.title ?? bookmark.url}
 			</span>
-			{/* For YouTube the description column holds the channel name, so it is
-			    shown with the source in the small line instead (like the card). */}
-			{!isVideo && bookmark.description && (
+			{/* A generated summary takes the description's slot (one line); both
+			    are secondary text so showing them together would repeat. */}
+			{bookmark.summary ? (
+				<span className="line-clamp-1 hidden text-sm text-muted-foreground sm:block">
+					{bookmark.summary}
+				</span>
+			) : !isVideo && bookmark.description ? (
 				<span className="line-clamp-1 hidden text-sm text-muted-foreground sm:block">
 					{bookmark.description}
 				</span>
-			)}
+			) : null}
 			<span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
 				<span className="truncate">
 					{isVideo && bookmark.description
@@ -55,6 +59,14 @@ export function BookmarkRow({
 							{collectionName}
 						</span>
 					</>
+				)}
+				{bookmark.tags && bookmark.tags.length > 0 && (
+					// Hidden on small screens: a row there is already title + domain.
+					<span className="hidden shrink-0 items-center gap-1 lg:flex">
+						{bookmark.tags.slice(0, 3).map((tag) => (
+							<span key={tag}>#{tag}</span>
+						))}
+					</span>
 				)}
 			</span>
 		</span>
