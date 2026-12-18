@@ -9,5 +9,6 @@ dist-ssr
 .wrangler
 .output
 .vinxi
+.wxt
 __unconfig*
 todos.json

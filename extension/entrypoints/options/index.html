@@ -4,7 +4,10 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>Trove extension settings</title>
-		<link rel="stylesheet" href="styles.css" />
+		<!-- WXT reads manifest options from meta tags on HTML entrypoints.
+		     Open the options page in a full tab rather than the small embedded
+		     popup Chrome uses by default. -->
+		<meta name="manifest.open_in_tab" content="true" />
 	</head>
 	<body class="options">
 		<main>
@@ -53,6 +56,6 @@
 			</form>
 		</main>
 
-		<script src="options.js" defer></script>
+		<script type="module" src="./main.ts"></script>
 	</body>
 </html>

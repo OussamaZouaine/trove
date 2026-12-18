@@ -15,7 +15,10 @@
     "format": "biome format",
     "lint": "biome lint",
     "check": "biome check",
-    "start": "node .output/server/index.mjs"
+    "start": "node .output/server/index.mjs",
+    "ext:dev": "pnpm --filter trove-extension run dev",
+    "ext:build": "pnpm --filter trove-extension run build",
+    "ext:build:firefox": "pnpm --filter trove-extension run build:firefox"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.18",
