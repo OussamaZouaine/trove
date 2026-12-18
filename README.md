@@ -57,7 +57,7 @@ Prerequisites: Node.js 22+, [pnpm](https://pnpm.io), and Docker (for the local P
 pnpm install
 cp .env.example .env        # set POSTGRES_PASSWORD and a random BETTER_AUTH_SECRET
 docker compose up -d        # starts Postgres 16 in container trove-db
-pnpm drizzle-kit push       # creates the tables from src/db/schema.ts
+pnpm drizzle-kit push       # creates the tables from src/db/schema.server.ts
 pnpm create-user            # creates the one account (asks for email + password)
 pnpm dev                    # http://localhost:3000
 ```
@@ -80,7 +80,7 @@ On Windows PowerShell, copy the env file with `Copy-Item .env.example .env`. The
 | `pnpm dev` | Dev server on port 3000 |
 | `pnpm build` / `pnpm start` | Production build / run the built server (`.output/server/index.mjs`) |
 | `pnpm check` | Biome lint + format check |
-| `pnpm drizzle-kit push` | Sync the database with `src/db/schema.ts` |
+| `pnpm drizzle-kit push` | Sync the database with `src/db/schema.server.ts` |
 | `pnpm create-user` | Create the one account, or reset its password (run it in a real terminal so the password is not echoed) |
 | `pnpm generate-routes` | Regenerate `src/routeTree.gen.ts` from `src/routes` |
 | `pnpm ext:build` / `pnpm ext:build:firefox` | Build the browser extension into `extension/.output/chrome-mv3` / `firefox-mv3` |
@@ -107,20 +107,22 @@ src/
     sign-in.tsx      sign-in page (outside _app, no sidebar)
     api/auth/        catch-all endpoint that serves Better Auth
     api/extension/   token-authenticated endpoints for the browser extension
-  server/            code that runs only on the server
+  server/            server functions (callable from the browser) and server-only helpers (`.server.ts`)
     auth.ts          getSession and authMiddleware (required on every server function)
     api-tokens.ts    personal access tokens for the browser extension
-    bookmarks.ts     server functions: list, add, delete, delete all (and the shared save)
+    api-tokens.server.ts  token hashing/lookup helpers (server-only)
+    bookmarks.ts     server functions: list, add, delete, delete all
+    bookmarks.server.ts  shared bookmark insert (used by the form and the extension API)
     collections.ts   server functions: collections and moving bookmarks into them
     import.ts        bulk import of a bookmarks file
-    import-parse.ts  parses the exported HTML into a clean link list
+    import-parse.server.ts  parses the exported HTML into a clean link list
     export.ts        builds the bookmarks HTML file for download
-    metadata.ts      builds the preview for a URL (YouTube + Open Graph)
-    ssrf.ts          blocks private addresses, limits redirects and page size
+    metadata.server.ts  builds the preview for a URL (YouTube + Open Graph)
+    ssrf.server.ts   blocks private addresses, limits redirects and page size
     url.ts           URL cleaning and normalization
     errors.ts        user-facing vs internal errors
-  lib/               auth.ts (Better Auth config, server only), auth-client.ts (browser), theme.ts
-  db/                Drizzle schema and client
+  lib/               auth.server.ts (Better Auth config, server only), auth-client.ts (browser), theme.ts
+  db/                Drizzle schema and connection (`*.server.ts`)
   components/        app components (cards, rows, sidebar, header, dialogs, pickers, toolbar)
     ui/              shadcn/ui components
   styles.css         design tokens and Tailwind entry

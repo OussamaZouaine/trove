@@ -28,14 +28,14 @@ Trove is a personal site to save favorite links, videos and anything else. Paste
 2. Install: `drizzle-orm pg cheerio` and dev deps `drizzle-kit @types/pg`.
 3. `docker-compose.yml` with a `postgres:16` service (`container_name: trove-db`, user `postgres`, db `trove`, port `5432:5432`, named volume `trove_data`, `restart: unless-stopped`).
 4. `.env` with `DATABASE_URL`. `.env` in `.gitignore`. Also `.env.example`.
-5. `drizzle.config.ts` (dialect `postgresql`, schema `./src/db/schema.ts`).
-6. `src/db/index.ts` exporting the `db` instance.
+5. `drizzle.config.ts` (dialect `postgresql`, schema `./src/db/schema.server.ts`).
+6. `src/db/index.server.ts` exporting the `db` instance.
 
 **Done when:** `docker compose up -d` starts the DB and `pnpm dev` serves the default app.
 
 ## Phase 1: Save a URL and list it (no previews yet)
 
-1. `src/db/schema.ts`: table `bookmarks` with `id` (serial PK), `url` (text, not null), `createdAt` (timestamp, default now).
+1. `src/db/schema.server.ts`: table `bookmarks` with `id` (serial PK), `url` (text, not null), `createdAt` (timestamp, default now).
 2. Run `pnpm drizzle-kit push`.
 3. `src/server/bookmarks.ts` with two server functions:
    - `getBookmarks` (GET): all bookmarks, newest first.
@@ -47,7 +47,7 @@ Trove is a personal site to save favorite links, videos and anything else. Paste
 ## Phase 2: Fetch metadata
 
 1. Extend the schema: add `kind` (text, `'youtube' | 'link'`), `title`, `description`, `image`, `embedUrl` (all nullable text). Re-run `drizzle-kit push`.
-2. `src/server/metadata.ts` exporting `getMetadata(rawUrl)`:
+2. `src/server/metadata.server.ts` exporting `getMetadata(rawUrl)`:
    - **YouTube** (`youtube.com/watch?v=`, `youtu.be/`): get the video id. Title and author from `https://www.youtube.com/oembed?url=...&format=json`. Image `https://img.youtube.com/vi/{id}/hqdefault.jpg`. `embedUrl` is `https://www.youtube.com/embed/{id}`. `kind = 'youtube'`.
    - **Everything else:** `fetch` the page (browser-like `user-agent`, 8s timeout via `AbortSignal.timeout`), parse with cheerio. Read `og:title`, `og:description`, `og:image`. Fall back to `<title>` and `meta[name=description]`. Resolve relative image URLs against the page URL. `kind = 'link'`.
    - If the fetch fails or returns nothing useful, do NOT fail the save: fall back to the hostname as the title and a favicon (`https://www.google.com/s2/favicons?domain={host}&sz=128`) as the image.
@@ -94,8 +94,8 @@ Trove is a personal site to save favorite links, videos and anything else. Paste
 
 Steps, one commit each, check each in Chrome. Check the current Better Auth docs (Context7) before each step; the API moves.
 
-1. **Install and configure.** `better-auth`. `src/lib/auth.ts`: `betterAuth` with `drizzleAdapter(db, { provider: "pg" })`, `emailAndPassword: { enabled: true, disableSignUp: true }`, and `tanstackStartCookies()` as the LAST plugin. `.env` / `.env.example`: `BETTER_AUTH_SECRET` (random, 32+ chars) and `BETTER_AUTH_URL`.
-2. **Schema.** Generate the auth tables with the Better Auth CLI (`auth generate --adapter drizzle`), copy `user`, `session`, `account`, `verification` into `src/db/schema.ts`, then `pnpm drizzle-kit push`.
+1. **Install and configure.** `better-auth`. `src/lib/auth.server.ts`: `betterAuth` with `drizzleAdapter(db, { provider: "pg" })`, `emailAndPassword: { enabled: true, disableSignUp: true }`, and `tanstackStartCookies()` as the LAST plugin. `.env` / `.env.example`: `BETTER_AUTH_SECRET` (random, 32+ chars) and `BETTER_AUTH_URL`.
+2. **Schema.** Generate the auth tables with the Better Auth CLI (`auth generate --adapter drizzle`), copy `user`, `session`, `account`, `verification` into `src/db/schema.server.ts`, then `pnpm drizzle-kit push`.
 3. **Mount the handler.** `src/routes/api/auth/$.tsx` forwards GET and POST to `auth.handler`.
 4. **Create your account.** A one-off script (`scripts/create-user.ts`) that creates the single user. Sign-up is disabled for the public API, so the script needs its own path (an auth instance with sign-up on, or the internal adapter). Verify what the docs allow.
 5. **Session helper.** `src/server/auth.ts`: `getSession` server function and `authMiddleware` (reads request headers).
