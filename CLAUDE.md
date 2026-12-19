@@ -57,7 +57,7 @@ Built in the app: the tokens in `src/styles.css`, the app shell (`_app.tsx` and 
 
 Auth (Phase 6) is built: `/sign-in` and `/settings` exist, but were built from the design tokens because Paper was unreachable, so compare them with the "Sign in" and "Settings" screens when Paper is back.
 
-Smart summaries and tags are built: `bookmarks.summary`/`tags`/`enrichStatus`/`enrichedAt` (schema), `server/enrich.server.ts` (Gemini Interactions API, `gemini-3.5-flash-lite`) + `server/enrich.ts` (Settings calls), `scripts/enrich.ts` (`pnpm enrich`), a "Smart summaries" section in Settings, and summary/tag display on cards and list rows. Live Gemini calls still need `GEMINI_API_KEY` set locally and on Railway.
+Smart summaries and tags are built: `bookmarks.summary`/`tags`/`enrichStatus`/`enrichedAt` (schema), `server/enrich.server.ts` (Gemini Interactions API, `gemini-3.5-flash-lite`) + `server/enrich.ts` (Settings batch calls + per-bookmark `enrichBookmark`), `scripts/enrich.ts` (`pnpm enrich`), a "Smart summaries" section in Settings, the sparkles button on cards and list rows (`SummarizeBookmarkButton`), a tag filter in the board toolbar (`TagFilter`, `?tag=`, `getTags` + `getBookmarks` tag filter), and summary/tag display on cards and list rows. Live Gemini calls still need `GEMINI_API_KEY` set locally and on Railway.
 
 Known mismatches: the Paper sidebar logo is a bag icon while the app uses the lucide `Gem` icon (pick one). The page content is centered in the app; the Paper screens keep it next to the sidebar.
 
