@@ -6,7 +6,18 @@
 // from loaders and components like a normal async function. On the client the
 // bundler replaces it with a fetch to an auto-generated endpoint.
 import { createServerFn } from "@tanstack/react-start";
-import { and, desc, eq, ilike, isNull, lt, ne, or, sql } from "drizzle-orm";
+import {
+	and,
+	arrayContains,
+	desc,
+	eq,
+	ilike,
+	isNull,
+	lt,
+	ne,
+	or,
+	sql,
+} from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db/index.server";
 import { bookmarks } from "#/db/schema.server";
@@ -34,6 +45,9 @@ const listSchema = z.object({
 	// Search text: matches a bookmark's title or its domain. Trimmed, and capped
 	// so nobody can send a megabyte of pattern.
 	q: z.string().trim().max(100).optional(),
+	// One tag from the board's tag filter. Stored tags are lowercase, so the
+	// handler lowercases the input before matching.
+	tag: z.string().trim().max(30).optional(),
 });
 
 // LIKE treats `%` and `_` as wildcards and `\` as the escape character. Search
@@ -73,6 +87,12 @@ export const getBookmarks = createServerFn({ method: "GET" })
 					? undefined
 					: eq(bookmarks.collectionId, data.collectionId);
 
+			// `tags` is a text[] column, so "has this tag" is an array containment
+			// check (`tags @> ARRAY['tag']`) rather than a join. Postgres uses the
+			// GIN index if one is added later; a personal library scans fast.
+			const tag = data.tag?.toLowerCase();
+			const tagFilter = tag ? arrayContains(bookmarks.tags, [tag]) : undefined;
+
 			// Search: case-insensitive "contains" on the title or on the domain.
 			// The domain is the part of the URL between the 2nd and 3rd slash
 			// (`https://www.example.com/a/b` -> `www.example.com`), so searching
@@ -98,6 +118,7 @@ export const getBookmarks = createServerFn({ method: "GET" })
 							kindFilter,
 							collectionFilter,
 							searchFilter,
+							tagFilter,
 							data.cursor ? lt(bookmarks.id, data.cursor) : undefined,
 						),
 					)
@@ -109,7 +130,7 @@ export const getBookmarks = createServerFn({ method: "GET" })
 				db
 					.select({ total: sql<number>`count(*)::int` })
 					.from(bookmarks)
-					.where(and(kindFilter, collectionFilter, searchFilter)),
+					.where(and(kindFilter, collectionFilter, searchFilter, tagFilter)),
 			]);
 
 			const hasMore = rows.length > PAGE_SIZE;
@@ -119,6 +140,28 @@ export const getBookmarks = createServerFn({ method: "GET" })
 				total,
 				nextCursor: hasMore ? items[items.length - 1].id : null,
 			};
+		}),
+	);
+
+// Tags with how many bookmarks carry each one, for the board's tag filter.
+// Counted in SQL (unnest turns the text[] into rows) because the browser only
+// needs the list, not every bookmark. Most-used tags come first so the popover
+// is useful before you type anything.
+export const getTags = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.handler(() =>
+		guard(async () => {
+			const result = await db.execute(sql`
+				select tag, count(*)::int as count
+				from ${bookmarks}, unnest(${bookmarks.tags}) as tag
+				where tag <> ''
+				group by tag
+				order by count desc, tag asc
+			`);
+			return (result.rows as { tag: string; count: number }[]).map((row) => ({
+				tag: row.tag,
+				count: Number(row.count),
+			}));
 		}),
 	);
 

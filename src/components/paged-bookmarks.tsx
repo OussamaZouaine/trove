@@ -40,7 +40,12 @@ export function PagedBookmarks({
 	search,
 }: {
 	firstPage: Page;
-	filter: { kind?: "video" | "link"; collectionId?: number; q?: string };
+	filter: {
+		kind?: "video" | "link";
+		collectionId?: number;
+		q?: string;
+		tag?: string;
+	};
 	empty: ReactNode;
 	// Grid or list layout. It comes from the route's `?view=` search param.
 	view: View;

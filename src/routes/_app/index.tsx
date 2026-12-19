@@ -4,7 +4,8 @@ import { AddBookmarkForm } from "#/components/add-bookmark-form";
 import { EmptyBoard } from "#/components/empty-board";
 import { PagedBookmarks } from "#/components/paged-bookmarks";
 import { SearchBox } from "#/components/search-box";
-import { getBookmarks } from "#/server/bookmarks";
+import { TagFilter } from "#/components/tag-filter";
+import { getBookmarks, getTags } from "#/server/bookmarks";
 
 // CONCEPT: route loader. It runs before the route renders: on the server for
 // the first page load (SSR), then in the browser on client-side navigations.
@@ -26,25 +27,39 @@ const searchSchema = z.object({
 	view: z.enum(["grid", "list"]).optional().catch(undefined),
 	// Search text (title or site). Capped like the server's own limit.
 	q: z.string().max(100).optional().catch(undefined),
+	// One AI tag from the toolbar filter. It changes which rows load, so it is a
+	// loader dep below; `view` stays out because it only changes the drawing.
+	tag: z.string().max(30).optional().catch(undefined),
 });
 
 // CONCEPT: `loaderDeps` tells the router which search params the loader reads.
-// When `kind` changes the loader re-runs (and its result is cached per value);
-// without it the loader would not know the filter changed. The loader receives
-// the deps as `deps`, because loaders can't read the URL directly.
+// When `kind`, `q` or `tag` changes the loader re-runs (and its result is cached
+// per value); without it the loader would not know the filter changed. The
+// loader receives the deps as `deps`, because loaders can't read the URL directly.
 export const Route = createFileRoute("/_app/")({
 	validateSearch: searchSchema,
-	loaderDeps: ({ search }) => ({ kind: search.kind, q: search.q }),
+	loaderDeps: ({ search }) => ({
+		kind: search.kind,
+		q: search.q,
+		tag: search.tag,
+	}),
 	// Only the FIRST page is loaded here (and server-rendered). Later pages are
-	// fetched on demand by the "Load more" button.
-	loader: ({ deps }) => getBookmarks({ data: { kind: deps.kind, q: deps.q } }),
+	// fetched on demand by the "Load more" button. Tag counts come from a second
+	// query: they power the toolbar filter, not the rows.
+	loader: async ({ deps }) => {
+		const [firstPage, tags] = await Promise.all([
+			getBookmarks({ data: { kind: deps.kind, q: deps.q, tag: deps.tag } }),
+			getTags(),
+		]);
+		return { firstPage, tags };
+	},
 	component: Home,
 });
 
 function Home() {
-	const firstPage = Route.useLoaderData();
+	const { firstPage, tags } = Route.useLoaderData();
 	// CONCEPT: `Route.useSearch()` returns the validated search params, fully typed.
-	const { kind, q = "", view = "grid" } = Route.useSearch();
+	const { kind, q = "", tag, view = "grid" } = Route.useSearch();
 	// CONCEPT: `Route.useNavigate()` is `useNavigate` already bound to this route,
 	// so `search` is type-checked against `searchSchema`. A function updater gets
 	// the current params, so changing `view` keeps `kind`. `replace` swaps the
@@ -52,7 +67,7 @@ function Home() {
 	const navigate = Route.useNavigate();
 	// Truly empty board (not just an empty filter or a search with no matches,
 	// which must keep the toolbar so it can be cleared): show the welcome state.
-	const isEmpty = !kind && !q && firstPage.total === 0;
+	const isEmpty = !kind && !q && !tag && firstPage.total === 0;
 
 	// The page shell (sidebar, <main>, padding) comes from the `_app` layout
 	// route, so this component only renders the page's own content.
@@ -90,7 +105,7 @@ function Home() {
 				<section className="flex flex-col gap-4">
 					<PagedBookmarks
 						firstPage={firstPage}
-						filter={{ kind, q: q || undefined }}
+						filter={{ kind, q: q || undefined, tag }}
 						view={view}
 						onViewChange={(next) =>
 							navigate({
@@ -117,18 +132,39 @@ function Home() {
 							</h2>
 						}
 						filters={
-							<nav aria-label="Filter by type" className="flex gap-2">
-								<FilterPill kind={undefined}>All</FilterPill>
-								<FilterPill kind="video">Videos</FilterPill>
-								<FilterPill kind="link">Links</FilterPill>
-							</nav>
+							<div className="flex flex-wrap items-center gap-2">
+								<nav aria-label="Filter by type" className="flex gap-2">
+									<FilterPill kind={undefined}>All</FilterPill>
+									<FilterPill kind="video">Videos</FilterPill>
+									<FilterPill kind="link">Links</FilterPill>
+								</nav>
+								{tags.length > 0 && (
+									<TagFilter
+										tags={tags}
+										value={tag}
+										onChange={(next) =>
+											navigate({
+												// `undefined` removes the param, so "Any tag"
+												// leaves a clean URL behind.
+												search: (prev) => ({
+													...prev,
+													tag: next || undefined,
+												}),
+												replace: true,
+											})
+										}
+									/>
+								)}
+							</div>
 						}
 						empty={
 							q
 								? `No bookmarks match "${q}".`
-								: kind
-									? `No ${kind === "video" ? "videos" : "links"} saved yet.`
-									: "Nothing saved yet. Paste a link above to get started."
+								: tag
+									? `No bookmarks tagged #${tag}.`
+									: kind
+										? `No ${kind === "video" ? "videos" : "links"} saved yet.`
+										: "Nothing saved yet. Paste a link above to get started."
 						}
 					/>
 				</section>
