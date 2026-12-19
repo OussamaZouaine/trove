@@ -19,7 +19,8 @@
     "start": "node .output/server/index.mjs",
     "ext:dev": "pnpm --filter trove-extension run dev",
     "ext:build": "pnpm --filter trove-extension run build",
-    "ext:build:firefox": "pnpm --filter trove-extension run build:firefox"
+    "ext:build:firefox": "pnpm --filter trove-extension run build:firefox",
+    "ext:zip:firefox": "pnpm --filter trove-extension run zip:firefox"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.18",
