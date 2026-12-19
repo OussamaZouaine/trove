@@ -4,7 +4,7 @@ Trove is a personal library for bookmarks, videos and other links — one quiet 
 
 It is a single-user app protected by a sign-in, so a deployed copy shows nothing but the sign-in page to anyone without the account.
 
-- **Live app:** https://trove-production-405a3545.up.railway.app
+- **Live app:** https://trove.up.railway.app
 - **Build plan:** [PLAN.md](./PLAN.md) — the project was built step by step as a way to learn [TanStack Start](https://tanstack.com/start).
 
 ## Features
@@ -94,6 +94,7 @@ On Windows PowerShell, copy the env file with `Copy-Item .env.example .env`. The
 | `pnpm enrich` | Summarize and tag pending bookmarks with Gemini (`--all`, `--limit=20`, `--retry-failed`, `--delay=4500`) |
 | `pnpm generate-routes` | Regenerate `src/routeTree.gen.ts` from `src/routes` |
 | `pnpm ext:build` / `pnpm ext:build:firefox` | Build the browser extension into `extension/.output/chrome-mv3` / `firefox-mv3` |
+| `pnpm ext:zip:firefox` | Build the Firefox zip and sources zip in `extension/.output/` for AMO signing |
 | `pnpm ext:dev` | Run the extension in Chrome with auto-reload |
 
 ## Deployment

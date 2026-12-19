@@ -1,8 +1,8 @@
 # Trove browser extension
 
 Save the page you are on to Trove without leaving it. Chrome, Edge and Firefox
-(Manifest V3). It is not published to a store — load a build from `.output/`
-unpacked.
+(Manifest V3). Chrome/Edge load the unpacked build from `.output/`; Firefox
+needs a signed copy so it stays installed across restarts (see below).
 
 ## Build
 
@@ -12,6 +12,7 @@ The extension is a pnpm workspace package built with [WXT](https://wxt.dev)
 ```sh
 pnpm ext:build           # Chrome/Edge -> extension/.output/chrome-mv3
 pnpm ext:build:firefox   # Firefox     -> extension/.output/firefox-mv3
+pnpm ext:zip:firefox     # Firefox zip + sources zip for AMO signing
 ```
 
 For development, `pnpm ext:dev` opens a Chrome window with the extension loaded
@@ -36,20 +37,66 @@ icon on the extension's card in `chrome://extensions`.
 ## Firefox
 
 The Firefox build is the same code with a Firefox manifest (it adds
-`browser_specific_settings.gecko.id = trove@personal`). Load it temporarily:
+`browser_specific_settings.gecko.id = trove@personal`). Firefox removes
+temporary add-ons loaded via `about:debugging` when it restarts, so to keep
+Trove in Firefox permanently you need a copy signed by Mozilla (free).
+
+### Sign and install permanently
+
+1. Build the upload package (the version comes from `extension/package.json`):
+
+   ```sh
+   pnpm ext:zip:firefox
+   ```
+
+   This writes to `extension/.output/`:
+   - `trove-extension-0.1.0-firefox.zip` — the add-on to upload
+   - `trove-extension-0.1.0-sources.zip` — source code, if AMO asks for it
+
+2. Go to [addons.mozilla.org/developers](https://addons.mozilla.org/developers/),
+   sign in with a free Mozilla account and click **Submit a New Add-on**.
+3. Choose **On your own** (unlisted / self-distributed — not shown publicly),
+   then upload `trove-extension-0.1.0-firefox.zip`.
+4. If asked for source code (AMO does when the build is minified), upload
+   `trove-extension-0.1.0-sources.zip`. Give the add-on the name `Trove`, a
+   short summary and select Firefox desktop, then submit.
+5. AMO validates and signs it, then emails you. Open the add-on in the
+   Developer Hub → latest version → **View All** and download the signed
+   `.xpi` (the file ends in `-an+fx.xpi`).
+6. In Firefox open `about:addons`. Make sure the temporary copy loaded via
+   `about:debugging#/runtime/this-firefox` is removed first, then use the gear
+   icon → **Install Add-on From File...** and pick the signed `.xpi`.
+7. Open the add-on's **Preferences** (or right-click the Trove toolbar icon →
+   **Options**), keep Server URL `https://trove.up.railway.app`, paste the
+   token from **Settings → Browser extension**, click **Save** and then
+   **Test connection**.
+
+The signed add-on stays installed across Firefox restarts and updates. Keep the
+signed `.xpi` as a backup — installing it again restores the add-on.
+
+### Updating later
+
+Unlisted add-ons don't auto-update. Bump `version` in `extension/package.json`,
+run `pnpm ext:zip:firefox`, upload the new zip as a new version of the same
+add-on on the Developer Hub (keep the `trove@personal` id), download the newly
+signed `.xpi` and install it over the old one. The token stored in the
+extension carries over.
+
+If you prefer signing from the terminal, create AMO API keys at
+[addons.mozilla.org/developers/credentials](https://addons.mozilla.org/developers/credentials),
+set `FIREFOX_JWT_ISSUER` and `FIREFOX_JWT_SECRET`, then run
+`wxt submit --firefox-channel=unlisted` with `--firefox-zip` and
+`--firefox-sources-zip` pointing at the two files above.
+
+### Temporary development load
 
 1. Run `pnpm ext:build:firefox`.
 2. Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on...**
    and choose `extension/.output/firefox-mv3/manifest.json`.
 3. Open the Add-ons Manager, find Trove and click **Preferences** to paste the
    token (the options page opens in a tab).
-4. The popup works the same way from the toolbar.
 
-Temporary add-ons are removed when Firefox restarts. For a permanent install,
-Firefox requires the extension to be signed: submit it as **unlisted** on
-[addons.mozilla.org](https://addons.mozilla.org/developers/) (free), or use
-`web-ext sign` with AMO API credentials. The manifest already includes the
-add-on id that signing needs.
+Temporary add-ons disappear when Firefox restarts; the signed copy above stays.
 
 ## How it works
 
@@ -63,10 +110,10 @@ add-on id that signing needs.
   synced). Revoking it in Trove Settings cuts the extension off immediately.
 - `wxt.config.ts` builds the manifest (name, description, permissions,
   `host_permissions`, Firefox block) and WXT adds the popup and options pages
-  from the entrypoints. `host_permissions` lists the production server and
-  `http://localhost:3000`; to point the extension at another address, add that
-  origin there too — the browser will not let it fetch an origin it was not
-  granted.
+  from the entrypoints. `host_permissions` lists the live server
+  (`https://trove.up.railway.app`) and `http://localhost:3000`; to point the
+  extension at another address, add that origin there too — the browser will
+  not let it fetch an origin it was not granted.
 - `assets/styles.css` is the shared stylesheet, imported by both entrypoints.
 
 ## Notes
