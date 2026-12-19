@@ -1,63 +1,206 @@
-import { Link } from "@tanstack/react-router";
-import { Folder, Gem, Home, Settings, Upload } from "lucide-react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import {
+	Folder,
+	FolderOpen,
+	Gem,
+	Home,
+	Plus,
+	Settings,
+	Upload,
+} from "lucide-react";
+import { NewCollectionDialog } from "#/components/new-collection-dialog";
+import {
+	Sidebar,
+	SidebarContent,
+	SidebarFooter,
+	SidebarGroup,
+	SidebarGroupAction,
+	SidebarGroupContent,
+	SidebarGroupLabel,
+	SidebarHeader,
+	SidebarMenu,
+	SidebarMenuButton,
+	SidebarMenuItem,
+	SidebarRail,
+	useSidebar,
+} from "#/components/ui/sidebar";
 
-// The app's left navigation. It is shown from the `md` breakpoint up; on
-// phones the app header (`app-header.tsx`) offers the same links in a drawer,
-// because a 256px sidebar would eat most of a phone screen.
-export function AppSidebar() {
+export type SidebarCollection = { id: number; name: string };
+export type SidebarUser = { name: string; email: string };
+
+// The app's collapsible navigation sidebar (shadcn Sidebar on the UI SDK base).
+// Desktop collapses down to an icon rail (`Cmd/Ctrl + B`, header button, or the
+// edge rail) with tooltips on every item; phones automatically get a slide-over
+// Sheet drawer handled by `Sidebar` itself.
+export function AppSidebar({
+	collections,
+	user,
+}: {
+	collections: SidebarCollection[];
+	user: SidebarUser;
+}) {
+	const pathname = useRouterState({ select: (s) => s.location.pathname });
+	const { isMobile, setOpenMobile } = useSidebar();
+
+	// On phones, close the slide-over drawer after choosing a destination so the
+	// new page isn't hidden behind it.
+	const closeOnMobile = () => {
+		if (isMobile) setOpenMobile(false);
+	};
+
+	const initials = getInitials(user.name, user.email);
+
 	return (
-		// CSS trick: `sticky top-0 h-screen self-start` pins the sidebar to the
-		// window and gives it exactly the screen's height. Without it the flex
-		// parent stretches the sidebar to the full height of the page, so on a long
-		// page (the board) `mt-auto` pushed Settings thousands of pixels down,
-		// out of sight. `overflow-y-auto` keeps the links reachable on a very short
-		// window.
-		<aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-6 self-start overflow-y-auto border-r bg-sidebar px-4 py-6 md:flex">
-			<Wordmark />
-			<nav aria-label="Main" className="flex flex-col gap-0.5">
-				<NavLinks />
-			</nav>
-			{/* `mt-auto` pushes Settings to the bottom of the column, away from the
-			    everyday destinations (as in the design). */}
-			<nav aria-label="Account" className="mt-auto flex flex-col gap-0.5">
-				<SettingsLink />
-			</nav>
-		</aside>
+		<Sidebar collapsible="icon">
+			<SidebarHeader className="h-14 justify-center border-b border-sidebar-border/70 px-2">
+				<SidebarMenu>
+					<SidebarMenuItem>
+						<SidebarMenuButton
+							size="lg"
+							tooltip="Trove"
+							className="h-10 hover:bg-transparent active:bg-transparent group-data-[collapsible=icon]:justify-center"
+							render={<Link to="/" onClick={closeOnMobile} />}
+						>
+							<span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand text-white">
+								<Gem className="size-4" aria-hidden="true" />
+							</span>
+							<span className="text-xl font-semibold tracking-tight">
+								Trove
+							</span>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+				</SidebarMenu>
+			</SidebarHeader>
+
+			<SidebarContent>
+				<SidebarGroup>
+					<SidebarGroupLabel>Library</SidebarGroupLabel>
+					<SidebarGroupContent>
+						<SidebarMenu>
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									tooltip="All saved"
+									isActive={pathname === "/"}
+									render={<Link to="/" onClick={closeOnMobile} />}
+								>
+									<Home aria-hidden="true" />
+									<span>All saved</span>
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									tooltip="Collections"
+									isActive={pathname === "/collections"}
+									render={<Link to="/collections" onClick={closeOnMobile} />}
+								>
+									<Folder aria-hidden="true" />
+									<span>Collections</span>
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									tooltip="Import"
+									isActive={pathname === "/import"}
+									render={<Link to="/import" onClick={closeOnMobile} />}
+								>
+									<Upload aria-hidden="true" />
+									<span>Import</span>
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+						</SidebarMenu>
+					</SidebarGroupContent>
+				</SidebarGroup>
+
+				{/* Quick-jump list of collections. Hidden in icon-rail mode so the
+				    collapsed rail stays compact and scannable. */}
+				<SidebarGroup className="group-data-[collapsible=icon]:hidden">
+					<SidebarGroupLabel>Collections</SidebarGroupLabel>
+					<NewCollectionDialog>
+						<SidebarGroupAction
+							type="button"
+							title="New collection"
+							aria-label="New collection"
+						>
+							<Plus aria-hidden="true" />
+						</SidebarGroupAction>
+					</NewCollectionDialog>
+					<SidebarGroupContent>
+						<SidebarMenu>
+							{collections.length === 0 ? (
+								<SidebarMenuItem>
+									<p className="px-3 py-1.5 text-xs text-muted-foreground">
+										No collections yet
+									</p>
+								</SidebarMenuItem>
+							) : (
+								collections.map((collection) => {
+									const isActive = pathname === `/collections/${collection.id}`;
+									const Icon = isActive ? FolderOpen : Folder;
+									return (
+										<SidebarMenuItem key={collection.id}>
+											<SidebarMenuButton
+												isActive={isActive}
+												render={
+													<Link
+														to="/collections/$id"
+														params={{ id: String(collection.id) }}
+														onClick={closeOnMobile}
+													/>
+												}
+											>
+												<Icon aria-hidden="true" />
+												<span>{collection.name}</span>
+											</SidebarMenuButton>
+										</SidebarMenuItem>
+									);
+								})
+							)}
+						</SidebarMenu>
+					</SidebarGroupContent>
+				</SidebarGroup>
+			</SidebarContent>
+
+			<SidebarFooter className="border-t border-sidebar-border/70">
+				<SidebarMenu>
+					<SidebarMenuItem>
+						<SidebarMenuButton
+							tooltip="Settings"
+							isActive={pathname === "/settings"}
+							render={<Link to="/settings" onClick={closeOnMobile} />}
+						>
+							<Settings aria-hidden="true" />
+							<span>Settings</span>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+					<SidebarMenuItem>
+						<SidebarMenuButton
+							size="lg"
+							tooltip={user.name || user.email}
+							render={<Link to="/settings" onClick={closeOnMobile} />}
+						>
+							<span
+								aria-hidden="true"
+								className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-xs font-semibold text-brand"
+							>
+								{initials}
+							</span>
+							<div className="grid flex-1 text-left text-sm leading-tight">
+								<span className="truncate font-medium">{user.name}</span>
+								<span className="truncate text-xs text-muted-foreground">
+									{user.email}
+								</span>
+							</div>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+				</SidebarMenu>
+			</SidebarFooter>
+
+			<SidebarRail />
+		</Sidebar>
 	);
 }
 
-// The three destinations, shared by the sidebar and the phone menu so they can
-// never drift apart. `onNavigate` lets the phone menu close itself on a tap.
-export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
-	return (
-		<>
-			<NavLink to="/" icon={<Home />} onNavigate={onNavigate}>
-				All saved
-			</NavLink>
-			<NavLink
-				to="/collections"
-				icon={<Folder />}
-				exact={false}
-				onNavigate={onNavigate}
-			>
-				Collections
-			</NavLink>
-			<NavLink to="/import" icon={<Upload />} onNavigate={onNavigate}>
-				Import
-			</NavLink>
-		</>
-	);
-}
-
-export function SettingsLink({ onNavigate }: { onNavigate?: () => void }) {
-	return (
-		<NavLink to="/settings" icon={<Settings />} onNavigate={onNavigate}>
-			Settings
-		</NavLink>
-	);
-}
-
-// Logo mark + name. Reused by the phone menu drawer.
+// Logo mark + name. Reused by the Settings dialog header.
 export function Wordmark() {
 	return (
 		<div className="flex items-center gap-2.5 px-2">
@@ -69,39 +212,12 @@ export function Wordmark() {
 	);
 }
 
-// CONCEPT: `Link` is TanStack Router's <a>. It does client-side navigation and
-// type-checks `to` against your real routes, so a typo is a compile error.
-// `activeProps` are merged in only while the link's route is the current one,
-// which is how we highlight the page you are on (no manual path comparison).
-function NavLink({
-	to,
-	icon,
-	exact = true,
-	onNavigate,
-	children,
-}: {
-	to: "/" | "/collections" | "/import" | "/settings";
-	icon: React.ReactNode;
-	// `false` keeps the link highlighted on nested pages (/collections/5).
-	exact?: boolean;
-	onNavigate?: () => void;
-	children: React.ReactNode;
-}) {
-	return (
-		<Link
-			to={to}
-			onClick={onNavigate}
-			className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground [&_svg]:size-[18px]"
-			activeProps={{
-				className: "bg-accent font-semibold text-accent-foreground",
-			}}
-			// `exact` so "/" is only active on the home page, not on every URL
-			// that starts with "/". `includeSearch: false` ignores the query string,
-			// so "All saved" stays highlighted while a type filter (`?kind=...`) is on.
-			activeOptions={{ exact, includeSearch: false }}
-		>
-			{icon}
-			{children}
-		</Link>
-	);
+function getInitials(name: string, email: string): string {
+	const source = name.trim() || email.trim();
+	if (!source) return "T";
+	const parts = source.split(/\s+/).filter(Boolean);
+	if (parts.length >= 2) {
+		return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+	}
+	return source.slice(0, 2).toUpperCase();
 }
