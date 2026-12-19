@@ -20,7 +20,7 @@ export function DeleteCollectionButton({
 	// stays general.
 	count?: number;
 	// A custom trigger button (the page header uses a labelled one).
-	trigger?: React.ReactNode;
+	trigger?: React.ReactElement;
 	// On the collection's own page the page itself is deleted, so go back to the
 	// list instead of reloading a page that no longer exists.
 	leaveAfterDelete?: boolean;

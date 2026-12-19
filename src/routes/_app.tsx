@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { AppHeader } from "#/components/app-header";
 import { AppSidebar } from "#/components/app-sidebar";
+import { SidebarInset, SidebarProvider } from "#/components/ui/sidebar";
 import { getSession } from "#/server/auth";
 import { getCollectionNames } from "#/server/collections";
 
@@ -27,30 +28,32 @@ export const Route = createFileRoute("/_app")({
 		}
 		return { user: session.user };
 	},
-	// Collection names for every card's "Move to..." menu. A layout loader runs
-	// for all pages inside it, and `router.invalidate()` refreshes it too, so a
-	// newly created collection shows up in the menus right away.
+	// Collection names for the sidebar quick-jump list and every card's
+	// "Move to..." menu. A layout loader runs for all pages inside it, and
+	// `router.invalidate()` refreshes it too, so a newly created collection shows
+	// up right away.
 	loader: () => getCollectionNames(),
 	component: AppLayout,
 });
 
 function AppLayout() {
+	const { user } = Route.useRouteContext();
+	const collections = Route.useLoaderData();
+
 	return (
-		<div className="flex min-h-screen">
-			<AppSidebar />
-			<div className="flex min-w-0 flex-1 flex-col">
-				{/* Always-visible top bar: breadcrumb, page actions, and (on phones)
-				    the menu button. */}
+		<SidebarProvider>
+			<AppSidebar collections={collections} user={user} />
+			<SidebarInset className="min-w-0">
+				{/* Always-visible top bar: sidebar toggle, breadcrumb, and page actions. */}
 				<AppHeader />
 				{/* `min-w-0` on the flex parent above lets long titles shrink
 				    instead of stretching the page sideways. Content is capped at 6xl
-					    and centered (`mx-auto`) in the space beside the sidebar, so on a
-					    wide monitor it isn't stuck to the left edge. All pages share this.
-				    */}
+				    and centered (`mx-auto`) in the space beside the sidebar, so on a
+				    wide monitor it isn't stuck to the left edge. All pages share this. */}
 				<main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-8 lg:px-12 lg:py-10">
 					<Outlet />
 				</main>
-			</div>
-		</div>
+			</SidebarInset>
+		</SidebarProvider>
 	);
 }

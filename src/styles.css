@@ -1,9 +1,12 @@
+@layer ui-sdk;
+
 /* Instrument Sans is the UI font from the Trove design system (Paper file). */
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 @plugin '@tailwindcss/typography';
 
 @import 'tw-animate-css';
+@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -187,6 +190,7 @@
   --color-mint: var(--mint);
   --color-mint-soft: var(--mint-soft);
   --color-danger-soft: var(--danger-soft);
+  --font-heading: var(--font-sans);
 }
 
 @layer base {

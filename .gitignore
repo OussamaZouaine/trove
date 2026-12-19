@@ -12,3 +12,4 @@ dist-ssr
 .wxt
 __unconfig*
 todos.json
+opencode.json
