@@ -3,6 +3,7 @@ import { useState } from "react";
 import { getDomain, KindTag, type Selection } from "#/components/bookmark-card";
 import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
 import { MoveToCollection } from "#/components/move-to-collection";
+import { SummarizeBookmarkButton } from "#/components/summarize-bookmark-button";
 import { VideoDialog } from "#/components/video-dialog";
 import type { bookmarks } from "#/db/schema.server";
 
@@ -138,7 +139,8 @@ export function BookmarkRow({
 			</div>
 			{/* Min width (not fixed) because the delete button grows into a
 			    "Delete? Yes / No" confirm in place. */}
-			<div className="flex min-w-18 shrink-0 items-center justify-end gap-1">
+			<div className="flex min-w-26 shrink-0 items-center justify-end gap-1">
+				<SummarizeBookmarkButton bookmark={bookmark} />
 				<MoveToCollection
 					bookmarkId={bookmark.id}
 					collectionId={bookmark.collectionId}

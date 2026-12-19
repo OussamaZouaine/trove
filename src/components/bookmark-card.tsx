@@ -2,6 +2,7 @@ import { Check, Folder, ImageOff, Play } from "lucide-react";
 import { useState } from "react";
 import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
 import { MoveToCollection } from "#/components/move-to-collection";
+import { SummarizeBookmarkButton } from "#/components/summarize-bookmark-button";
 import { VideoDialog } from "#/components/video-dialog";
 // `import type` is erased at build time. That matters here: the schema file
 // pulls in drizzle and must never end up in the browser bundle, but a type
@@ -100,6 +101,7 @@ export function BookmarkCard({
 				</button>
 			) : (
 				<div className="absolute top-2 right-2 flex items-start gap-1">
+					<SummarizeBookmarkButton bookmark={bookmark} />
 					<MoveToCollection
 						bookmarkId={bookmark.id}
 						collectionId={bookmark.collectionId}
