@@ -19,12 +19,21 @@ export default defineConfig({
 			"https://trove.up.railway.app/*",
 			"http://localhost:3000/*",
 		],
-		// Firefox needs a stable add-on id to sign the extension, and declares the
-		// oldest version it supports (MV3 with no background script: 115 is safe).
+		// Firefox needs a stable add-on id to sign the extension. 140+ is the
+		// first version with Firefox's built-in data-collection consent prompt,
+		// which AMO now requires new extensions to use instead of a custom one.
+		// AMO also requires declaring what leaves the browser: the current page
+		// URL when saving and the Trove token that authenticates the request.
 		...(browser === "firefox"
 			? {
 					browser_specific_settings: {
-						gecko: { id: "trove@personal", strict_min_version: "115.0" },
+						gecko: {
+							id: "trove@personal",
+							strict_min_version: "140.0",
+							data_collection_permissions: {
+								required: ["browsingActivity", "authenticationInfo"],
+							},
+						},
 					},
 				}
 			: {}),
