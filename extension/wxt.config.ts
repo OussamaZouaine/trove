@@ -16,7 +16,7 @@ export default defineConfig({
 		// The extension may fetch only these origins. Point it at another server
 		// and that origin has to be added here too.
 		host_permissions: [
-			"https://trove-production-405a3545.up.railway.app/*",
+			"https://trove.up.railway.app/*",
 			"http://localhost:3000/*",
 		],
 		// Firefox needs a stable add-on id to sign the extension, and declares the

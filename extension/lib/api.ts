@@ -4,7 +4,11 @@
 // promise-wrapped `chrome.*` in Chromium, so one code path works in both.
 import { browser } from "wxt/browser";
 
-export const DEFAULT_BASE_URL =
+export const DEFAULT_BASE_URL = "https://trove.up.railway.app";
+
+// Builds saved before the Railway domain changed stored the old host; map it
+// so an upgraded extension works without re-entering settings.
+const LEGACY_BASE_URL =
 	"https://trove-production-405a3545.up.railway.app";
 
 export type StoredConfig = {
@@ -30,11 +34,13 @@ export async function getConfig(): Promise<StoredConfig> {
 		"troveBaseUrl",
 		"troveCollectionId",
 	]);
+	const storedBaseUrl = String(stored.troveBaseUrl ?? DEFAULT_BASE_URL)
+		.trim()
+		.replace(/\/+$/, "");
 	return {
 		token: String(stored.troveToken ?? "").trim(),
-		baseUrl: String(stored.troveBaseUrl ?? DEFAULT_BASE_URL)
-			.trim()
-			.replace(/\/+$/, ""),
+		baseUrl:
+			storedBaseUrl === LEGACY_BASE_URL ? DEFAULT_BASE_URL : storedBaseUrl,
 		collectionId: String(stored.troveCollectionId ?? ""),
 	};
 }
