@@ -41,6 +41,11 @@ The Firefox build is the same code with a Firefox manifest (it adds
 temporary add-ons loaded via `about:debugging` when it restarts, so to keep
 Trove in Firefox permanently you need a copy signed by Mozilla (free).
 
+The manifest declares the data the extension transmits (`browsingActivity` for
+the current page URL and `authenticationInfo` for the Trove token), which AMO
+requires for new extensions. It targets Firefox 140+ so Firefox shows its
+built-in data-collection consent prompt.
+
 ### Sign and install permanently
 
 1. Build the upload package (the version comes from `extension/package.json`):
