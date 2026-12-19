@@ -1,15 +1,23 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { cn } from "cn";
 import {
 	Copy,
 	Download,
+	HardDrive,
 	KeyRound,
 	LogOut,
+	type LucideIcon,
+	Palette,
+	Puzzle,
 	RotateCcw,
 	Sparkles,
 	Trash2,
+	UserRound,
+	X,
 } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { Wordmark } from "#/components/app-sidebar";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -22,6 +30,13 @@ import {
 	AlertDialogTrigger,
 } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
+import {
+	Dialog,
+	DialogClose,
+	DialogContent,
+	DialogDescription,
+	DialogTitle,
+} from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
@@ -49,76 +64,262 @@ export const Route = createFileRoute("/_app/settings")({
 	component: SettingsPage,
 });
 
+type SettingsSectionId =
+	| "account"
+	| "appearance"
+	| "password"
+	| "extension"
+	| "enrich"
+	| "data"
+	| "sign-out";
+
+// Sidebar entries in the Settings dialog: one per group, in the same order the
+// page used to show them.
+const SECTIONS: { id: SettingsSectionId; label: string; icon: LucideIcon }[] = [
+	{ id: "account", label: "Account", icon: UserRound },
+	{ id: "appearance", label: "Appearance", icon: Palette },
+	{ id: "password", label: "Password", icon: KeyRound },
+	{ id: "extension", label: "Browser extension", icon: Puzzle },
+	{ id: "enrich", label: "Smart summaries", icon: Sparkles },
+	{ id: "data", label: "Your data", icon: HardDrive },
+	{ id: "sign-out", label: "Sign out", icon: LogOut },
+];
+
+// The /settings page is a dialog over the app shell.
+//
+// CONCEPT: a dialog-backed route. It keeps its own URL and loader (so it can
+// be linked, reloaded, and is covered by `_app`'s login guard), but instead of
+// rendering a page it opens a modal Dialog. Closing goes back in history to
+// the page the dialog was opened from; a direct visit has no in-app history
+// and falls back to the board. Next.js equivalent: parallel routes rendering
+// a modal alongside the page, or a dialog driven by a query param.
 function SettingsPage() {
-	// CONCEPT: route context. The `_app` layout's `beforeLoad` returned `{ user }`
-	// after checking the session, and every page inside it can read that here
-	// without another request.
 	const { user } = Route.useRouteContext();
+	const router = useRouter();
+	const [active, setActive] = useState<SettingsSectionId>("account");
+	const activeSection =
+		SECTIONS.find((section) => section.id === active) ?? SECTIONS[0];
+
+	function closeSettings() {
+		if (router.history.canGoBack()) {
+			router.history.back();
+			return;
+		}
+		router.navigate({ to: "/" });
+	}
 
 	return (
-		<div className="flex max-w-3xl flex-col gap-8">
-			<header className="flex flex-col gap-1.5">
-				<h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
-				<p className="text-sm text-muted-foreground">
-					Your account and how you sign in.
-				</p>
-			</header>
+		<Dialog
+			open
+			onOpenChange={(open) => {
+				if (!open) closeSettings();
+			}}
+		>
+			<DialogContent
+				showCloseButton={false}
+				className="flex h-[calc(100dvh-2rem)] max-h-[720px] w-[calc(100vw-2rem)] max-w-[1040px] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[1040px] md:grid md:grid-cols-[224px_minmax(0,1fr)]"
+			>
+				<aside className="hidden min-h-0 flex-col border-r border-border bg-sidebar md:flex">
+					<div className="flex h-14 shrink-0 items-center border-b border-border/70 px-4">
+						<Wordmark />
+					</div>
+					<nav aria-label="Settings" className="flex-1 overflow-y-auto p-3">
+						<ul className="flex flex-col gap-0.5">
+							{SECTIONS.map((section) => {
+								const Icon = section.icon;
+								const selected = section.id === active;
+								return (
+									<li key={section.id}>
+										<button
+											type="button"
+											aria-current={selected ? "page" : undefined}
+											onClick={() => setActive(section.id)}
+											className={cn(
+												"flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+												selected
+													? "bg-accent font-semibold text-accent-foreground"
+													: "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+											)}
+										>
+											<Icon
+												className="size-[18px] shrink-0"
+												aria-hidden="true"
+											/>
+											<span className="truncate">{section.label}</span>
+										</button>
+									</li>
+								);
+							})}
+						</ul>
+					</nav>
+				</aside>
 
-			{/* Sections are separated by hairlines (`divide-y`) instead of boxed in
-			    cards, as in the design: each one has its label on the left and its
-			    controls on the right. */}
-			<div className="divide-y border-y">
-				<Section
+				<div className="flex min-h-0 min-w-0 flex-1 flex-col">
+					<DialogDescription className="sr-only">
+						Manage your account, appearance, browser extension, smart summaries,
+						and data.
+					</DialogDescription>
+
+					{/* Top bar: the dialog title doubles as the breadcrumb. */}
+					<header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-5 sm:px-6">
+						<DialogTitle className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight">
+							<span className="font-normal text-muted-foreground">
+								Settings
+							</span>
+							<span className="text-muted-foreground/50" aria-hidden="true">
+								/
+							</span>
+							<span className="truncate">{activeSection.label}</span>
+						</DialogTitle>
+						<DialogClose
+							render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									className="-mr-1 text-muted-foreground hover:text-foreground"
+								/>
+							}
+						>
+							<X aria-hidden="true" />
+							<span className="sr-only">Close settings</span>
+						</DialogClose>
+					</header>
+
+					{/* Phones have no room for the left column, so the same entries
+					    become a horizontally scrollable tab strip. Both navs are in
+					    the DOM; `hidden md:flex` removes the unused one from the
+					    accessibility tree as well as the screen. */}
+					<nav
+						aria-label="Settings sections"
+						className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-3 py-2 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
+					>
+						{SECTIONS.map((section) => {
+							const Icon = section.icon;
+							const selected = section.id === active;
+							return (
+								<button
+									key={section.id}
+									type="button"
+									aria-current={selected ? "page" : undefined}
+									onClick={() => setActive(section.id)}
+									className={cn(
+										"flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+										selected
+											? "bg-accent font-semibold text-accent-foreground"
+											: "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+									)}
+								>
+									<Icon className="size-4 shrink-0" aria-hidden="true" />
+									{section.label}
+								</button>
+							);
+						})}
+					</nav>
+
+					{/* Keyed by section so switching starts the new section at the
+					    top of its own scroll area. */}
+					<div
+						key={active}
+						className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-8"
+					>
+						<div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+							<SettingsSection
+								id={active}
+								name={user.name}
+								email={user.email}
+							/>
+						</div>
+					</div>
+				</div>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+function SettingsSection({
+	id,
+	name,
+	email,
+}: {
+	id: SettingsSectionId;
+	name: string;
+	email: string;
+}) {
+	switch (id) {
+		case "account":
+			return (
+				<SettingsGroup
 					title="Account"
 					description="How you sign in and what we call you."
 				>
-					<AccountForm
-						// `key` remounts the form when the saved name changes, so its
-						// field starts from the new value without an effect to sync it.
-						key={user.name}
-						name={user.name}
-						email={user.email}
-					/>
-				</Section>
-				<Section title="Appearance" description="Pick a theme for this device.">
+					{/* `key` remounts the form when the saved name changes, so its
+					    field starts from the new value without an effect to sync it. */}
+					<AccountForm key={name} name={name} email={email} />
+				</SettingsGroup>
+			);
+		case "appearance":
+			return (
+				<SettingsGroup
+					title="Appearance"
+					description="Pick a theme for this device."
+				>
 					<ThemePicker />
-				</Section>
-				<Section title="Password" description="Change it whenever you like.">
+				</SettingsGroup>
+			);
+		case "password":
+			return (
+				<SettingsGroup
+					title="Password"
+					description="Change it whenever you like."
+				>
 					<ChangePassword />
-				</Section>
-				<Section
+				</SettingsGroup>
+			);
+		case "extension":
+			return (
+				<SettingsGroup
 					title="Browser extension"
 					description="Save the page you are on without opening Trove."
 				>
 					<ApiTokens />
-				</Section>
-				<Section
+				</SettingsGroup>
+			);
+		case "enrich":
+			return (
+				<SettingsGroup
 					title="Smart summaries"
 					description="Summarize saved links and videos, and tag them automatically."
 				>
 					<EnrichPanel />
-				</Section>
-				<Section title="Your data" description="It is yours. Take it with you.">
-					<div className="flex flex-col gap-5">
-						<ExportData />
-						<DeleteAllData />
-					</div>
-				</Section>
-				<Section
+				</SettingsGroup>
+			);
+		case "data":
+			return (
+				<SettingsGroup
+					title="Your data"
+					description="It is yours. Take it with you."
+				>
+					<ExportData />
+					<DeleteAllData />
+				</SettingsGroup>
+			);
+		case "sign-out":
+			return (
+				<SettingsGroup
 					title="Sign out"
 					description="End this session on this device."
 				>
 					<SignOut />
-				</Section>
-			</div>
-		</div>
-	);
+				</SettingsGroup>
+			);
+	}
 }
 
-// One settings row: label column + controls column. On a phone the two stack.
-// The left column is a fixed width at `md` and up so every section's controls
-// start at the same x, which is what makes the page look ordered.
-function Section({
+// One category's panel in the right column: label and description, then a
+// rounded card holding its controls (the dialog's version of the old page
+// sections with hairline dividers).
+function SettingsGroup({
 	title,
 	description,
 	children,
@@ -128,12 +329,14 @@ function Section({
 	children: ReactNode;
 }) {
 	return (
-		<section className="grid gap-4 py-8 md:grid-cols-[15rem_1fr] md:gap-8">
+		<section className="flex flex-col gap-4">
 			<div className="flex flex-col gap-1">
-				<h2 className="text-base font-semibold tracking-tight">{title}</h2>
+				<h3 className="text-base font-semibold tracking-tight">{title}</h3>
 				<p className="text-sm text-muted-foreground">{description}</p>
 			</div>
-			<div>{children}</div>
+			<div className="flex flex-col gap-6 rounded-2xl border border-border bg-card p-5 sm:p-6">
+				{children}
+			</div>
 		</section>
 	);
 }
