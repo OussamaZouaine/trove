@@ -6,8 +6,12 @@ needs a signed copy so it stays installed across restarts (see below).
 
 ## Build
 
-The extension is a pnpm workspace package built with [WXT](https://wxt.dev)
-(Vite + TypeScript). From the repo root:
+The extension is a package built with [WXT](https://wxt.dev) (Vite/Rolldown +
+TypeScript). It bundles the popup and options entrypoints, minifies the
+production output, and generates `manifest.json` from `wxt.config.ts` plus the
+entrypoint folders.
+
+From the repo root (pnpm workspace):
 
 ```sh
 pnpm ext:build           # Chrome/Edge -> extension/.output/chrome-mv3
@@ -18,6 +22,22 @@ pnpm ext:zip:firefox     # Firefox zip + sources zip for AMO signing
 For development, `pnpm ext:dev` opens a Chrome window with the extension loaded
 and reloads it when a file changes (`pnpm --filter trove-extension run dev:firefox`
 does the same with Firefox).
+
+### Build from the source-only zip (AMO review)
+
+The AMO sources zip contains this extension folder on its own. With Node.js 24
+and npm 11 (any Node 22+ should work), unzip it, open a terminal in the unzipped
+folder and run:
+
+```sh
+npm install
+npm run zip:firefox
+```
+
+`npm run zip:firefox` rebuilds `.output/trove-extension-0.1.0-firefox.zip` (and
+an unpacked copy in `.output/firefox-mv3/`). `npm run build:firefox` only writes
+the unpacked copy. WXT, Vite/Rolldown and TypeScript are installed by
+`npm install` from `package.json`.
 
 ## Install in Chrome or Edge
 
@@ -62,9 +82,21 @@ built-in data-collection consent prompt.
    sign in with a free Mozilla account and click **Submit a New Add-on**.
 3. Choose **On your own** (unlisted / self-distributed — not shown publicly),
    then upload `trove-extension-0.1.0-firefox.zip`.
-4. If asked for source code (AMO does when the build is minified), upload
-   `trove-extension-0.1.0-sources.zip`. Give the add-on the name `Trove`, a
-   short summary and select Firefox desktop, then submit.
+4. AMO asks whether to submit source code because the output is minified —
+   choose **Yes**. Upload `trove-extension-0.1.0-sources.zip` and paste:
+
+   > The extension is built with WXT 0.21.5 (Vite/Rolldown + TypeScript 6.0.3).
+   > Unzip the source, then run:
+   > 1. `npm install` (Node.js 24, npm 11)
+   > 2. `npm run zip:firefox`
+   >
+   > This rebuilds `trove-extension-0.1.0-firefox.zip` in `.output/`. The unpacked
+   > build is in `.output/firefox-mv3/`. `npm run build:firefox` builds only the
+   > unpacked copy. WXT bundles/minifies `entrypoints/*` and generates
+   > `manifest.json` from `wxt.config.ts`.
+
+   Give the add-on the name `Trove`, a short summary and select Firefox desktop,
+   then submit.
 5. AMO validates and signs it, then emails you. Open the add-on in the
    Developer Hub → latest version → **View All** and download the signed
    `.xpi` (the file ends in `-an+fx.xpi`).
