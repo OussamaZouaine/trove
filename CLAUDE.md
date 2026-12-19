@@ -2,7 +2,7 @@
 
 Personal app to save bookmarks, favorite YouTube videos and other links, so I don't keep dozens of tabs open (they eat RAM).
 
-Stack: TanStack Start + Router + Query + Form, Drizzle + Postgres (docker-compose), Tailwind v4, shadcn/ui, Biome, pnpm.
+Stack: TanStack Start + Router + Query + Form, Drizzle + Postgres (docker-compose), Tailwind v4, shadcn/ui on the UI SDK base (`@ui-sdk/react` + `@ui-sdk/core`), Biome, pnpm.
 
 ## Roadmap
 
@@ -27,7 +27,8 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 
 - Routes are file-based in `src/routes`; `src/routeTree.gen.ts` is generated, never edit it by hand.
 - Import alias: `#/*` maps to `src/*`.
-- Add shadcn components with `pnpm dlx shadcn@latest add <name>`.
+- UI components: shadcn/ui on the **UI SDK base** (`components.json` style `ui-sdk-rhea`; add with `pnpm dlx shadcn@latest add <name>`, `shadcn` is a devDependency). Generated wrappers live in `src/components/ui/*`, use `@ui-sdk/react` + `@ui-sdk/core`, and `src/lib/utils.ts` re-exports `cn` from `cn`. `src/styles.css` keeps Trove's tokens and adds `@layer ui-sdk;` + `@import "shadcn/tailwind.css";`.
+- UI SDK patterns: triggers/close buttons take `render={<Button ... />}` instead of `asChild` (content goes inside the wrapper as children); `Command` uses `onAction` for selection, and generated `CommandItem` draws its own check icon, so set `data-checked="true"` on the current row instead of adding a lucide `Check`. Keep the deliberate `biome-ignore` comments in generated wrappers when regenerating.
 - DB: schema in `src/db/schema.server.ts`, connection in `src/db/index.server.ts`, Drizzle config in `drizzle.config.ts`.
 - Design: the visual system lives in the Paper file "Trove Design System" (slate ink, plaster, one amethyst accent, Instrument Sans). Its tokens are mirrored in `src/styles.css` (shadcn variables plus `brand`, `butter`, `mint`). Use those tokens and utilities (`bg-brand-soft`, `text-muted-foreground`, `rounded-2xl`) instead of raw colors.
 - Pages live under the pathless layout route `src/routes/_app.tsx` (sidebar + main); new pages go in `src/routes/_app/`.
