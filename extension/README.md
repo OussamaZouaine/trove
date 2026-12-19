@@ -25,19 +25,44 @@ does the same with Firefox).
 
 ### Build from the source-only zip (AMO review)
 
-The AMO sources zip contains this extension folder on its own. With Node.js 24
-and npm 11 (any Node 22+ should work), unzip it, open a terminal in the unzipped
-folder and run:
+The AMO sources zip contains `package.json`, `package-lock.json`,
+`scripts/build-amo.mjs`, and the hand-written source (`entrypoints/`, `lib/`,
+`assets/`, `wxt.config.ts`). It does not contain compiled or minified source.
+WXT bundles/minifies the entrypoints during the build and generates
+`manifest.json` from `wxt.config.ts` plus the entrypoint folders.
 
-```sh
-npm install
-npm run zip:firefox
-```
+**Build environment:** any 64-bit OS with Node.js 22+ (tested locally on
+Windows 11 and should work unchanged in AMO's Linux Ubuntu 24.04 arm64 review
+environment). No system packages, compilers, or browser are needed. Internet
+access to the npm registry is needed to download the locked build dependencies.
 
-`npm run zip:firefox` rebuilds `.output/trove-extension-0.1.0-firefox.zip` (and
-an unpacked copy in `.output/firefox-mv3/`). `npm run build:firefox` only writes
-the unpacked copy. WXT, Vite/Rolldown and TypeScript are installed by
-`npm install` from `package.json`.
+**Programs and versions:**
+
+- Node.js 24.x LTS (WXT requires Node 22+; built locally with Node 26.13.0).
+  Install from https://nodejs.org/en/download or with nvm:
+  `nvm install 24 && nvm use 24`. Check with `node -v`.
+- npm 11.x, included with Node.js 24 (`npm -v`). No global npm packages.
+- Build dependencies: WXT 0.21.5 and TypeScript 6.0.3 (with Vite/Rolldown),
+  installed into `node_modules` from `package.json` / `package-lock.json`.
+
+**Step-by-step build:**
+
+1. Unzip the source package into a clean folder.
+2. Open a terminal in that folder (the one containing `package.json`).
+3. Run `npm run build:amo`.
+
+`build:amo` is the build script and runs every step: it runs `npm ci`
+(`npm install --no-audit --no-fund` if no lockfile is present), then
+`npm run zip:firefox` (`wxt zip -b firefox`). `npm ci` installs the exact
+dependency versions from `package-lock.json`.
+
+The output is an exact copy of the uploaded add-on:
+
+- `.output/trove-extension-0.1.0-firefox.zip` — rebuilt upload package
+- `.output/firefox-mv3/` — unpacked build including generated `manifest.json`
+
+Equivalent manual steps are `npm ci` followed by `npm run zip:firefox`.
+`npm run build:firefox` only builds the unpacked copy.
 
 ## Install in Chrome or Edge
 
