@@ -20,14 +20,14 @@ export function NewBookmarkDialog({ collectionId }: { collectionId?: number }) {
 
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
-			<DialogTrigger asChild>
-				<Button type="button" size="sm" className="h-9 px-3">
-					<Plus aria-hidden="true" />
-					{/* Icon-only on phones, so the header's actions fit next to the
-					    breadcrumb; the label stays for screen readers. */}
-					<span className="hidden sm:inline">New bookmark</span>
-					<span className="sr-only sm:hidden">New bookmark</span>
-				</Button>
+			<DialogTrigger
+				render={<Button type="button" size="sm" className="h-9 px-3" />}
+			>
+				<Plus aria-hidden="true" />
+				{/* Icon-only on phones, so the header's actions fit next to the
+				    breadcrumb; the label stays for screen readers. */}
+				<span className="hidden sm:inline">New bookmark</span>
+				<span className="sr-only sm:hidden">New bookmark</span>
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>

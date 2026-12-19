@@ -1,5 +1,5 @@
 import { Trash2 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactElement, useState } from "react";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -18,10 +18,10 @@ import { Button } from "#/components/ui/button";
 // being deleted and what to run on confirm; the behaviour is the same everywhere,
 // so it lives here once.
 //
-// Behaviour (shadcn AlertDialog, Radix underneath):
+// Behaviour (shadcn AlertDialog, UI SDK underneath):
 //  - the dialog names the item, so the user knows exactly what is about to go;
-//  - keyboard focus starts on "Cancel" (Radix does this for alert dialogs), so
-//    pressing Enter by reflex is the safe answer;
+//  - keyboard focus starts on "Cancel", so pressing Enter by reflex is the
+//    safe answer;
 //  - while the request runs the dialog stays open and can't be dismissed or
 //    submitted twice; a failure is shown inside it, where the user is looking.
 export function ConfirmDeleteDialog({
@@ -44,7 +44,7 @@ export function ConfirmDeleteDialog({
 	onConfirm: () => Promise<void>;
 	// Replaces the default small trash icon button, for places with more room
 	// (the page header uses a labelled "Delete" button).
-	trigger?: ReactNode;
+	trigger?: ReactElement;
 }) {
 	const [open, setOpen] = useState(false);
 	const [deleting, setDeleting] = useState(false);
@@ -73,21 +73,23 @@ export function ConfirmDeleteDialog({
 				setError("");
 			}}
 		>
-			{/* `asChild` makes our Button the trigger itself, so there is no extra
+			{/* `render` makes our Button the trigger itself, so there is no extra
 			    wrapper element inside the card's corner. */}
-			<AlertDialogTrigger asChild>
-				{trigger ?? (
-					<Button
-						type="button"
-						variant="secondary"
-						size="icon-sm"
-						className="bg-background/90 shadow-sm hover:bg-destructive/10 hover:text-destructive"
-						aria-label={triggerLabel}
-					>
-						<Trash2 aria-hidden="true" />
-					</Button>
-				)}
-			</AlertDialogTrigger>
+			<AlertDialogTrigger
+				render={
+					trigger ?? (
+						<Button
+							type="button"
+							variant="secondary"
+							size="icon-sm"
+							className="bg-background/90 shadow-sm hover:bg-destructive/10 hover:text-destructive"
+							aria-label={triggerLabel}
+						>
+							<Trash2 aria-hidden="true" />
+						</Button>
+					)
+				}
+			/>
 			<AlertDialogContent>
 				<AlertDialogHeader>
 					<AlertDialogTitle>{title}</AlertDialogTitle>
@@ -104,15 +106,12 @@ export function ConfirmDeleteDialog({
 				)}
 				<AlertDialogFooter>
 					<AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
-					{/* Radix closes the dialog on any Action click by default;
-					    `preventDefault` keeps it open while the request runs. */}
+					{/* UI SDK buttons don't close the dialog on click, so `handleConfirm`
+					    closes it only once the delete succeeds. */}
 					<AlertDialogAction
 						variant="destructive"
 						disabled={deleting}
-						onClick={(event) => {
-							event.preventDefault();
-							handleConfirm();
-						}}
+						onClick={handleConfirm}
 					>
 						{deleting ? "Deleting..." : "Delete"}
 					</AlertDialogAction>

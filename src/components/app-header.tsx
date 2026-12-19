@@ -45,28 +45,30 @@ export function AppHeader() {
 }
 
 // The sidebar is hidden below `md`, so phones get its links in a slide-over
-// drawer (shadcn's Sheet, Radix Dialog underneath: focus is trapped inside,
+// drawer (shadcn's Sheet, UI SDK Dialog underneath: focus is trapped inside,
 // Escape and a tap outside close it, screen readers announce it as a dialog).
 function MobileMenu() {
 	const [open, setOpen] = useState(false);
 
 	return (
 		<Sheet open={open} onOpenChange={setOpen}>
-			<SheetTrigger asChild>
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon-sm"
-					className="-ml-2 md:hidden"
-					aria-label="Open menu"
-				>
-					<Menu aria-hidden="true" />
-				</Button>
+			<SheetTrigger
+				render={
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-sm"
+						className="-ml-2 md:hidden"
+						aria-label="Open menu"
+					/>
+				}
+			>
+				<Menu aria-hidden="true" />
 			</SheetTrigger>
 			<SheetContent side="left" className="w-72 gap-6 p-4">
 				<SheetHeader className="p-0">
-					{/* Radix requires a title and description; the logo is what people
-					    see, so these are for screen readers only. */}
+					{/* The dialog gives screen readers a title and description; the logo
+					    is what people see, so these are for screen readers only. */}
 					<SheetTitle className="sr-only">Menu</SheetTitle>
 					<SheetDescription className="sr-only">
 						Go to another page
@@ -133,8 +135,8 @@ function Crumbs() {
 										{crumb.label}
 									</BreadcrumbPage>
 								) : (
-									<BreadcrumbLink asChild>
-										<Link to={crumb.to}>{crumb.label}</Link>
+									<BreadcrumbLink render={<Link to={crumb.to} />}>
+										{crumb.label}
 									</BreadcrumbLink>
 								)}
 							</BreadcrumbItem>

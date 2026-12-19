@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactElement, useState } from "react";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -19,7 +19,7 @@ import { createCollection } from "#/server/collections";
 // header's "New collection" button and the dashed tile on the Collections page
 // both use this one component, so the rules (60 characters, no duplicate names)
 // and the messages are the same wherever it is opened from.
-export function NewCollectionDialog({ children }: { children: ReactNode }) {
+export function NewCollectionDialog({ children }: { children: ReactElement }) {
 	const router = useRouter();
 	const create = useServerFn(createCollection);
 	const [open, setOpen] = useState(false);
@@ -55,7 +55,7 @@ export function NewCollectionDialog({ children }: { children: ReactNode }) {
 				setError("");
 			}}
 		>
-			<DialogTrigger asChild>{children}</DialogTrigger>
+			<DialogTrigger render={children} />
 			<DialogContent className="sm:max-w-md">
 				<form onSubmit={handleSubmit} className="flex flex-col gap-4">
 					<DialogHeader>

@@ -1,4 +1,4 @@
-import { Check, Tag as TagIcon } from "lucide-react";
+import { Tag as TagIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "#/components/ui/button";
 import {
@@ -15,8 +15,9 @@ import {
 	PopoverTrigger,
 } from "#/components/ui/popover";
 
-// Sentinel for "no tag filter". cmdk values are strings, and a real tag could
-// theoretically be this word, so the NUL byte makes a collision impossible.
+// Sentinel for "no tag filter". Command values are strings, and a real tag
+// could theoretically be this word, so the NUL byte makes a collision
+// impossible.
 const ANY = "\u0000any";
 
 export type TagCount = { tag: string; count: number };
@@ -47,59 +48,55 @@ export function TagFilter({
 
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
-			<PopoverTrigger asChild>
-				<Button
-					type="button"
-					variant="outline"
-					// Matches the type filter pills next to it; the active state uses
-					// the same filled look so the toolbar reads as one control group.
-					className={`h-9 rounded-full px-4 font-medium ${
-						value
-							? "border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background"
-							: "text-muted-foreground"
-					}`}
-					aria-label={value ? `Filter by tag: ${value}` : "Filter by tag"}
-				>
-					<TagIcon aria-hidden="true" />
-					<span className="max-w-40 truncate">
-						{value ? `#${value}` : "Tag"}
-					</span>
-				</Button>
-			</PopoverTrigger>
+			<PopoverTrigger
+				render={
+					<Button
+						type="button"
+						variant="outline"
+						// Matches the type filter pills next to it; the active state uses
+						// the same filled look so the toolbar reads as one control group.
+						className={`h-9 rounded-full px-4 font-medium ${
+							value
+								? "border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background"
+								: "text-muted-foreground"
+						}`}
+						aria-label={value ? `Filter by tag: ${value}` : "Filter by tag"}
+					>
+						<TagIcon aria-hidden="true" />
+						<span className="max-w-40 truncate">
+							{value ? `#${value}` : "Tag"}
+						</span>
+					</Button>
+				}
+			/>
 			<PopoverContent align="start" className="w-64 p-0">
-				<Command>
+				<Command
+					onAction={(picked) => choose(picked === ANY ? undefined : picked)}
+				>
 					<CommandInput placeholder="Find a tag..." />
 					<CommandList className="max-h-64">
 						<CommandEmpty>No tag found.</CommandEmpty>
 						<CommandGroup>
+							{/* `data-checked` shows the generated CommandItem's check slot for
+							    the active tag. */}
 							<CommandItem
 								value={ANY}
 								keywords={["any", "all", "clear"]}
-								onSelect={() => choose(undefined)}
+								data-checked={value ? undefined : "true"}
 							>
 								<span className="grow truncate">Any tag</span>
-								<Check
-									className={`size-4 ${value ? "opacity-0" : "opacity-100"}`}
-									aria-hidden="true"
-								/>
 							</CommandItem>
 							{tags.map((item) => (
 								<CommandItem
 									key={item.tag}
 									value={item.tag}
 									keywords={[item.tag]}
-									onSelect={() => choose(item.tag)}
+									data-checked={value === item.tag ? "true" : undefined}
 								>
 									<span className="grow truncate">#{item.tag}</span>
 									<span className="text-xs text-muted-foreground">
 										{item.count.toLocaleString("en-US")}
 									</span>
-									<Check
-										className={`size-4 ${
-											value === item.tag ? "opacity-100" : "opacity-0"
-										}`}
-										aria-hidden="true"
-									/>
 								</CommandItem>
 							))}
 						</CommandGroup>

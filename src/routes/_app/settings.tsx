@@ -637,15 +637,17 @@ function RevokeToken({ id, name }: { id: number; name: string }) {
 				setError("");
 			}}
 		>
-			<AlertDialogTrigger asChild>
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon"
-					aria-label={`Revoke ${name}`}
-				>
-					<Trash2 aria-hidden="true" />
-				</Button>
+			<AlertDialogTrigger
+				render={
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						aria-label={`Revoke ${name}`}
+					/>
+				}
+			>
+				<Trash2 aria-hidden="true" />
 			</AlertDialogTrigger>
 			<AlertDialogContent>
 				<AlertDialogHeader>
@@ -662,13 +664,12 @@ function RevokeToken({ id, name }: { id: number; name: string }) {
 				)}
 				<AlertDialogFooter>
 					<AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+					{/* UI SDK actions don't close the dialog on click, so `handleDelete`
+					    closes it only once the request succeeds. */}
 					<AlertDialogAction
 						variant="destructive"
 						disabled={busy}
-						onClick={(event) => {
-							event.preventDefault();
-							handleDelete();
-						}}
+						onClick={handleDelete}
 					>
 						{busy ? "Revoking..." : "Revoke"}
 					</AlertDialogAction>
@@ -744,7 +745,7 @@ function ExportData() {
 
 // The red "danger zone" row plus its confirmation dialog.
 //
-// CONCEPT: shadcn's AlertDialog (Radix underneath). Unlike a normal dialog it
+// CONCEPT: shadcn's AlertDialog (UI SDK underneath). Unlike a normal dialog it
 // cannot be dismissed by clicking outside, it traps keyboard focus, and it
 // announces itself to screen readers as an alert: right for a question that
 // must be answered. Making the user TYPE a word adds friction on purpose, so a
@@ -799,10 +800,16 @@ function DeleteAllData() {
 						setError("");
 					}}
 				>
-					<AlertDialogTrigger asChild>
-						<Button type="button" variant="destructive" className="h-11 px-5">
-							Delete everything
-						</Button>
+					<AlertDialogTrigger
+						render={
+							<Button
+								type="button"
+								variant="destructive"
+								className="h-11 px-5"
+							/>
+						}
+					>
+						Delete everything
 					</AlertDialogTrigger>
 					<AlertDialogContent>
 						<AlertDialogHeader>
@@ -837,16 +844,12 @@ function DeleteAllData() {
 						</div>
 						<AlertDialogFooter>
 							<AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-							{/* Radix closes the dialog on any Action click by default.
-							    `preventDefault` keeps it open while the request runs; we
-							    close it ourselves on success. */}
+							{/* UI SDK actions don't close the dialog on click; we close it
+							    ourselves once the delete succeeds. */}
 							<AlertDialogAction
 								variant="destructive"
 								disabled={!confirmed || busy}
-								onClick={(event) => {
-									event.preventDefault();
-									handleDelete();
-								}}
+								onClick={handleDelete}
 							>
 								{busy ? "Deleting..." : "Delete everything"}
 							</AlertDialogAction>

@@ -1,6 +1,5 @@
 import { getRouteApi } from "@tanstack/react-router";
-import { Check } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactElement, useState } from "react";
 import {
 	Command,
 	CommandEmpty,
@@ -28,7 +27,7 @@ const NONE = "none";
 
 // A searchable "choose a collection" popover: a search box over a short,
 // scrollable list ("combobox" pattern: shadcn Popover + Command, which wraps the
-// `cmdk` library). A plain dropdown lists every collection at once, which gets
+// UI SDK command behavior). A plain dropdown lists every collection at once, which gets
 // unwieldy with many; here you type a few letters and the list narrows, and it
 // never grows past about 16rem however many collections exist.
 //
@@ -48,14 +47,14 @@ export function CollectionPicker({
 	align = "end",
 }: {
 	// The button that opens the picker.
-	children: ReactNode;
+	children: ReactElement;
 	// Called with the chosen collection id, or null for "No collection".
 	onPick: (collectionId: number | null) => void;
 	// Collection to show a check next to. `null` = "No collection" is current;
 	// leave it out when there is no single current value (a bulk move).
 	current?: number | null;
 	disabled?: boolean;
-	// Which side to open on. Left unset, Radix picks the side with room (and
+	// Which side to open on. Left unset, UI SDK picks the side with room (and
 	// flips if it would run off screen); the select-mode bar sits at the bottom
 	// of the window, so it passes "top".
 	side?: "top" | "bottom";
@@ -78,10 +77,10 @@ export function CollectionPicker({
 
 	return (
 		<Popover open={open && !disabled} onOpenChange={setOpen}>
-			<PopoverTrigger asChild>{children}</PopoverTrigger>
+			<PopoverTrigger render={children} />
 			{/* `p-0` because the Command inside draws its own padding and border. */}
 			<PopoverContent align={align} side={side} className="w-64 p-0">
-				<Command>
+				<Command onAction={handleSelect}>
 					<CommandInput placeholder="Find a collection..." />
 					{/* Capped height: the list scrolls inside instead of growing. */}
 					<CommandList className="max-h-64">
@@ -89,30 +88,26 @@ export function CollectionPicker({
 						<CommandGroup>
 							{/* `value` is the id (unique, safe), `keywords` is what the search
 							    box matches against: the name. Names are not used as values
-							    because cmdk treats them case-insensitively. */}
+							    because the command behavior treats them case-insensitively. */}
+							{/* `data-checked` is the generated CommandItem's check slot; it draws
+							    the current pick flush right. */}
 							<CommandItem
 								value={NONE}
 								keywords={["no collection", "none", "remove"]}
-								onSelect={handleSelect}
+								data-checked={currentValue === NONE ? "true" : undefined}
 							>
 								<span className="grow truncate">No collection</span>
-								<Check
-									className={`size-4 ${currentValue === NONE ? "opacity-100" : "opacity-0"}`}
-									aria-hidden="true"
-								/>
 							</CommandItem>
 							{collections.map((c) => (
 								<CommandItem
 									key={c.id}
 									value={String(c.id)}
 									keywords={[c.name]}
-									onSelect={handleSelect}
+									data-checked={
+										currentValue === String(c.id) ? "true" : undefined
+									}
 								>
 									<span className="grow truncate">{c.name}</span>
-									<Check
-										className={`size-4 ${currentValue === String(c.id) ? "opacity-100" : "opacity-0"}`}
-										aria-hidden="true"
-									/>
 								</CommandItem>
 							))}
 						</CommandGroup>
