@@ -167,7 +167,7 @@ export function SearchCommand({
 			onOpenChange={onOpenChange}
 			title="Search Trove"
 			description="Search your saved bookmarks and jump to a collection."
-			className="sm:max-w-xl"
+			className="top-1/4 sm:max-w-2xl"
 		>
 			{/* UI SDK Command spends Escape on clearing the query (or going back a
 			    page) before the dialog sees it, so the first press would only empty
@@ -189,14 +189,15 @@ export function SearchCommand({
 					onQueryChange={setQuery}
 					onAction={(value) => handleAction(value)}
 					status={status}
+					className="gap-1 p-2"
 				>
 					<CommandInput
 						placeholder="Search bookmarks by title or site..."
 						aria-label="Search bookmarks"
 						autoFocus
 					/>
-					<CommandList className="max-h-80">
-						<CommandEmpty>
+					<CommandList className="max-h-[min(50vh,26rem)] px-0.5 pb-1">
+						<CommandEmpty className="py-10">
 							{status === "error"
 								? "Couldn't search bookmarks. Check your connection and try again."
 								: loading
@@ -206,11 +207,15 @@ export function SearchCommand({
 										: "No bookmarks saved yet."}
 						</CommandEmpty>
 						{bookmarks.length > 0 && (
-							<CommandGroup heading={trimmed ? "Bookmarks" : "Recently saved"}>
+							<CommandGroup
+								heading={trimmed ? "Bookmarks" : "Recently saved"}
+								className="p-1.5"
+							>
 								{bookmarks.map((bookmark) => (
 									<CommandItem
 										key={bookmark.id}
 										value={`bookmark:${bookmark.id}`}
+										className="min-h-9 px-2.5 py-2"
 									>
 										{bookmark.kind === "youtube" ? (
 											<Play
@@ -234,11 +239,12 @@ export function SearchCommand({
 							</CommandGroup>
 						)}
 						{matchingCollections.length > 0 && (
-							<CommandGroup heading="Collections">
+							<CommandGroup heading="Collections" className="p-1.5">
 								{matchingCollections.map((collection) => (
 									<CommandItem
 										key={collection.id}
 										value={`collection:${collection.id}`}
+										className="min-h-9 px-2.5 py-2"
 									>
 										<Folder
 											className="text-muted-foreground"
