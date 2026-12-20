@@ -1,6 +1,8 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { useState } from "react";
 import { AppHeader } from "#/components/app-header";
 import { AppSidebar } from "#/components/app-sidebar";
+import { SearchCommand } from "#/components/search-command";
 import { SidebarInset, SidebarProvider } from "#/components/ui/sidebar";
 import { getSession } from "#/server/auth";
 import { getCollectionNames } from "#/server/collections";
@@ -39,10 +41,17 @@ export const Route = createFileRoute("/_app")({
 function AppLayout() {
 	const { user } = Route.useRouteContext();
 	const collections = Route.useLoaderData();
+	// The palette is mounted once here (not per page) so Cmd/Ctrl+K works
+	// everywhere in the app. The sidebar's Search row opens the same state.
+	const [searchOpen, setSearchOpen] = useState(false);
 
 	return (
 		<SidebarProvider>
-			<AppSidebar collections={collections} user={user} />
+			<AppSidebar
+				collections={collections}
+				user={user}
+				onSearch={() => setSearchOpen(true)}
+			/>
 			<SidebarInset className="min-w-0">
 				{/* Always-visible top bar: sidebar toggle, breadcrumb, and page actions. */}
 				<AppHeader />
@@ -55,6 +64,11 @@ function AppLayout() {
 					<Outlet />
 				</main>
 			</SidebarInset>
+			<SearchCommand
+				open={searchOpen}
+				onOpenChange={setSearchOpen}
+				collections={collections}
+			/>
 		</SidebarProvider>
 	);
 }

@@ -5,9 +5,11 @@ import {
 	Gem,
 	Home,
 	Plus,
+	Search,
 	Settings,
 	Upload,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { NewCollectionDialog } from "#/components/new-collection-dialog";
 import {
 	Sidebar,
@@ -19,6 +21,7 @@ import {
 	SidebarGroupLabel,
 	SidebarHeader,
 	SidebarMenu,
+	SidebarMenuBadge,
 	SidebarMenuButton,
 	SidebarMenuItem,
 	SidebarRail,
@@ -35,15 +38,20 @@ export type SidebarUser = { name: string; email: string };
 export function AppSidebar({
 	collections,
 	user,
+	onSearch,
 }: {
 	collections: SidebarCollection[];
 	user: SidebarUser;
+	// Opens the command palette owned by the `_app` layout (also Cmd/Ctrl + K).
+	onSearch: () => void;
 }) {
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
 	const { isMobile, setOpenMobile } = useSidebar();
+	const shortcut = useModKeyLabel();
 
 	// On phones, close the slide-over drawer after choosing a destination so the
-	// new page isn't hidden behind it.
+	// new page isn't hidden behind it. Opening search from the drawer closes it
+	// too: the palette is its own dialog and should not sit over the drawer.
 	const closeOnMobile = () => {
 		if (isMobile) setOpenMobile(false);
 	};
@@ -77,6 +85,22 @@ export function AppSidebar({
 					<SidebarGroupLabel>Library</SidebarGroupLabel>
 					<SidebarGroupContent>
 						<SidebarMenu>
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									type="button"
+									tooltip="Search"
+									onClick={() => {
+										closeOnMobile();
+										onSearch();
+									}}
+								>
+									<Search aria-hidden="true" />
+									<span>Search</span>
+								</SidebarMenuButton>
+								<SidebarMenuBadge className="text-xs font-normal text-sidebar-foreground/60">
+									{shortcut}
+								</SidebarMenuBadge>
+							</SidebarMenuItem>
 							<SidebarMenuItem>
 								<SidebarMenuButton
 									tooltip="All saved"
@@ -210,6 +234,17 @@ export function Wordmark() {
 			<span className="text-xl font-semibold tracking-tight">Trove</span>
 		</div>
 	);
+}
+
+// The shortcut keycap in the sidebar: "⌘K" on Apple platforms, "Ctrl K"
+// elsewhere. Read after mount so server and first client render agree, then
+// the label switches on Macs without a hydration mismatch.
+function useModKeyLabel(): string {
+	const [label, setLabel] = useState("Ctrl K");
+	useEffect(() => {
+		if (/Mac|iPhone|iPad|iPod/i.test(navigator.platform)) setLabel("⌘K");
+	}, []);
+	return label;
 }
 
 function getInitials(name: string, email: string): string {
