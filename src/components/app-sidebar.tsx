@@ -21,7 +21,6 @@ import {
 	SidebarGroupLabel,
 	SidebarHeader,
 	SidebarMenu,
-	SidebarMenuBadge,
 	SidebarMenuButton,
 	SidebarMenuItem,
 	SidebarRail,
@@ -81,26 +80,41 @@ export function AppSidebar({
 			</SidebarHeader>
 
 			<SidebarContent>
+				{/* Search sits on its own above the Library group, spaced like the
+				    Library and Collections groups, and looks like the app's search
+				    inputs. It is a button, not a live field: clicking it (or
+				    Cmd/Ctrl+K) opens the palette where typing happens. */}
 				<SidebarGroup>
-					<SidebarGroupLabel>Library</SidebarGroupLabel>
 					<SidebarGroupContent>
 						<SidebarMenu>
 							<SidebarMenuItem>
 								<SidebarMenuButton
 									type="button"
 									tooltip="Search"
+									aria-label="Search bookmarks"
 									onClick={() => {
 										closeOnMobile();
 										onSearch();
 									}}
+									className="h-8 gap-2 rounded-2xl border border-transparent bg-input/50 px-2.5 text-muted-foreground hover:bg-input/80 hover:text-sidebar-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:bg-input active:text-sidebar-foreground"
 								>
 									<Search aria-hidden="true" />
-									<span>Search</span>
+									<span className="flex-1 truncate text-sm group-data-[collapsible=icon]:hidden">
+										Search...
+									</span>
+									<kbd className="inline-flex h-5 shrink-0 items-center rounded-md border border-sidebar-border/70 bg-background/40 px-1.5 font-sans text-[11px] font-medium text-sidebar-foreground/60 tabular-nums group-data-[collapsible=icon]:hidden">
+										{shortcut}
+									</kbd>
 								</SidebarMenuButton>
-								<SidebarMenuBadge className="text-xs font-normal text-sidebar-foreground/60">
-									{shortcut}
-								</SidebarMenuBadge>
 							</SidebarMenuItem>
+						</SidebarMenu>
+					</SidebarGroupContent>
+				</SidebarGroup>
+
+				<SidebarGroup>
+					<SidebarGroupLabel>Library</SidebarGroupLabel>
+					<SidebarGroupContent>
+						<SidebarMenu>
 							<SidebarMenuItem>
 								<SidebarMenuButton
 									tooltip="All saved"
