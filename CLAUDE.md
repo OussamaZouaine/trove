@@ -63,6 +63,6 @@ Smart summaries and tags are built: `bookmarks.summary`/`tags`/`enrichStatus`/`e
 
 Known mismatches: the Paper sidebar logo is a bag icon while the app uses the lucide `Gem` icon (pick one).
 
-Home page, sticky header and full-width main were updated to use the wide screen (library stat strip, full-width add panel, 4-column grid) with the `N` new-bookmark shortcut; still compare spacing against Paper when it is reachable.
+Home page, sticky header and full-width main use the wide screen (library stat strip, tinted add panel, 4-column grid) with the `N` new-bookmark shortcut. Toolbar controls share a pill shape, favicon-only link cards use a compact masthead, preview images get a 1px hairline outline, and base buttons scale to 0.96 on press. Still compare spacing against Paper when it is reachable.
 
 Work step by step, one small commit per piece, and check each change in Chrome.

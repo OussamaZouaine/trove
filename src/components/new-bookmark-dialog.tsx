@@ -61,8 +61,8 @@ export function NewBookmarkDialog({
 						<Button
 							type="button"
 							size="sm"
-							className="h-9 px-3"
-							aria-keyshortcuts="N"
+							className="h-9 w-9 px-0 sm:w-auto sm:gap-1.5 sm:px-3"
+							aria-keyshortcuts="n"
 						/>
 					}
 				>
@@ -71,8 +71,8 @@ export function NewBookmarkDialog({
 					    breadcrumb; the label stays for screen readers. */}
 					<span className="hidden sm:inline">New bookmark</span>
 					<span className="sr-only sm:hidden">New bookmark</span>
-					<kbd className="hidden h-5 min-w-5 items-center justify-center rounded border border-border bg-background/70 px-1 font-sans text-[11px] font-medium text-muted-foreground sm:inline-flex">
-						N
+					<kbd className="hidden h-5 min-w-5 items-center justify-center rounded border border-primary-foreground/25 bg-primary-foreground/10 px-1 font-sans text-[11px] font-medium text-primary-foreground/80 sm:inline-flex">
+						<span aria-hidden="true">N</span>
 					</kbd>
 				</DialogTrigger>
 			)}
