@@ -1,6 +1,8 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { useState } from "react";
 import { AppHeader } from "#/components/app-header";
 import { AppSidebar } from "#/components/app-sidebar";
+import { SearchCommand } from "#/components/search-command";
 import { SidebarInset, SidebarProvider } from "#/components/ui/sidebar";
 import { getSession } from "#/server/auth";
 import { getCollectionNames } from "#/server/collections";
@@ -39,21 +41,34 @@ export const Route = createFileRoute("/_app")({
 function AppLayout() {
 	const { user } = Route.useRouteContext();
 	const collections = Route.useLoaderData();
+	// The palette is mounted once here (not per page) so Cmd/Ctrl+K works
+	// everywhere in the app. The sidebar's Search row opens the same state.
+	const [searchOpen, setSearchOpen] = useState(false);
 
 	return (
 		<SidebarProvider>
-			<AppSidebar collections={collections} user={user} />
+			<AppSidebar
+				collections={collections}
+				user={user}
+				onSearch={() => setSearchOpen(true)}
+			/>
 			<SidebarInset className="min-w-0">
 				{/* Always-visible top bar: sidebar toggle, breadcrumb, and page actions. */}
 				<AppHeader />
 				{/* `min-w-0` on the flex parent above lets long titles shrink
-				    instead of stretching the page sideways. Content is capped at 6xl
-				    and centered (`mx-auto`) in the space beside the sidebar, so on a
-				    wide monitor it isn't stuck to the left edge. All pages share this. */}
-				<main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-8 lg:px-12 lg:py-10">
+				    instead of stretching the page sideways. Content fills the space
+				    beside the sidebar on wide monitors instead of sitting in a narrow
+				    centered column; the padding matches the header's. All pages share
+				    this. */}
+				<main className="w-full flex-1 p-4 sm:p-6 lg:px-8 lg:py-8">
 					<Outlet />
 				</main>
 			</SidebarInset>
+			<SearchCommand
+				open={searchOpen}
+				onOpenChange={setSearchOpen}
+				collections={collections}
+			/>
 		</SidebarProvider>
 	);
 }

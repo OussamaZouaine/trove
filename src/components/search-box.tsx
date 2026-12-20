@@ -79,14 +79,14 @@ export function SearchBox({
 				// `pl-9` makes room for the icon, `pr-9` for the clear button. The
 				// `appearance-none` classes hide the browser's own "x" in search inputs
 				// so only ours shows.
-				className="h-9 [appearance:none] rounded-lg pr-9 pl-9 [&::-webkit-search-cancel-button]:appearance-none"
+				className="h-9 [appearance:none] rounded-full pr-9 pl-9 [&::-webkit-search-cancel-button]:appearance-none"
 			/>
 			{text && (
 				<button
 					type="button"
 					onClick={clear}
 					aria-label="Clear search"
-					className="absolute top-1/2 right-1.5 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+					className="absolute top-1/2 right-1.5 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
 				>
 					<X className="size-4" aria-hidden="true" />
 				</button>

@@ -22,14 +22,20 @@ import { SidebarTrigger } from "#/components/ui/sidebar";
 // drawer on phones), the breadcrumb, and the actions that belong to the current
 // page.
 //
-// The inner box has the same max width and side padding as <main> (see
-// routes/_app.tsx), so the breadcrumb lines up with the page content below it.
+// The inner box spans the full width beside the sidebar with the same side
+// padding as <main> (see routes/_app.tsx), so the breadcrumb and actions line
+// up with the page content at every screen size.
 export function AppHeader() {
 	return (
 		<header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur supports-backdrop-filter:bg-background/70">
-			<div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-8 lg:px-12">
+			<div className="flex h-14 w-full items-center gap-2 px-4 sm:px-6 lg:px-8">
 				<SidebarTrigger className="-ml-2" />
-				<Separator orientation="vertical" className="mr-1 h-4" />
+				{/* The wrapper stretches vertical separators to the container height;
+				    with a fixed h-4 that pulls the line to the top, so re-center it. */}
+				<Separator
+					orientation="vertical"
+					className="mr-1 h-4 data-vertical:self-center"
+				/>
 				<Crumbs />
 				<div className="flex shrink-0 items-center gap-2">
 					<HeaderActions />
@@ -134,14 +140,19 @@ function HeaderActions() {
 	if (pathname === "/") return <NewBookmarkDialog />;
 	if (pathname === "/collections") {
 		return (
-			<NewCollectionDialog>
-				<Button type="button" size="sm" className="h-9 px-3">
-					<Plus aria-hidden="true" />
-					<span className="hidden sm:inline">New collection</span>
-					<span className="sr-only sm:hidden">New collection</span>
-				</Button>
-			</NewCollectionDialog>
+			<>
+				<NewCollectionDialog>
+					<Button type="button" size="sm" className="h-9 px-3">
+						<Plus aria-hidden="true" />
+						<span className="hidden sm:inline">New collection</span>
+						<span className="sr-only sm:hidden">New collection</span>
+					</Button>
+				</NewCollectionDialog>
+				{/* No visible trigger here; this instance only listens for the global
+				    "N" shortcut so a bookmark can still be saved from this page. */}
+				<NewBookmarkDialog showTrigger={false} />
+			</>
 		);
 	}
-	return null;
+	return <NewBookmarkDialog showTrigger={false} />;
 }

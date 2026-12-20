@@ -57,6 +57,24 @@ function escapeLike(text: string): string {
 	return text.replace(/[\\%_]/g, "\\$&");
 }
 
+// Case-insensitive "contains" on the title or the domain. The domain is the
+// part of the URL between the 2nd and 3rd slash (`https://www.example.com/a/b`
+// -> `www.example.com`), so searching "example" matches the site but not a
+// bookmark whose PATH happens to contain it. `ILIKE` is Postgres's
+// case-insensitive LIKE. A few thousand rows are scanned in a millisecond; a
+// trigram index would only matter at hundreds of thousands.
+//
+// Shared by the board's filter and the command palette's quick search so the
+// two can never disagree about what "matches".
+function buildSearchFilter(q: string | undefined) {
+	if (!q) return undefined;
+	const pattern = `%${escapeLike(q)}%`;
+	return or(
+		ilike(bookmarks.title, pattern),
+		sql`split_part(${bookmarks.url}, '/', 3) ilike ${pattern}`,
+	);
+}
+
 // GET function: used by the route loader (first page) and by "Load more".
 //
 // CONCEPT: keyset (cursor) pagination. Instead of `OFFSET 48` (which skips and
@@ -93,20 +111,9 @@ export const getBookmarks = createServerFn({ method: "GET" })
 			const tag = data.tag?.toLowerCase();
 			const tagFilter = tag ? arrayContains(bookmarks.tags, [tag]) : undefined;
 
-			// Search: case-insensitive "contains" on the title or on the domain.
-			// The domain is the part of the URL between the 2nd and 3rd slash
-			// (`https://www.example.com/a/b` -> `www.example.com`), so searching
-			// "example" matches the site but not a bookmark whose PATH happens to
-			// contain it. `ILIKE` is Postgres's case-insensitive LIKE. A few thousand
-			// rows are scanned in a millisecond; a trigram index would only matter
-			// at hundreds of thousands.
-			const pattern = data.q ? `%${escapeLike(data.q)}%` : undefined;
-			const searchFilter = pattern
-				? or(
-						ilike(bookmarks.title, pattern),
-						sql`split_part(${bookmarks.url}, '/', 3) ilike ${pattern}`,
-					)
-				: undefined;
+			// Search filter is undefined when there is no query, which `and()`
+			// ignores, so no special case is needed below.
+			const searchFilter = buildSearchFilter(data.q);
 
 			// `and()` ignores undefined parts, so no filter / no cursor just works.
 			const [rows, [{ total }]] = await Promise.all([
@@ -143,6 +150,42 @@ export const getBookmarks = createServerFn({ method: "GET" })
 		}),
 	);
 
+// Quick search for the command palette: the same title-or-domain matching as
+// `getBookmarks`, but only the handful of fields a result row draws and just
+// the newest few matches. Kept separate from `getBookmarks` (which loads full
+// bookmark rows, summary and tags included) so typing in the palette doesn't
+// ship a whole page of cards' worth of data; the server does the matching
+// rather than filtering one loaded page, so results cover the WHOLE library,
+// not just the 24 rows the board happens to be showing.
+//
+// With no query it returns the newest bookmarks, so the palette still has
+// content the moment it opens.
+export const searchBookmarks = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.validator((input: unknown) =>
+		parseInput(
+			z.object({ q: z.string().trim().max(100).optional() }),
+			input ?? {},
+		),
+	)
+	.handler(({ data }) =>
+		guard(async () => {
+			const items = await db
+				.select({
+					id: bookmarks.id,
+					title: bookmarks.title,
+					url: bookmarks.url,
+					kind: bookmarks.kind,
+					collectionId: bookmarks.collectionId,
+				})
+				.from(bookmarks)
+				.where(buildSearchFilter(data.q))
+				.orderBy(desc(bookmarks.id))
+				.limit(8);
+			return { items };
+		}),
+	);
+
 // Tags with how many bookmarks carry each one, for the board's tag filter.
 // Counted in SQL (unnest turns the text[] into rows) because the browser only
 // needs the list, not every bookmark. Most-used tags come first so the popover
@@ -162,6 +205,29 @@ export const getTags = createServerFn({ method: "GET" })
 				tag: row.tag,
 				count: Number(row.count),
 			}));
+		}),
+	);
+
+export const getBookmarkStats = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.handler(() =>
+		guard(async () => {
+			// One grouped count instead of three full scans: null kinds count as
+			// links, matching the `kind=link` filter in getBookmarks.
+			const rows = await db
+				.select({
+					kind: bookmarks.kind,
+					count: sql<number>`count(*)::int`,
+				})
+				.from(bookmarks)
+				.groupBy(bookmarks.kind);
+			let videos = 0;
+			let links = 0;
+			for (const row of rows) {
+				if (row.kind === "youtube") videos += Number(row.count);
+				else links += Number(row.count);
+			}
+			return { total: videos + links, videos, links };
 		}),
 	);
 

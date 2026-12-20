@@ -8,6 +8,7 @@ import { VideoDialog } from "#/components/video-dialog";
 // pulls in drizzle and must never end up in the browser bundle, but a type
 // import costs nothing at runtime.
 import type { bookmarks } from "#/db/schema.server";
+import { getDomain } from "#/lib/domain";
 
 // The row type, derived from the table definition so the card can never
 // drift from the database columns.
@@ -17,6 +18,12 @@ type Bookmark = typeof bookmarks.$inferSelect;
 // image is clipped to the rounded corners.
 const cardClass =
 	"flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground";
+
+// A hairline inside the image edge keeps bright previews from bleeding into the
+// card surface. Pure black/white at 10% (not a tinted neutral, which picks up
+// color from the image and reads as dirt).
+export const imageOutline =
+	"outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10";
 
 // AI-generated tags as quiet pills on the cards. List rows use plain `#tag`
 // text instead so a row stays one line tall.
@@ -83,7 +90,7 @@ export function BookmarkCard({
 					onClick={selection.onToggle}
 					className={`absolute inset-0 z-10 rounded-2xl transition-colors ${
 						selection.selected
-							? "bg-brand/10 ring-2 ring-brand"
+							? "bg-brand/10 ring-2 ring-brand ring-inset"
 							: "hover:bg-foreground/5"
 					}`}
 				>
@@ -185,7 +192,7 @@ function YoutubeCard({
 						<img
 							src={bookmark.image}
 							alt=""
-							className="size-full object-cover"
+							className={`size-full object-cover ${imageOutline}`}
 							loading="lazy"
 						/>
 					)}
@@ -210,7 +217,7 @@ function YoutubeCard({
 					href={bookmark.url}
 					target="_blank"
 					rel="noopener noreferrer"
-					className="line-clamp-2 text-base leading-snug font-semibold tracking-tight hover:text-brand"
+					className="line-clamp-2 text-base leading-snug font-semibold tracking-tight transition-colors hover:text-brand"
 				>
 					{bookmark.title ?? bookmark.url}
 				</a>
@@ -262,24 +269,30 @@ function LinkCard({
 			// noopener: the new page can't access `window.opener`.
 			// noreferrer: don't tell the target site which page sent the visitor.
 			rel="noopener noreferrer"
-			className={`${cardClass} transition-colors hover:border-brand/40`}
+			className={`${cardClass} group transition-colors hover:border-brand/40`}
 		>
 			{showImage && isFavicon ? (
-				<div className="flex aspect-video w-full items-center justify-center bg-muted">
-					<img
-						src={bookmark.image ?? undefined}
-						alt=""
-						className="size-12 rounded-lg"
-						loading="lazy"
-						onError={() => setImageFailed(true)}
-					/>
+				// A favicon stretched over 16:9 is mostly empty grey. Give it a
+				// compact masthead with the icon aligned to the text below, so the
+				// card's action buttons have room on the right; real screenshots
+				// keep the full 16:9 crop.
+				<div className="flex h-24 w-full items-center justify-start bg-muted px-4">
+					<span className="flex size-16 items-center justify-center rounded-2xl bg-background p-2 shadow-sm ring-1 ring-border/60">
+						<img
+							src={bookmark.image ?? undefined}
+							alt=""
+							className="size-full rounded-lg object-contain"
+							loading="lazy"
+							onError={() => setImageFailed(true)}
+						/>
+					</span>
 				</div>
 			) : showImage ? (
 				<img
 					src={bookmark.image ?? undefined}
 					alt=""
 					// Empty alt: the image is decorative, the title below says it all.
-					className="aspect-video w-full object-cover"
+					className={`aspect-video w-full object-cover ${imageOutline}`}
 					loading="lazy"
 					// Many sites block hotlinked images based on the Referer header.
 					referrerPolicy="no-referrer"
@@ -295,7 +308,7 @@ function LinkCard({
 					<KindTag kind="link" />
 					{collectionName && <CollectionTag name={collectionName} />}
 				</div>
-				<h2 className="line-clamp-2 text-base leading-snug font-semibold tracking-tight">
+				<h2 className="line-clamp-2 text-base leading-snug font-semibold tracking-tight transition-colors group-hover:text-brand">
 					{bookmark.title ?? bookmark.url}
 				</h2>
 				{bookmark.summary ? (
@@ -322,14 +335,4 @@ function LinkCard({
 			</div>
 		</a>
 	);
-}
-
-// "https://www.example.com/a/b" -> "example.com". Stored URLs were validated
-// on the server, but we still guard so a bad row can't crash the whole page.
-export function getDomain(url: string): string {
-	try {
-		return new URL(url).hostname.replace(/^www\./, "");
-	} catch {
-		return url;
-	}
 }
