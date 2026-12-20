@@ -54,7 +54,7 @@ export function MoveToCollection({
 			<Button
 				type="button"
 				variant="secondary"
-				size="icon-sm"
+				size="icon"
 				disabled={moving}
 				aria-label={
 					currentName

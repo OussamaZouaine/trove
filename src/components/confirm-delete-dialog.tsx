@@ -81,7 +81,7 @@ export function ConfirmDeleteDialog({
 						<Button
 							type="button"
 							variant="secondary"
-							size="icon-sm"
+							size="icon"
 							className="bg-background/90 shadow-sm hover:bg-destructive/10 hover:text-destructive"
 							aria-label={triggerLabel}
 						>

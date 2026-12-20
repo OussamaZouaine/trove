@@ -52,7 +52,7 @@ export function SummarizeBookmarkButton({ bookmark }: { bookmark: Bookmark }) {
 			<Button
 				type="button"
 				variant="secondary"
-				size="icon-sm"
+				size="icon"
 				disabled={busy}
 				onClick={handleClick}
 				aria-label={busy ? "Summarizing..." : label}
@@ -65,7 +65,10 @@ export function SummarizeBookmarkButton({ bookmark }: { bookmark: Bookmark }) {
 				}`}
 			>
 				{busy ? (
-					<Loader2 className="animate-spin" aria-hidden="true" />
+					<Loader2
+						className="animate-spin motion-reduce:animate-none"
+						aria-hidden="true"
+					/>
 				) : (
 					<Sparkles aria-hidden="true" />
 				)}
