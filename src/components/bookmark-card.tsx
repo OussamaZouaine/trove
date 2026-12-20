@@ -336,6 +336,3 @@ function LinkCard({
 		</a>
 	);
 }
-
-// "https://www.example.com/a/b" -> "example.com". Stored URLs were validated
-// on the server, but we still guard so a bad row can't crash the whole page.
