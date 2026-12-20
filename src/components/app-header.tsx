@@ -135,14 +135,19 @@ function HeaderActions() {
 	if (pathname === "/") return <NewBookmarkDialog />;
 	if (pathname === "/collections") {
 		return (
-			<NewCollectionDialog>
-				<Button type="button" size="sm" className="h-9 px-3">
-					<Plus aria-hidden="true" />
-					<span className="hidden sm:inline">New collection</span>
-					<span className="sr-only sm:hidden">New collection</span>
-				</Button>
-			</NewCollectionDialog>
+			<>
+				<NewCollectionDialog>
+					<Button type="button" size="sm" className="h-9 px-3">
+						<Plus aria-hidden="true" />
+						<span className="hidden sm:inline">New collection</span>
+						<span className="sr-only sm:hidden">New collection</span>
+					</Button>
+				</NewCollectionDialog>
+				{/* No visible trigger here; this instance only listens for the global
+				    "N" shortcut so a bookmark can still be saved from this page. */}
+				<NewBookmarkDialog showTrigger={false} />
+			</>
 		);
 	}
-	return null;
+	return <NewBookmarkDialog showTrigger={false} />;
 }
