@@ -30,7 +30,12 @@ export function AppHeader() {
 		<header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur supports-backdrop-filter:bg-background/70">
 			<div className="flex h-14 w-full items-center gap-2 px-4 sm:px-6 lg:px-8">
 				<SidebarTrigger className="-ml-2" />
-				<Separator orientation="vertical" className="mr-1 h-4" />
+				{/* The wrapper stretches vertical separators to the container height;
+				    with a fixed h-4 that pulls the line to the top, so re-center it. */}
+				<Separator
+					orientation="vertical"
+					className="mr-1 h-4 data-vertical:self-center"
+				/>
 				<Crumbs />
 				<div className="flex shrink-0 items-center gap-2">
 					<HeaderActions />
