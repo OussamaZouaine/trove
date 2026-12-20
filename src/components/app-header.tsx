@@ -22,12 +22,13 @@ import { SidebarTrigger } from "#/components/ui/sidebar";
 // drawer on phones), the breadcrumb, and the actions that belong to the current
 // page.
 //
-// The inner box has the same max width and side padding as <main> (see
-// routes/_app.tsx), so the breadcrumb lines up with the page content below it.
+// The inner box spans the full width beside the sidebar with the same side
+// padding as <main> (see routes/_app.tsx), so the breadcrumb and actions line
+// up with the page content at every screen size.
 export function AppHeader() {
 	return (
 		<header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur supports-backdrop-filter:bg-background/70">
-			<div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-8 lg:px-12">
+			<div className="flex h-14 w-full items-center gap-2 px-4 sm:px-6 lg:px-8">
 				<SidebarTrigger className="-ml-2" />
 				<Separator orientation="vertical" className="mr-1 h-4" />
 				<Crumbs />

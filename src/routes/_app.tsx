@@ -47,10 +47,11 @@ function AppLayout() {
 				{/* Always-visible top bar: sidebar toggle, breadcrumb, and page actions. */}
 				<AppHeader />
 				{/* `min-w-0` on the flex parent above lets long titles shrink
-				    instead of stretching the page sideways. Content is capped at 6xl
-				    and centered (`mx-auto`) in the space beside the sidebar, so on a
-				    wide monitor it isn't stuck to the left edge. All pages share this. */}
-				<main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-8 lg:px-12 lg:py-10">
+				    instead of stretching the page sideways. Content fills the space
+				    beside the sidebar on wide monitors instead of sitting in a narrow
+				    centered column; the padding matches the header's. All pages share
+				    this. */}
+				<main className="w-full flex-1 p-4 sm:p-6 lg:px-8 lg:py-8">
 					<Outlet />
 				</main>
 			</SidebarInset>

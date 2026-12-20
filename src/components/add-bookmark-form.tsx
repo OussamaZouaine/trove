@@ -52,17 +52,17 @@ export function AddBookmarkForm({
 	}
 
 	return (
-		<div className="flex flex-col gap-3">
-			<form onSubmit={handleSubmit} className="flex max-w-2xl gap-2">
+		<div className="flex w-full flex-col gap-3">
+			<form onSubmit={handleSubmit} className="flex w-full gap-2">
 				<Input
 					value={url}
 					onChange={(e) => setUrl(e.target.value)}
 					placeholder="Paste a link to save..."
 					aria-label="URL to save"
 					autoFocus={autoFocus}
-					className={`h-11 bg-background ${inputClassName ?? ""}`}
+					className={`h-11 min-w-0 flex-1 bg-background ${inputClassName ?? ""}`}
 				/>
-				<Button type="submit" disabled={saving} className="h-11 px-5">
+				<Button type="submit" disabled={saving} className="h-11 shrink-0 px-6">
 					{saving ? "Saving..." : "Add"}
 				</Button>
 			</form>

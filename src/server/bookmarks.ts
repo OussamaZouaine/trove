@@ -165,6 +165,29 @@ export const getTags = createServerFn({ method: "GET" })
 		}),
 	);
 
+export const getBookmarkStats = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.handler(() =>
+		guard(async () => {
+			// One grouped count instead of three full scans: null kinds count as
+			// links, matching the `kind=link` filter in getBookmarks.
+			const rows = await db
+				.select({
+					kind: bookmarks.kind,
+					count: sql<number>`count(*)::int`,
+				})
+				.from(bookmarks)
+				.groupBy(bookmarks.kind);
+			let videos = 0;
+			let links = 0;
+			for (const row of rows) {
+				if (row.kind === "youtube") videos += Number(row.count);
+				else links += Number(row.count);
+			}
+			return { total: videos + links, videos, links };
+		}),
+	);
+
 // Input schema, defined once so the validator and its error messages live
 // together. Why not `z.string().url()`? It accepts schemes like `javascript:`,
 // and a saved `javascript:` link rendered in an <a> tag is an XSS hole. So we

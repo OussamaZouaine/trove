@@ -5,7 +5,7 @@ import { EmptyBoard } from "#/components/empty-board";
 import { PagedBookmarks } from "#/components/paged-bookmarks";
 import { SearchBox } from "#/components/search-box";
 import { TagFilter } from "#/components/tag-filter";
-import { getBookmarks, getTags } from "#/server/bookmarks";
+import { getBookmarkStats, getBookmarks, getTags } from "#/server/bookmarks";
 
 // CONCEPT: route loader. It runs before the route renders: on the server for
 // the first page load (SSR), then in the browser on client-side navigations.
@@ -47,17 +47,18 @@ export const Route = createFileRoute("/_app/")({
 	// fetched on demand by the "Load more" button. Tag counts come from a second
 	// query: they power the toolbar filter, not the rows.
 	loader: async ({ deps }) => {
-		const [firstPage, tags] = await Promise.all([
+		const [firstPage, tags, stats] = await Promise.all([
 			getBookmarks({ data: { kind: deps.kind, q: deps.q, tag: deps.tag } }),
 			getTags(),
+			getBookmarkStats(),
 		]);
-		return { firstPage, tags };
+		return { firstPage, tags, stats };
 	},
 	component: Home,
 });
 
 function Home() {
-	const { firstPage, tags } = Route.useLoaderData();
+	const { firstPage, tags, stats } = Route.useLoaderData();
 	// CONCEPT: `Route.useSearch()` returns the validated search params, fully typed.
 	const { kind, q = "", tag, view = "grid" } = Route.useSearch();
 	// CONCEPT: `Route.useNavigate()` is `useNavigate` already bound to this route,
@@ -68,35 +69,47 @@ function Home() {
 	// Truly empty board (not just an empty filter or a search with no matches,
 	// which must keep the toolbar so it can be cleared): show the welcome state.
 	const isEmpty = !kind && !q && !tag && firstPage.total === 0;
+	const filtered = Boolean(kind || q || tag);
 
 	// The page shell (sidebar, <main>, padding) comes from the `_app` layout
 	// route, so this component only renders the page's own content.
 	return (
-		<div className="flex flex-col gap-8">
-			<header className="flex flex-col gap-1.5">
-				<h1 className="text-3xl font-semibold tracking-tight">
-					Everything you saved
-				</h1>
-				<p className="text-sm text-muted-foreground">
-					{firstPage.total === 1
-						? "1 bookmark"
-						: `${firstPage.total.toLocaleString("en-US")} bookmarks`}
-					{" · "}close the tab, keep the find.
-				</p>
+		<div className="flex flex-col gap-6 lg:gap-8">
+			<header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+				<div className="flex flex-col gap-1.5">
+					<h1 className="text-3xl font-semibold tracking-tight">
+						Everything you saved
+					</h1>
+					<p className="text-sm text-muted-foreground">
+						{filtered
+							? `Showing ${firstPage.total.toLocaleString("en-US")} of ${stats.total.toLocaleString("en-US")} bookmarks`
+							: "Close the tab, keep the find."}
+					</p>
+				</div>
+				{/* Library totals at a glance: a compact card on desktop, a full-width
+				    three-column strip on phones. */}
+				<dl className="flex w-full divide-x divide-border overflow-hidden rounded-2xl border bg-card sm:w-auto">
+					<Stat label="Saved" value={stats.total} />
+					<Stat label="Videos" value={stats.videos} />
+					<Stat label="Links" value={stats.links} />
+				</dl>
 			</header>
 
 			{/* Add panel: a tinted surface instead of a bare form, so the main
-			    action of the app is the first thing the eye lands on. */}
-			<section className="flex flex-col gap-4 rounded-2xl bg-brand-soft p-6">
-				<div className="flex flex-col gap-1">
-					<h2 className="text-base font-semibold tracking-tight">
-						Save something new
-					</h2>
-					<p className="text-sm text-muted-foreground">
-						Paste any link. Videos get a player, pages get a preview.
-					</p>
+			    action of the app is the first thing the eye lands on. On desktop
+			    the heading sits beside the form, so the panel fills its width. */}
+			<section className="rounded-2xl bg-brand-soft p-5 sm:p-6">
+				<div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.8fr)] lg:items-center lg:gap-10">
+					<div className="flex flex-col gap-1">
+						<h2 className="text-base font-semibold tracking-tight">
+							Save something new
+						</h2>
+						<p className="text-sm text-muted-foreground">
+							Paste any link. Videos get a player, pages get a preview.
+						</p>
+					</div>
+					<AddBookmarkForm />
 				</div>
-				<AddBookmarkForm />
 			</section>
 
 			{isEmpty ? (
@@ -169,6 +182,20 @@ function Home() {
 					/>
 				</section>
 			)}
+		</div>
+	);
+}
+
+// One number in the home header's library summary strip.
+function Stat({ label, value }: { label: string; value: number }) {
+	return (
+		<div className="flex flex-1 flex-col gap-0.5 px-4 py-2.5 sm:flex-none sm:px-5">
+			<dt className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+				{label}
+			</dt>
+			<dd className="text-lg font-semibold tracking-tight tabular-nums">
+				{value.toLocaleString("en-US")}
+			</dd>
 		</div>
 	);
 }

@@ -151,13 +151,13 @@ export function PagedBookmarks({
 	// pushed right with `ml-auto`. `flex-wrap` plus a full-width title on phones
 	// gives two rows there: the title, then filters next to the controls.
 	const toolbar = (
-		<div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+		<div className="flex flex-wrap items-center gap-x-4 gap-y-3">
 			{title && <div className="w-full sm:w-auto">{title}</div>}
 			{filters && <div className="min-w-0 flex-1 sm:flex-none">{filters}</div>}
 			{search && (
 				// Desktop: pushed right, before the buttons. Phone: `order-last` +
 				// full width drops it onto a row of its own under the filters.
-				<div className="order-last w-full sm:order-none sm:ml-auto sm:w-64">
+				<div className="order-last w-full sm:order-none sm:ml-auto sm:w-60 xl:w-72">
 					{search}
 				</div>
 			)}
@@ -225,7 +225,7 @@ export function PagedBookmarks({
 				// Responsive grid: the column count is chosen by viewport width using
 				// Tailwind's mobile-first breakpoints (1 column by default, 2 from
 				// `sm`, 3 from `lg`).
-				<ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+				<ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 					{bookmarks.map((bookmark) => (
 						// `key` lets React match list items between renders (needed
 						// because the list changes when bookmarks are added/removed).
