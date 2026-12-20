@@ -45,6 +45,10 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 - Tailwind: never write a literal bracketed class (arbitrary value/variant) in comments or text outside a real `className`; Tailwind scans all source and it breaks the build.
 - Git commits: plain messages, no mention of Claude or co-author trailers.
 
+## Multi-user plan
+
+Not built yet. The plan for multiple accounts, Google sign-in, strict per-user data isolation and the production migration lives in `MULTI_USER_PLAN.md`.
+
 ## Deployment
 
 - Hosted on Railway: project `strong-forgiveness` (`bd795d75-3501-446c-b61b-5e2e3cbd927c`), service `trove`, Postgres service `Postgres`, region `ams`. Live at https://trove.up.railway.app
