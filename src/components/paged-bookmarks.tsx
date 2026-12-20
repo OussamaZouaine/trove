@@ -168,7 +168,7 @@ export function PagedBookmarks({
 					<Button
 						type="button"
 						variant={selecting ? "secondary" : "outline"}
-						className="h-9 px-3"
+						className="h-9 rounded-full px-3"
 						// Icon-only on phones, so the toolbar fits one row.
 						aria-label={selecting ? "Cancel selection" : "Select bookmarks"}
 						onClick={() => {
