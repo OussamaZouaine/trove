@@ -1,7 +1,6 @@
 import { Check, Folder, ImageOff, Play } from "lucide-react";
 import { useState } from "react";
 import {
-	getDomain,
 	imageOutline,
 	KindTag,
 	type Selection,
@@ -11,6 +10,7 @@ import { MoveToCollection } from "#/components/move-to-collection";
 import { SummarizeBookmarkButton } from "#/components/summarize-bookmark-button";
 import { VideoDialog } from "#/components/video-dialog";
 import type { bookmarks } from "#/db/schema.server";
+import { getDomain } from "#/lib/domain";
 
 type Bookmark = typeof bookmarks.$inferSelect;
 

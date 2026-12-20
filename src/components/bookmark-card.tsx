@@ -8,6 +8,7 @@ import { VideoDialog } from "#/components/video-dialog";
 // pulls in drizzle and must never end up in the browser bundle, but a type
 // import costs nothing at runtime.
 import type { bookmarks } from "#/db/schema.server";
+import { getDomain } from "#/lib/domain";
 
 // The row type, derived from the table definition so the card can never
 // drift from the database columns.
@@ -338,10 +339,3 @@ function LinkCard({
 
 // "https://www.example.com/a/b" -> "example.com". Stored URLs were validated
 // on the server, but we still guard so a bad row can't crash the whole page.
-export function getDomain(url: string): string {
-	try {
-		return new URL(url).hostname.replace(/^www\./, "");
-	} catch {
-		return url;
-	}
-}
