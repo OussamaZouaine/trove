@@ -1,6 +1,11 @@
 import { Check, Folder, ImageOff, Play } from "lucide-react";
 import { useState } from "react";
-import { getDomain, KindTag, type Selection } from "#/components/bookmark-card";
+import {
+	getDomain,
+	imageOutline,
+	KindTag,
+	type Selection,
+} from "#/components/bookmark-card";
 import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
 import { MoveToCollection } from "#/components/move-to-collection";
 import { SummarizeBookmarkButton } from "#/components/summarize-bookmark-button";
@@ -32,7 +37,7 @@ export function BookmarkRow({
 	// The title / details column, shared by the video and the link layouts.
 	const text = (
 		<span className="flex min-w-0 flex-1 flex-col gap-1">
-			<span className="line-clamp-2 text-base leading-snug font-semibold tracking-tight group-hover:text-brand sm:line-clamp-1">
+			<span className="line-clamp-2 text-base leading-snug font-semibold tracking-tight transition-colors group-hover:text-brand sm:line-clamp-1">
 				{bookmark.title ?? bookmark.url}
 			</span>
 			{/* A generated summary takes the description's slot (one line); both
@@ -198,7 +203,7 @@ function Thumb({
 				<img
 					src={bookmark.image ?? undefined}
 					alt=""
-					className="size-full object-cover"
+					className={`size-full object-cover ${imageOutline}`}
 					loading="lazy"
 					referrerPolicy="no-referrer"
 					onError={() => setFailed(true)}
