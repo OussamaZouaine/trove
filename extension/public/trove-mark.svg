@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="trove-mark-title">
+  <title id="trove-mark-title">Trove</title>
+  <defs>
+    <linearGradient id="trove-tile" x1="8" y1="4" x2="56" y2="62" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8163EA"/>
+      <stop offset="1" stop-color="#5B3DC6"/>
+    </linearGradient>
+    <!-- The facet lines are cut out of the bookmark so the tile gradient shows through. -->
+    <mask id="trove-facets">
+      <rect width="64" height="64" fill="#fff"/>
+      <g fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16.5 19.5h31"/>
+        <path d="M24 11.5l4.5 8M40 11.5 35.5 19.5"/>
+        <path d="M28.5 19.5 32 29l3.5-9.5"/>
+      </g>
+    </mask>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#trove-tile)"/>
+  <path fill="#fff" mask="url(#trove-facets)" d="M24 11.5h16l7.5 8V51L32 40.5 16.5 51V19.5Z"/>
+</svg>

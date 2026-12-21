@@ -17,7 +17,7 @@ import {
 	X,
 } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { Wordmark } from "#/components/app-sidebar";
+import { Wordmark } from "#/components/trove-logo";
 import {
 	AlertDialog,
 	AlertDialogAction,

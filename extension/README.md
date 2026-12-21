@@ -27,7 +27,7 @@ does the same with Firefox).
 
 The AMO sources zip contains `package.json`, `package-lock.json`,
 `scripts/build-amo.mjs`, and the hand-written source (`entrypoints/`, `lib/`,
-`assets/`, `wxt.config.ts`). It does not contain compiled or minified source.
+`assets/`, `public/`, `wxt.config.ts`). It does not contain compiled or minified source.
 WXT bundles/minifies the entrypoints during the build and generates
 `manifest.json` from `wxt.config.ts` plus the entrypoint folders.
 
@@ -177,6 +177,10 @@ Temporary add-ons disappear when Firefox restarts; the signed copy above stays.
   extension at another address, add that origin there too — the browser will
   not let it fetch an origin it was not granted.
 - `assets/styles.css` is the shared stylesheet, imported by both entrypoints.
+- `public/trove-mark.svg` is the Trove logo shown in the popup and options
+  header. `public/icon/{16,32,48,128}.png` are the toolbar and extension-page
+  icons rasterized from the app's `public/trove-mark.svg`; WXT discovers PNGs
+  named by size there and writes the manifest's `icons` block automatically.
 
 ## Notes
 

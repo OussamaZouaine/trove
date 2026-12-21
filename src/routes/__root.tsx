@@ -31,6 +31,11 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 		],
 		links: [
 			{
+				rel: "icon",
+				href: "/trove-mark.svg",
+				type: "image/svg+xml",
+			},
+			{
 				rel: "stylesheet",
 				href: appCss,
 			},

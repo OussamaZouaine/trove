@@ -2,7 +2,6 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
 	Folder,
 	FolderOpen,
-	Gem,
 	Home,
 	Plus,
 	Search,
@@ -11,6 +10,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NewCollectionDialog } from "#/components/new-collection-dialog";
+import { TroveMark } from "#/components/trove-logo";
 import {
 	Sidebar,
 	SidebarContent,
@@ -68,9 +68,7 @@ export function AppSidebar({
 							className="h-10 hover:bg-transparent active:bg-transparent group-data-[collapsible=icon]:justify-center"
 							render={<Link to="/" onClick={closeOnMobile} />}
 						>
-							<span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand text-white">
-								<Gem className="size-4" aria-hidden="true" />
-							</span>
+							<TroveMark className="size-7 shrink-0" />
 							<span className="text-xl font-semibold tracking-tight">
 								Trove
 							</span>
@@ -235,18 +233,6 @@ export function AppSidebar({
 
 			<SidebarRail />
 		</Sidebar>
-	);
-}
-
-// Logo mark + name. Reused by the Settings dialog header.
-export function Wordmark() {
-	return (
-		<div className="flex items-center gap-2.5 px-2">
-			<span className="flex size-7 items-center justify-center rounded-lg bg-brand text-white">
-				<Gem className="size-4" aria-hidden="true" />
-			</span>
-			<span className="text-xl font-semibold tracking-tight">Trove</span>
-		</div>
 	);
 }
 

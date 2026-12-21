@@ -67,8 +67,10 @@ body.options main {
 }
 
 .mark {
-	color: var(--accent);
-	font-size: 15px;
+	display: block;
+	width: 22px;
+	height: 22px;
+	flex: none;
 }
 
 h1 {
