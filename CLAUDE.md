@@ -49,6 +49,10 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 
 Not built yet. The plan for multiple accounts, Google sign-in, strict per-user data isolation and the production migration lives in `MULTI_USER_PLAN.md`.
 
+## Per-user AI keys plan
+
+Not built yet. The plan for letting each user store their own encrypted Gemini API key (Settings → Smart summaries) lives in `AI_KEYS_PLAN.md`.
+
 ## Deployment
 
 - Hosted on Railway: project `strong-forgiveness` (`bd795d75-3501-446c-b61b-5e2e3cbd927c`), service `trove`, Postgres service `Postgres`, region `ams`. Live at https://trove.up.railway.app
