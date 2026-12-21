@@ -6,71 +6,7 @@
 		<title>Save to Trove</title>
 	</head>
 	<body class="popup">
-		<header class="top">
-			<img class="mark" src="/trove-mark.svg" alt="" width="22" height="22" />
-			<h1>Trove</h1>
-			<button id="open-settings" class="quiet" type="button">Settings</button>
-		</header>
-
-		<!-- No token yet: the only useful action is the options page. -->
-		<section id="setup" hidden>
-			<p class="lead">Connect the extension to your Trove first.</p>
-			<p class="hint">
-				Create a token in Trove under Settings → Browser extension, then paste it
-				here.
-			</p>
-			<button id="setup-button" class="primary" type="button">
-				Open settings
-			</button>
-		</section>
-
-		<!-- The normal case: current page, collection picker, Save. -->
-		<section id="main" hidden>
-			<div class="page">
-				<p id="page-title" class="page-title"></p>
-				<p id="page-url" class="page-url"></p>
-			</div>
-
-			<div class="field">
-				<label for="collection">Collection</label>
-				<div class="collection-row">
-					<select id="collection">
-						<option value="">No collection</option>
-					</select>
-					<button
-						id="new-collection-toggle"
-						class="secondary"
-						type="button"
-						title="Create a new collection"
-					>
-						New
-					</button>
-				</div>
-			</div>
-
-			<form id="new-collection-form" class="new-collection" hidden>
-				<input
-					id="new-collection-name"
-					type="text"
-					placeholder="New collection name"
-					maxlength="60"
-					autocomplete="off"
-					aria-label="New collection name"
-				/>
-				<div class="actions">
-					<button id="new-collection-create" class="primary" type="submit">
-						Create
-					</button>
-					<button id="new-collection-cancel" class="quiet" type="button">
-						Cancel
-					</button>
-				</div>
-			</form>
-
-			<button id="save" class="primary" type="button">Save to Trove</button>
-			<p id="status" class="status" role="status" aria-live="polite"></p>
-		</section>
-
-		<script type="module" src="./main.ts"></script>
+		<div id="root"></div>
+		<script type="module" src="./main.tsx"></script>
 	</body>
 </html>

@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "wxt";
 
 // WXT builds the extension from `entrypoints/`. The manifest is generated from
@@ -8,6 +9,13 @@ import { defineConfig } from "wxt";
 // `manifest` is a function of the target browser, which is how the Firefox-only
 // `browser_specific_settings` block stays out of the Chrome manifest.
 export default defineConfig({
+	// `@wxt-dev/module-react` wires `@vitejs/plugin-react` into WXT's Vite build
+	// (JSX/TSX entrypoints, fast refresh in dev). Tailwind v4 runs as a Vite
+	// plugin and reads the `@import "tailwindcss"` in assets/styles.css.
+	modules: ["@wxt-dev/module-react"],
+	vite: () => ({
+		plugins: [tailwindcss()],
+	}),
 	manifestVersion: 3,
 	manifest: ({ browser }) => ({
 		name: "Trove",

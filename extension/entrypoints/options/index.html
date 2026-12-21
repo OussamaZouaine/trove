@@ -11,52 +11,7 @@
 		<meta name="manifest.open_in_tab" content="true" />
 	</head>
 	<body class="options">
-		<main>
-			<header class="top">
-				<img class="mark" src="/trove-mark.svg" alt="" width="22" height="22" />
-				<h1>Trove</h1>
-			</header>
-
-			<p class="lead">Connect this browser to your Trove.</p>
-			<p class="hint">
-				In Trove, open <strong>Settings → Browser extension</strong>, create a
-				token and paste it below. A token can save links and manage
-				collections; treat it like a password.
-			</p>
-
-			<form id="form">
-				<label class="field">
-					<span>Server URL</span>
-					<input
-						id="base-url"
-						type="url"
-						required
-						placeholder="https://trove.up.railway.app"
-						autocomplete="off"
-						spellcheck="false"
-					/>
-				</label>
-
-				<label class="field">
-					<span>Token</span>
-					<input
-						id="token"
-						type="password"
-						required
-						placeholder="trove_..."
-						autocomplete="off"
-						spellcheck="false"
-					/>
-				</label>
-
-				<div class="actions">
-					<button id="save" class="primary" type="submit">Save</button>
-					<button id="test" class="quiet" type="button">Test connection</button>
-				</div>
-				<p id="status" class="status" role="status" aria-live="polite"></p>
-			</form>
-		</main>
-
-		<script type="module" src="./main.ts"></script>
+		<div id="root"></div>
+		<script type="module" src="./main.tsx"></script>
 	</body>
 </html>

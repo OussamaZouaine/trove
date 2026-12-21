@@ -1,241 +1,236 @@
-/* Shared by the popup and the options page. Plain CSS: an extension this small
-   does not need a build step. Colors follow Trove's tokens loosely: plaster
-   background, slate ink, one amethyst accent. */
+@layer ui-sdk;
 
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Instrument Sans is the UI font from the Trove design system. The app loads it
+   from Google Fonts, but an extension popup should not wait on the network, so
+   the woff2 files are bundled in public/fonts/ and declared here. */
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("/fonts/instrument-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("/fonts/instrument-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * Design tokens, copied from the app's src/styles.css. The extension is built
+ * on its own (AMO's sources zip only contains extension/), so it cannot import
+ * the app stylesheet. Keep these blocks in sync with src/styles.css.
+ *
+ * Two groups live here:
+ *  1. shadcn's variable names (--background, --primary, ...). The components in
+ *     components/ui read these, so remapping them restyles every shadcn
+ *     component at once.
+ *  2. Trove-specific extras (--brand, --butter, --mint, ...) for things shadcn
+ *     has no slot for, like the amethyst accent and the bookmark-type tints.
+ *
+ * Two themes: `:root` is light, `.dark` (below) redefines the same variables.
+ * The `dark` class is put on <html> by lib/theme.ts, following the OS color
+ * scheme. Components never mention the theme: they use tokens such as
+ * `bg-card` and `text-muted-foreground`, so they follow it for free.
+ */
 :root {
-	color-scheme: light dark;
-	--bg: #f7f5f0;
-	--fg: #23212a;
-	--muted: #6b6874;
-	--border: #e2ddd2;
-	--card: #ffffff;
-	--accent: #6d4aff;
-	--accent-fg: #ffffff;
-	--success: #1f7a4d;
-	--error: #b3261e;
+  /* Native controls and scrollbars follow the theme too. */
+  color-scheme: light;
+
+  /* Surfaces */
+  --background: #ffffff;
+  --foreground: #25232b; /* slate ink */
+  --card: #ffffff;
+  --card-foreground: #25232b;
+  --popover: #ffffff;
+  --popover-foreground: #25232b;
+  --muted: #f6f5f9; /* plaster: sidebar, sunken areas */
+  --muted-foreground: #5e5b68; /* 6.5:1 on white, safe for small text */
+  --border: #e6e3ec;
+  --input: #e6e3ec;
+
+  /* Actions */
+  --primary: #25232b;
+  --primary-foreground: #ffffff;
+  --secondary: #f6f5f9;
+  --secondary-foreground: #25232b;
+  /* shadcn's "accent" is the hover fill of ghost/outline buttons. We make it
+     the amethyst mist so hovering anything clickable gets a hint of violet. */
+  --accent: #f1edfc;
+  --accent-foreground: #6c4fd9;
+  --destructive: #c2413b;
+  --destructive-foreground: #ffffff;
+  --ring: #6c4fd9; /* focus ring */
+
+  /* Trove extras */
+  --brand: #6c4fd9; /* amethyst: the single accent color */
+  --brand-soft: #f1edfc;
+  --butter: #9a6b00; /* video tag text */
+  --butter-soft: #fbebb0; /* video tag fill */
+  --mint: #1f7a5c; /* article tag text */
+  --mint-soft: #d6f1e6; /* article tag fill */
+  --danger-soft: #fbeae9;
+
+  --radius: 0.625rem; /* 10px: buttons and inputs; cards use rounded-2xl (16px) */
+
+  --chart-1: #6c4fd9;
+  --chart-2: #1f7a5c;
+  --chart-3: #9a6b00;
+  --chart-4: #c2413b;
+  --chart-5: #5e5b68;
+
+  --sidebar: #f6f5f9;
+  --sidebar-foreground: #25232b;
+  --sidebar-primary: #25232b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1edfc;
+  --sidebar-accent-foreground: #6c4fd9;
+  --sidebar-border: #e6e3ec;
+  --sidebar-ring: #6c4fd9;
 }
 
-@media (prefers-color-scheme: dark) {
-	:root {
-		--bg: #25232b;
-		--fg: #f2efe8;
-		--muted: #a9a5b4;
-		--border: #3a3742;
-		--card: #2e2b35;
-		--accent: #9b85ff;
-		--accent-fg: #1a1720;
-		--success: #7fd8a8;
-		--error: #ff9a92;
-	}
+/*
+ * Dark theme. Same names, new values. Mood: the light theme's slate ink turned
+ * into the page itself, with the amethyst lifted a few steps so it still reads
+ * on a dark ground. Text pairs were checked for contrast (muted text is about
+ * 7:1 on the page, 6:1 on raised surfaces); tag tints keep their hue but swap
+ * roles: a dark tinted fill with a light text color.
+ */
+.dark {
+  color-scheme: dark;
+
+  --background: #17161c;
+  --foreground: #f1eff6;
+  --card: #1e1c25;
+  --card-foreground: #f1eff6;
+  --popover: #1e1c25;
+  --popover-foreground: #f1eff6;
+  --muted: #23212b;
+  --muted-foreground: #a9a5b6;
+  --border: #35323f;
+  --input: #3d3a49;
+
+  /* The "ink" button flips: a light button on a dark page. */
+  --primary: #f1eff6;
+  --primary-foreground: #17161c;
+  --secondary: #2a2833;
+  --secondary-foreground: #f1eff6;
+  --accent: #2c2646;
+  --accent-foreground: #c4b5fd;
+  --destructive: #e5675f;
+  --destructive-foreground: #17161c;
+  --ring: #8b70f0;
+
+  --brand: #8b70f0;
+  --brand-soft: #2a2445;
+  --butter: #f0cb6b;
+  --butter-soft: #3a3115;
+  --mint: #5fd1a3;
+  --mint-soft: #17342a;
+  --danger-soft: #3b2120;
+
+  --chart-1: #8b70f0;
+  --chart-2: #5fd1a3;
+  --chart-3: #f0cb6b;
+  --chart-4: #e5675f;
+  --chart-5: #a9a5b6;
+
+  --sidebar: #1c1a23;
+  --sidebar-foreground: #f1eff6;
+  --sidebar-primary: #f1eff6;
+  --sidebar-primary-foreground: #17161c;
+  --sidebar-accent: #2c2646;
+  --sidebar-accent-foreground: #c4b5fd;
+  --sidebar-border: #2d2b37;
+  --sidebar-ring: #8b70f0;
 }
 
-* {
-	box-sizing: border-box;
+/*
+ * CONCEPT (Tailwind v4): `@theme inline` turns CSS variables into utility
+ * classes. `--color-brand` here is what makes `bg-brand` and `text-brand`
+ * exist. `inline` means the utility reads the variable at use time, so
+ * changing :root above updates everything.
+ */
+@theme inline {
+  --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Trove extras */
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-butter: var(--butter);
+  --color-butter-soft: var(--butter-soft);
+  --color-mint: var(--mint);
+  --color-mint-soft: var(--mint-soft);
+  --color-danger-soft: var(--danger-soft);
+  --font-heading: var(--font-sans);
 }
 
-body {
-	margin: 0;
-	background: var(--bg);
-	color: var(--fg);
-	font:
-		14px/1.45 ui-sans-serif,
-		system-ui,
-		-apple-system,
-		"Segoe UI",
-		sans-serif;
-}
-
-body.popup {
-	width: 340px;
-	padding: 16px;
-}
-
-body.options {
-	padding: 40px 20px;
-}
-
-body.options main {
-	max-width: 480px;
-	margin: 0 auto;
-}
-
-.top {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin-bottom: 16px;
-}
-
-.mark {
-	display: block;
-	width: 22px;
-	height: 22px;
-	flex: none;
-}
-
-h1 {
-	margin: 0;
-	font-size: 15px;
-	font-weight: 600;
-	letter-spacing: 0.01em;
-}
-
-.top button {
-	margin-left: auto;
-}
-
-.lead {
-	margin: 0 0 6px;
-	font-weight: 500;
-}
-
-.hint {
-	margin: 0 0 16px;
-	color: var(--muted);
-	font-size: 12.5px;
-}
-
-.page {
-	margin-bottom: 14px;
-	padding: 12px;
-	border: 1px solid var(--border);
-	border-radius: 12px;
-	background: var(--card);
-}
-
-.page-title {
-	margin: 0 0 2px;
-	overflow: hidden;
-	font-weight: 600;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.page-url {
-	margin: 0;
-	overflow: hidden;
-	color: var(--muted);
-	font-size: 12px;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.field {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	margin-bottom: 14px;
-	font-weight: 500;
-}
-
-.field > span,
-.field > label {
-	font-size: 12.5px;
-}
-
-.collection-row {
-	display: flex;
-	gap: 8px;
-}
-
-.collection-row select {
-	flex: 1;
-	min-width: 0;
-}
-
-.new-collection {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	margin: -6px 0 14px;
-}
-
-.new-collection[hidden] {
-	display: none;
-}
-
-input,
-select {
-	width: 100%;
-	padding: 9px 10px;
-	border: 1px solid var(--border);
-	border-radius: 9px;
-	background: var(--card);
-	color: var(--fg);
-	font: inherit;
-}
-
-input:focus-visible,
-select:focus-visible,
-button:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: 1px;
-}
-
-button {
-	cursor: pointer;
-	border: 0;
-	border-radius: 9px;
-	font: inherit;
-	font-weight: 600;
-}
-
-button:disabled {
-	cursor: default;
-	opacity: 0.6;
-}
-
-.primary {
-	width: 100%;
-	padding: 10px 14px;
-	background: var(--accent);
-	color: var(--accent-fg);
-}
-
-.quiet {
-	padding: 4px 8px;
-	background: transparent;
-	color: var(--muted);
-	font-weight: 500;
-}
-
-.quiet:hover {
-	color: var(--fg);
-}
-
-.secondary {
-	padding: 0 12px;
-	border: 1px solid var(--border);
-	background: var(--card);
-	color: var(--fg);
-	font-weight: 500;
-	white-space: nowrap;
-}
-
-.secondary:hover {
-	border-color: var(--muted);
-}
-
-.actions {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-}
-
-.actions .primary {
-	width: auto;
-}
-
-.status {
-	min-height: 18px;
-	margin: 10px 0 0;
-	font-size: 12.5px;
-}
-
-.status.success {
-	color: var(--success);
-}
-
-.status.error {
-	color: var(--error);
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    margin: 0;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    /* Crisper text on macOS and iOS; harmless elsewhere. */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  /* The popup is a fixed-width panel; the options page is a normal tab. */
+  body.popup {
+    width: 340px;
+  }
+  body.options {
+    min-height: 100vh;
+  }
 }
