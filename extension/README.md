@@ -7,9 +7,11 @@ needs a signed copy so it stays installed across restarts (see below).
 ## Build
 
 The extension is a package built with [WXT](https://wxt.dev) (Vite/Rolldown +
-TypeScript). It bundles the popup and options entrypoints, minifies the
-production output, and generates `manifest.json` from `wxt.config.ts` plus the
-entrypoint folders.
+TypeScript). The popup and options pages are React 19 components styled with
+Tailwind CSS v4 and shadcn/ui components on the UI SDK base (the same design
+tokens and Instrument Sans font as the app). WXT bundles the entrypoints,
+minifies the production output, and generates `manifest.json` from
+`wxt.config.ts` plus the entrypoint folders.
 
 From the repo root (pnpm workspace):
 
@@ -26,10 +28,11 @@ does the same with Firefox).
 ### Build from the source-only zip (AMO review)
 
 The AMO sources zip contains `package.json`, `package-lock.json`,
-`scripts/build-amo.mjs`, and the hand-written source (`entrypoints/`, `lib/`,
-`assets/`, `public/`, `wxt.config.ts`). It does not contain compiled or minified source.
-WXT bundles/minifies the entrypoints during the build and generates
-`manifest.json` from `wxt.config.ts` plus the entrypoint folders.
+`scripts/build-amo.mjs`, `components.json`, and the hand-written source
+(`entrypoints/`, `components/`, `lib/`, `assets/`, `public/`, `wxt.config.ts`,
+`tsconfig.json`). It does not contain compiled or minified source or
+`node_modules`. WXT bundles/minifies the entrypoints during the build and
+generates `manifest.json` from `wxt.config.ts` plus the entrypoint folders.
 
 **Build environment:** any 64-bit OS with Node.js 22+ (tested locally on
 Windows 11 and should work unchanged in AMO's Linux Ubuntu 24.04 arm64 review
@@ -42,8 +45,11 @@ access to the npm registry is needed to download the locked build dependencies.
   Install from https://nodejs.org/en/download or with nvm:
   `nvm install 24 && nvm use 24`. Check with `node -v`.
 - npm 11.x, included with Node.js 24 (`npm -v`). No global npm packages.
-- Build dependencies: WXT 0.21.5 and TypeScript 6.0.3 (with Vite/Rolldown),
-  installed into `node_modules` from `package.json` / `package-lock.json`.
+- Build dependencies: WXT 0.21.5, `@wxt-dev/module-react`, React 19,
+  TypeScript 6.0.3 (with Vite/Rolldown), Tailwind CSS v4 (`@tailwindcss/vite`),
+  shadcn/ui on the UI SDK base (`@ui-sdk/react`, `@ui-sdk/core`) and
+  `lucide-react`, installed into `node_modules` from `package.json` /
+  `package-lock.json`.
 
 **Step-by-step build:**
 
@@ -58,7 +64,7 @@ dependency versions from `package-lock.json`.
 
 The output is an exact copy of the uploaded add-on:
 
-- `.output/trove-extension-0.2.0-firefox.zip` — rebuilt upload package
+- `.output/trove-extension-0.3.0-firefox.zip` — rebuilt upload package
 - `.output/firefox-mv3/` — unpacked build including generated `manifest.json`
 
 Equivalent manual steps are `npm ci` followed by `npm run zip:firefox`.
@@ -100,22 +106,24 @@ built-in data-collection consent prompt.
    ```
 
    This writes to `extension/.output/`:
-   - `trove-extension-0.2.0-firefox.zip` — the add-on to upload
-   - `trove-extension-0.2.0-sources.zip` — source code, if AMO asks for it
+   - `trove-extension-0.3.0-firefox.zip` — the add-on to upload
+   - `trove-extension-0.3.0-sources.zip` — source code, if AMO asks for it
 
 2. Go to [addons.mozilla.org/developers](https://addons.mozilla.org/developers/),
    sign in with a free Mozilla account and click **Submit a New Add-on**.
 3. Choose **On your own** (unlisted / self-distributed — not shown publicly),
-   then upload `trove-extension-0.2.0-firefox.zip`.
+   then upload `trove-extension-0.3.0-firefox.zip`.
 4. AMO asks whether to submit source code because the output is minified —
-   choose **Yes**. Upload `trove-extension-0.2.0-sources.zip` and paste:
+   choose **Yes**. Upload `trove-extension-0.3.0-sources.zip` and paste:
 
-   > The extension is built with WXT 0.21.5 (Vite/Rolldown + TypeScript 6.0.3).
+   > The extension is built with WXT 0.21.5 (Vite/Rolldown + TypeScript 6.0.3)
+   > and React 19, Tailwind CSS v4 and shadcn/ui on the UI SDK base. The output
+   > is bundled and minified, so the source package is provided for review.
    > Unzip the source, then run:
    > 1. `npm install` (Node.js 24, npm 11)
    > 2. `npm run zip:firefox`
    >
-   > This rebuilds `trove-extension-0.2.0-firefox.zip` in `.output/`. The unpacked
+   > This rebuilds `trove-extension-0.3.0-firefox.zip` in `.output/`. The unpacked
    > build is in `.output/firefox-mv3/`. `npm run build:firefox` builds only the
    > unpacked copy. WXT bundles/minifies `entrypoints/*` and generates
    > `manifest.json` from `wxt.config.ts`.
@@ -162,24 +170,39 @@ Temporary add-ons disappear when Firefox restarts; the signed copy above stays.
 
 ## How it works
 
-- `entrypoints/popup/` is the toolbar popup: it reads the current tab's URL and
-  title (`activeTab` permission), lets you pick or create a collection, then
-  `POST`s them to `/api/extension/save` with `Authorization: Bearer <token>`.
+- `entrypoints/popup/` is the toolbar popup (React, `main.tsx`): it reads the
+  current tab's URL and title (`activeTab` permission), lets you pick or create
+  a collection, then `POST`s them to `/api/extension/save` with
+  `Authorization: Bearer <token>`.
 - `POST /api/extension/collections` creates a collection from the popup's **New**
   button. It uses the same name rules as the app's dialog and returns `409` when
   the name is taken.
-- `entrypoints/options/` is the settings page: server URL and token, validated
-  with `GET /api/extension/collections` via **Test connection**.
+- `entrypoints/options/` is the settings page (React, `main.tsx`): server URL
+  and token, validated with `GET /api/extension/collections` via
+  **Test connection**.
 - `lib/api.ts` holds the storage and API calls both pages share.
+- `lib/theme.ts` applies the OS light/dark preference by toggling `.dark` on
+  `<html>`; `lib/utils.ts` is the `cn` class helper.
+- `components/ui/` holds the shadcn/ui wrappers (`button`, `input`, `label`,
+  `select`) copied from the app's `src/components/ui/` and built on the UI SDK
+  base. The extension is self-contained, so update these copies when the app's
+  wrappers change.
 - The token is stored in the extension's local storage (this browser, not
   synced). Revoking it in Trove Settings cuts the extension off immediately.
 - `wxt.config.ts` builds the manifest (name, description, permissions,
-  `host_permissions`, Firefox block) and WXT adds the popup and options pages
-  from the entrypoints. `host_permissions` lists the live server
-  (`https://trove.up.railway.app`) and `http://localhost:3000`; to point the
-  extension at another address, add that origin there too — the browser will
-  not let it fetch an origin it was not granted.
-- `assets/styles.css` is the shared stylesheet, imported by both entrypoints.
+  `host_permissions`, Firefox block), registers the React module
+  (`@wxt-dev/module-react`) and the Tailwind Vite plugin, and WXT adds the popup
+  and options pages from the entrypoints. `host_permissions` lists the live
+  server (`https://trove.up.railway.app`) and `http://localhost:3000`; to point
+  the extension at another address, add that origin there too — the browser
+  will not let it fetch an origin it was not granted.
+- `assets/styles.css` is the shared Tailwind v4 stylesheet, imported by both
+  entrypoints. It mirrors the app's design tokens from `src/styles.css` (shadcn
+  variables plus `brand`, `butter`, `mint`) and the light/dark blocks; keep the
+  two in sync when tokens change.
+- `public/fonts/instrument-sans-*.woff2` bundles Instrument Sans locally so the
+  extension pages match the app without a network request (loaded via
+  `@font-face` in `assets/styles.css`).
 - `public/trove-mark.svg` is the Trove logo shown in the popup and options
   header. `public/icon/{16,32,48,128}.png` are the toolbar and extension-page
   icons rasterized from the app's `public/trove-mark.svg`; WXT discovers PNGs
