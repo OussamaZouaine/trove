@@ -7,6 +7,7 @@ import { z } from "zod";
 import { db } from "#/db/index.server";
 import { bookmarks, collections } from "#/db/schema.server";
 import { authMiddleware } from "./auth";
+import { insertCollection } from "./collections.server";
 import { guard, parseInput, UserError } from "./errors";
 
 // Every server function here starts with `.middleware([authMiddleware])`: each
@@ -84,26 +85,14 @@ const nameField = z
 	.min(1, "Give the collection a name")
 	.max(60, "Keep the name under 60 characters");
 
-const createSchema = z.object({ name: nameField });
+// Exported because the extension's API route (`routes/api/extension/collections.ts`)
+// validates the same way; the two entry points must never drift apart.
+export const createCollectionSchema = z.object({ name: nameField });
 
 export const createCollection = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
-	.validator((input: unknown) => parseInput(createSchema, input))
-	.handler(({ data }) =>
-		guard(async () => {
-			// The unique constraint on `name` is the real guard; `onConflictDoNothing`
-			// turns a clash into an empty result so we can answer in plain words.
-			const [created] = await db
-				.insert(collections)
-				.values({ name: data.name })
-				.onConflictDoNothing({ target: collections.name })
-				.returning();
-			if (!created) {
-				throw new UserError("You already have a collection with that name");
-			}
-			return created;
-		}),
-	);
+	.validator((input: unknown) => parseInput(createCollectionSchema, input))
+	.handler(({ data }) => guard(() => insertCollection(data.name)));
 
 const idSchema = z.object({
 	id: z.number().int().positive("Invalid collection id"),

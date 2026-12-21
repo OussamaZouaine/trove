@@ -688,8 +688,8 @@ function ApiTokens() {
 					</ul>
 				)}
 				<p className="text-xs text-muted-foreground">
-					A token can save links and read your collections, nothing else. Treat
-					it like a password.
+					A token can save links and manage collections, nothing else. Treat it
+					like a password.
 				</p>
 			</div>
 		</div>

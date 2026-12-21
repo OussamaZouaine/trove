@@ -58,7 +58,7 @@ dependency versions from `package-lock.json`.
 
 The output is an exact copy of the uploaded add-on:
 
-- `.output/trove-extension-0.1.0-firefox.zip` — rebuilt upload package
+- `.output/trove-extension-0.2.0-firefox.zip` — rebuilt upload package
 - `.output/firefox-mv3/` — unpacked build including generated `manifest.json`
 
 Equivalent manual steps are `npm ci` followed by `npm run zip:firefox`.
@@ -73,8 +73,8 @@ Equivalent manual steps are `npm ci` followed by `npm run zip:firefox`.
    mode**, click **Load unpacked** and choose `extension/.output/chrome-mv3`.
 4. Right-click the Trove toolbar icon → **Options**, paste the token and click
    **Test connection**, then **Save**.
-5. Open any page, click the Trove icon, pick a collection (optional) and press
-   **Save to Trove**.
+5. Open any page, click the Trove icon, pick a collection (optional), or click
+   **New** to create one and select it, then press **Save to Trove**.
 
 Reloading after a code change: run `pnpm ext:build` again, then click the reload
 icon on the extension's card in `chrome://extensions`.
@@ -100,22 +100,22 @@ built-in data-collection consent prompt.
    ```
 
    This writes to `extension/.output/`:
-   - `trove-extension-0.1.0-firefox.zip` — the add-on to upload
-   - `trove-extension-0.1.0-sources.zip` — source code, if AMO asks for it
+   - `trove-extension-0.2.0-firefox.zip` — the add-on to upload
+   - `trove-extension-0.2.0-sources.zip` — source code, if AMO asks for it
 
 2. Go to [addons.mozilla.org/developers](https://addons.mozilla.org/developers/),
    sign in with a free Mozilla account and click **Submit a New Add-on**.
 3. Choose **On your own** (unlisted / self-distributed — not shown publicly),
-   then upload `trove-extension-0.1.0-firefox.zip`.
+   then upload `trove-extension-0.2.0-firefox.zip`.
 4. AMO asks whether to submit source code because the output is minified —
-   choose **Yes**. Upload `trove-extension-0.1.0-sources.zip` and paste:
+   choose **Yes**. Upload `trove-extension-0.2.0-sources.zip` and paste:
 
    > The extension is built with WXT 0.21.5 (Vite/Rolldown + TypeScript 6.0.3).
    > Unzip the source, then run:
    > 1. `npm install` (Node.js 24, npm 11)
    > 2. `npm run zip:firefox`
    >
-   > This rebuilds `trove-extension-0.1.0-firefox.zip` in `.output/`. The unpacked
+   > This rebuilds `trove-extension-0.2.0-firefox.zip` in `.output/`. The unpacked
    > build is in `.output/firefox-mv3/`. `npm run build:firefox` builds only the
    > unpacked copy. WXT bundles/minifies `entrypoints/*` and generates
    > `manifest.json` from `wxt.config.ts`.
@@ -163,8 +163,11 @@ Temporary add-ons disappear when Firefox restarts; the signed copy above stays.
 ## How it works
 
 - `entrypoints/popup/` is the toolbar popup: it reads the current tab's URL and
-  title (`activeTab` permission), lets you pick a collection, then `POST`s them
-  to `/api/extension/save` with `Authorization: Bearer <token>`.
+  title (`activeTab` permission), lets you pick or create a collection, then
+  `POST`s them to `/api/extension/save` with `Authorization: Bearer <token>`.
+- `POST /api/extension/collections` creates a collection from the popup's **New**
+  button. It uses the same name rules as the app's dialog and returns `409` when
+  the name is taken.
 - `entrypoints/options/` is the settings page: server URL and token, validated
   with `GET /api/extension/collections` via **Test connection**.
 - `lib/api.ts` holds the storage and API calls both pages share.

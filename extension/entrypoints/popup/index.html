@@ -31,12 +31,41 @@
 				<p id="page-url" class="page-url"></p>
 			</div>
 
-			<label class="field">
-				<span>Collection</span>
-				<select id="collection">
-					<option value="">No collection</option>
-				</select>
-			</label>
+			<div class="field">
+				<label for="collection">Collection</label>
+				<div class="collection-row">
+					<select id="collection">
+						<option value="">No collection</option>
+					</select>
+					<button
+						id="new-collection-toggle"
+						class="secondary"
+						type="button"
+						title="Create a new collection"
+					>
+						New
+					</button>
+				</div>
+			</div>
+
+			<form id="new-collection-form" class="new-collection" hidden>
+				<input
+					id="new-collection-name"
+					type="text"
+					placeholder="New collection name"
+					maxlength="60"
+					autocomplete="off"
+					aria-label="New collection name"
+				/>
+				<div class="actions">
+					<button id="new-collection-create" class="primary" type="submit">
+						Create
+					</button>
+					<button id="new-collection-cancel" class="quiet" type="button">
+						Cancel
+					</button>
+				</div>
+			</form>
 
 			<button id="save" class="primary" type="button">Save to Trove</button>
 			<p id="status" class="status" role="status" aria-live="polite"></p>

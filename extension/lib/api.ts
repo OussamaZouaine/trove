@@ -104,6 +104,23 @@ export function fetchCollections(baseUrl: string, token: string) {
 	);
 }
 
+export function createCollection(
+	baseUrl: string,
+	token: string,
+	name: string,
+) {
+	return request<{ ok: true; collection: Collection }>(
+		baseUrl,
+		"/api/extension/collections",
+		token,
+		{
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ name }),
+		},
+	);
+}
+
 export function saveBookmark(
 	baseUrl: string,
 	token: string,
