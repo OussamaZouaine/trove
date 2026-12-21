@@ -48,9 +48,10 @@ export const bookmarks = pgTable("bookmarks", {
 	// (no join table for a few labels); filtering with `tag = ANY(tags)` is
 	// plenty at a personal library's size.
 	tags: text("tags").array(),
-	// 'pending' until enriched; 'failed' rows are retried from Settings instead
-	// of being picked up again by every batch (one dead URL must not stall the
-	// queue). A plain text column like `kind` so a new state needs no migration.
+	// 'pending' until enriched; 'failed' rows are retried explicitly (the
+	// sparkles button or `pnpm enrich --retry-failed`) instead of being picked
+	// up again by every batch (one dead URL must not stall the queue). A plain
+	// text column like `kind` so a new state needs no migration.
 	enrichStatus: text("enrich_status")
 		.$type<"pending" | "done" | "failed">()
 		.default("pending")

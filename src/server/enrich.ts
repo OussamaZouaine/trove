@@ -1,4 +1,5 @@
-// Server functions for smart summaries and tags, called from Settings.
+// Server functions for smart summaries and tags, called from Settings (stats)
+// and the bookmark cards/list rows (one bookmark at a time).
 // The actual work (Gemini call, page fetch, database updates) lives in
 // `enrich.server.ts`; this file only adds auth, input validation and safe
 // error handling, like every other `src/server/*.ts` module.
@@ -8,7 +9,7 @@ import { z } from "zod";
 import { db } from "#/db/index.server";
 import { bookmarks } from "#/db/schema.server";
 import { authMiddleware } from "./auth";
-import { enrichBatch, enrichOne, isGeminiConfigured } from "./enrich.server";
+import { enrichOne, isGeminiConfigured } from "./enrich.server";
 import { guard, parseInput, UserError } from "./errors";
 
 // Counts for Settings. Selects only the status column, so the page loader
@@ -32,34 +33,6 @@ export const getEnrichStats = createServerFn({ method: "GET" })
 				else if (row.status === "failed") counts.failed = row.count;
 			}
 			return { ...counts, configured: isGeminiConfigured() };
-		}),
-	);
-
-const enrichSchema = z.object({
-	// A batch is synchronous within one HTTP request, so keep it small; the
-	// bulk backfill uses `scripts/enrich.ts` instead of the UI.
-	limit: z.number().int().min(1).max(10).optional(),
-	retryFailed: z.boolean().optional(),
-});
-
-// POST: enriches up to `limit` bookmarks (default 5) with Gemini. Returns how
-// many succeeded, failed or hit the free-tier rate limit so Settings can say
-// what happened without pretending a partial batch was complete.
-export const enrichPending = createServerFn({ method: "POST" })
-	.middleware([authMiddleware])
-	.validator((input: unknown) => parseInput(enrichSchema, input ?? {}))
-	.handler(({ data }) =>
-		guard(async () => {
-			const result = await enrichBatch({
-				limit: data.limit ?? 5,
-				retryFailed: data.retryFailed ?? false,
-			});
-			if (result.missingKey) {
-				throw new UserError(
-					"Add GEMINI_API_KEY to the server's environment to turn on smart summaries",
-				);
-			}
-			return result;
 		}),
 	);
 
@@ -100,8 +73,9 @@ export const enrichBookmark = createServerFn({ method: "POST" })
 						"Gemini's free-tier limit was reached. Try again in a minute.",
 					);
 				}
-				// Mark it failed like a batch does, so Settings → "Retry failed"
-				// can pick it up; a rate limit above stays retryable instead.
+				// Mark it failed like a batch does, so the CLI backfill can retry
+				// it with `--retry-failed`; a rate limit above stays retryable
+				// instead.
 				console.warn(
 					`[enrich] bookmark ${bookmark.id} failed: ${outcome.message}`,
 				);

@@ -35,7 +35,7 @@ It is a single-user app protected by a sign-in, so a deployed copy shows nothing
 ### Smart summaries and tags
 
 - Add a free [Google AI Studio](https://aistudio.google.com/apikey) key as `GEMINI_API_KEY` and Trove can summarize and tag saved bookmarks with Gemini (`gemini-3.5-flash-lite`, free tier). Links are read up to ~1,500 words (SSRF-safe); pages that can't be read fall back to their saved title and description, and are marked failed rather than given invented details when there is nothing real to work from. YouTube links are sent to Gemini as video input, so no transcript scraping is needed.
-- **Settings → Smart summaries** shows pending / done / failed counts and summarizes the next 5 pending bookmarks or retries failed ones. The sparkles button on any card or list row summarizes that one bookmark. For a full backfill run `pnpm enrich` in a terminal (`--all`, `--limit=20`, `--retry-failed`, `--delay=4500`).
+- **Settings → Smart summaries** shows pending / done / failed counts (and whether the Gemini key is set). The sparkles button on any card or list row summarizes that one bookmark. For a full backfill run `pnpm enrich` in a terminal (`--all`, `--limit=20`, `--retry-failed`, `--delay=4500`).
 - **Filter by tag** in the board toolbar opens a searchable list of every generated tag with counts; the chosen tag lives in the URL (`?tag=...`) and combines with the type and search filters.
 - Saving a bookmark never waits for Gemini: new rows start pending, and failed rows are only retried when you ask. Requests are stateless on Google's side (`store: false`).
 

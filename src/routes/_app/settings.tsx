@@ -10,7 +10,6 @@ import {
 	type LucideIcon,
 	Palette,
 	Puzzle,
-	RotateCcw,
 	Sparkles,
 	Trash2,
 	UserRound,
@@ -48,7 +47,7 @@ import {
 	listApiTokens,
 } from "#/server/api-tokens";
 import { deleteAllBookmarks } from "#/server/bookmarks";
-import { enrichPending, getEnrichStats } from "#/server/enrich";
+import { getEnrichStats } from "#/server/enrich";
 import { exportBookmarks } from "#/server/export";
 
 export const Route = createFileRoute("/_app/settings")({
@@ -696,43 +695,12 @@ function ApiTokens() {
 	);
 }
 
-// Runs the Gemini enrichment in small batches from Settings. One click is one
-// server function call that awaits every item on the server, so the button
-// stays busy until the batch finishes and then reloads the counters.
+// Status card for the Gemini enrichment. Summarizing happens per bookmark
+// (the sparkles button on cards and rows) or in bulk from the terminal
+// (`pnpm enrich`), so Settings only reports counts and whether the key is set.
 function EnrichPanel() {
-	const router = useRouter();
 	const { enrich } = Route.useLoaderData();
-	const runEnrich = useServerFn(enrichPending);
-	const [busy, setBusy] = useState<"pending" | "failed" | null>(null);
-	const [message, setMessage] = useState("");
-	const [error, setError] = useState("");
-	// Matches the server default; kept small so one request doesn't run for
-	// minutes when several videos are in the batch.
-	const batch = 5;
 	const { pending, done, failed, configured } = enrich;
-
-	async function handleRun(retryFailed: boolean) {
-		setBusy(retryFailed ? "failed" : "pending");
-		setError("");
-		setMessage("");
-		try {
-			const result = await runEnrich({
-				data: { limit: batch, retryFailed },
-			});
-			const parts: string[] = [];
-			if (result.enriched > 0) parts.push(`Summarized ${result.enriched}`);
-			if (result.failed > 0) parts.push(`${result.failed} failed`);
-			if (result.rateLimited) {
-				parts.push("Gemini's rate limit was reached — try again in a minute");
-			}
-			setMessage(parts.join(" · ") || "Nothing to summarize.");
-			await router.invalidate();
-		} catch (e) {
-			setError(e instanceof Error ? e.message : "Could not summarize.");
-		} finally {
-			setBusy(null);
-		}
-	}
 
 	return (
 		<div className="flex flex-col gap-3">
@@ -753,48 +721,11 @@ function EnrichPanel() {
 					to the server's environment to turn this on.
 				</p>
 			)}
-			<div className="flex flex-wrap items-center gap-2">
-				<Button
-					type="button"
-					variant="outline"
-					onClick={() => handleRun(false)}
-					disabled={!configured || pending === 0 || busy !== null}
-					className="h-11 px-5"
-				>
-					<Sparkles aria-hidden="true" />
-					{busy === "pending"
-						? "Summarizing..."
-						: pending > 0
-							? `Summarize ${Math.min(batch, pending)} pending`
-							: "Nothing pending"}
-				</Button>
-				{failed > 0 && (
-					<Button
-						type="button"
-						variant="outline"
-						onClick={() => handleRun(true)}
-						disabled={!configured || busy !== null}
-						className="h-11 px-5"
-					>
-						<RotateCcw aria-hidden="true" />
-						{busy === "failed"
-							? "Retrying..."
-							: `Retry ${Math.min(batch, failed)} failed`}
-					</Button>
-				)}
-			</div>
-			{error && (
-				<p role="alert" className="text-sm font-medium text-destructive">
-					{error}
-				</p>
-			)}
-			{message && (
-				<output className="text-sm font-medium text-mint">{message}</output>
-			)}
 			<p className="text-xs text-muted-foreground">
-				Each click summarizes up to {batch} bookmarks; videos take longer. For
-				large batches run <code>pnpm enrich</code> in a terminal (add{" "}
-				<code>--all</code> to keep going).
+				Use the sparkles button on a bookmark card or list row to summarize and
+				tag it. For large batches or failed rows run <code>pnpm enrich</code> in
+				a terminal (add <code>--all</code> to keep going, or{" "}
+				<code>--retry-failed</code> for failures).
 			</p>
 		</div>
 	);

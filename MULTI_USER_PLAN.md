@@ -138,7 +138,6 @@ Files: `src/server/enrich.ts`, `src/server/enrich.server.ts`
 
 - `getEnrichStats`: count only the caller's rows.
 - `enrichBatch(userId, options)`: select pending or failed rows for that user.
-- `enrichPending`: pass the session user id.
 - `enrichBookmark`: load the row with `id AND userId`.
 - `scripts/enrich.ts`: accept an optional user filter or document that the CLI
   backfill is an operator tool for all accounts.
