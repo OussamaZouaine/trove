@@ -64,7 +64,7 @@ dependency versions from `package-lock.json`.
 
 The output is an exact copy of the uploaded add-on:
 
-- `.output/trove-extension-0.3.0-firefox.zip` — rebuilt upload package
+- `.output/trove-extension-0.3.1-firefox.zip` — rebuilt upload package
 - `.output/firefox-mv3/` — unpacked build including generated `manifest.json`
 
 Equivalent manual steps are `npm ci` followed by `npm run zip:firefox`.
@@ -94,7 +94,8 @@ Trove in Firefox permanently you need a copy signed by Mozilla (free).
 
 The manifest declares the data the extension transmits (`browsingActivity` for
 the current page URL and `authenticationInfo` for the Trove token), which AMO
-requires for new extensions. It targets Firefox 140+ so Firefox shows its
+requires for new extensions. It targets Firefox 142+ (the first Android
+release that supports `data_collection_permissions`) so Firefox shows its
 built-in data-collection consent prompt.
 
 ### Sign and install permanently
@@ -106,15 +107,15 @@ built-in data-collection consent prompt.
    ```
 
    This writes to `extension/.output/`:
-   - `trove-extension-0.3.0-firefox.zip` — the add-on to upload
-   - `trove-extension-0.3.0-sources.zip` — source code, if AMO asks for it
+   - `trove-extension-0.3.1-firefox.zip` — the add-on to upload
+   - `trove-extension-0.3.1-sources.zip` — source code, if AMO asks for it
 
 2. Go to [addons.mozilla.org/developers](https://addons.mozilla.org/developers/),
    sign in with a free Mozilla account and click **Submit a New Add-on**.
 3. Choose **On your own** (unlisted / self-distributed — not shown publicly),
-   then upload `trove-extension-0.3.0-firefox.zip`.
+   then upload `trove-extension-0.3.1-firefox.zip`.
 4. AMO asks whether to submit source code because the output is minified —
-   choose **Yes**. Upload `trove-extension-0.3.0-sources.zip` and paste:
+   choose **Yes**. Upload `trove-extension-0.3.1-sources.zip` and paste:
 
    > The extension is built with WXT 0.21.5 (Vite/Rolldown + TypeScript 6.0.3)
    > and React 19, Tailwind CSS v4 and shadcn/ui on the UI SDK base. The output
@@ -123,10 +124,13 @@ built-in data-collection consent prompt.
    > 1. `npm install` (Node.js 24, npm 11)
    > 2. `npm run zip:firefox`
    >
-   > This rebuilds `trove-extension-0.3.0-firefox.zip` in `.output/`. The unpacked
+   > This rebuilds `trove-extension-0.3.1-firefox.zip` in `.output/`. The unpacked
    > build is in `.output/firefox-mv3/`. `npm run build:firefox` builds only the
    > unpacked copy. WXT bundles/minifies `entrypoints/*` and generates
-   > `manifest.json` from `wxt.config.ts`.
+   > `manifest.json` from `wxt.config.ts`. The two "Unsafe assignment to
+   > innerHTML" validation warnings come from React DOM's built-in
+   > `dangerouslySetInnerHTML` handling; the extension never uses
+   > `dangerouslySetInnerHTML` or `innerHTML`.
 
    Give the add-on the name `Trove`, a short summary and select Firefox desktop,
    then submit.

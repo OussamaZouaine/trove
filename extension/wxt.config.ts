@@ -27,17 +27,19 @@ export default defineConfig({
 			"https://trove.up.railway.app/*",
 			"http://localhost:3000/*",
 		],
-		// Firefox needs a stable add-on id to sign the extension. 140+ is the
-		// first version with Firefox's built-in data-collection consent prompt,
-		// which AMO now requires new extensions to use instead of a custom one.
-		// AMO also requires declaring what leaves the browser: the current page
-		// URL when saving and the Trove token that authenticates the request.
+		// Firefox needs a stable add-on id to sign the extension. 142+ is the
+		// first version where Firefox for Android supports the built-in
+		// data-collection consent prompt (`data_collection_permissions`), which
+		// AMO now requires new extensions to use instead of a custom one (desktop
+		// had it in 140). AMO also requires declaring what leaves the browser:
+		// the current page URL when saving and the Trove token that authenticates
+		// the request.
 		...(browser === "firefox"
 			? {
 					browser_specific_settings: {
 						gecko: {
 							id: "trove@personal",
-							strict_min_version: "140.0",
+							strict_min_version: "142.0",
 							data_collection_permissions: {
 								required: ["browsingActivity", "authenticationInfo"],
 							},
