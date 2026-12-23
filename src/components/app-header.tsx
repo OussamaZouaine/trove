@@ -156,14 +156,10 @@ function HeaderActions() {
 			</>
 		);
 	}
-	// The board has its own paste box, so only the "N" shortcut is needed there,
-	// plus the quiet door to today's dig.
-	return (
-		<>
-			{pathname === "/" && <DigEntry />}
-			<NewBookmarkDialog showTrigger={false} />
-		</>
-	);
+	// The board saves from its own field, so it only has the quiet door to
+	// today's dig.
+	if (pathname === "/") return <DigEntry />;
+	return <NewBookmarkDialog showTrigger={false} />;
 }
 
 // Shown on the board only while cards are waiting, so it disappears once done.
