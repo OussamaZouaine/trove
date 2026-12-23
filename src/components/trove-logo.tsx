@@ -1,9 +1,7 @@
-import { useId } from "react";
-
-// Trove's brand mark: a bookmark ribbon whose crown is cut like a faceted gem
-// (a "saved treasure"). The facet lines are a mask rather than colored strokes,
-// so the tile gradient shows through and the mark stays crisp at favicon size.
-// Keep the geometry in sync with `public/trove-mark.svg` and `public/trove-logo.svg`.
+// Trove's brand mark: a bookmark with a face and a gold sparkle, die-cut like
+// the other stickers. Raw colours on purpose: it is artwork, the same in both
+// themes. Keep the geometry in sync with `public/trove-mark.svg` and the two
+// `public/trove-logo*.svg` lockups.
 export function TroveMark({
 	className,
 	title,
@@ -13,12 +11,6 @@ export function TroveMark({
 	// it is decorative and hidden from screen readers.
 	title?: string;
 }) {
-	// `useId` keeps the gradient/mask ids unique when several marks share a page;
-	// strip the punctuation React puts in ids so `url(#...)` resolves reliably.
-	const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-	const tileId = `trove-tile-${id}`;
-	const facetsId = `trove-facets-${id}`;
-
 	return (
 		<svg
 			viewBox="0 0 64 64"
@@ -27,50 +19,44 @@ export function TroveMark({
 			aria-label={title}
 			aria-hidden={title ? undefined : true}
 			focusable="false"
+			stroke="#fff"
+			strokeWidth="5"
+			strokeLinejoin="round"
+			strokeLinecap="round"
+			paintOrder="stroke"
+			style={{ filter: "drop-shadow(0 2px 2px rgb(0 0 0 / 0.22))" }}
 		>
-			<defs>
-				<linearGradient
-					id={tileId}
-					x1="8"
-					y1="4"
-					x2="56"
-					y2="62"
-					gradientUnits="userSpaceOnUse"
-				>
-					<stop stopColor="#8163EA" />
-					<stop offset="1" stopColor="#5B3DC6" />
-				</linearGradient>
-				<mask id={facetsId}>
-					<rect width="64" height="64" fill="#fff" />
-					<g
-						fill="none"
-						stroke="#000"
-						strokeWidth="2"
-						strokeLinecap="round"
-						strokeLinejoin="round"
-					>
-						<path d="M16.5 19.5h31" />
-						<path d="M24 11.5l4.5 8M40 11.5 35.5 19.5" />
-						<path d="M28.5 19.5 32 29l3.5-9.5" />
-					</g>
-				</mask>
-			</defs>
-			<rect width="64" height="64" rx="18" fill={`url(#${tileId})`} />
 			<path
-				fill="#fff"
-				mask={`url(#${facetsId})`}
-				d="M24 11.5h16l7.5 8V51L32 40.5 16.5 51V19.5Z"
+				fill="#4f9dff"
+				d="M13 9h34a3 3 0 0 1 3 3v46L30 46 10 58V12a3 3 0 0 1 3-3z"
+			/>
+			<g stroke="none" fill="#17130f">
+				<circle cx="23" cy="25" r="3.8" />
+				<circle cx="37" cy="25" r="3.8" />
+			</g>
+			<path
+				fill="none"
+				stroke="#17130f"
+				strokeWidth="3.5"
+				d="M24 33q6 6 12 0"
+			/>
+			<path
+				fill="#ffc247"
+				strokeWidth="4"
+				d="M50 3l3.200 7.800L61 14l-7.800 3.200L50 25l-3.200-7.800L39 14l7.800-3.200z"
 			/>
 		</svg>
 	);
 }
 
-// Mark + name, reused by the Settings dialog header and both sign-in layouts.
+// Mark + name, used by both sign-in layouts.
 export function Wordmark() {
 	return (
-		<div className="flex items-center gap-2.5 px-2">
-			<TroveMark className="size-7 shrink-0" />
-			<span className="text-xl font-semibold tracking-tight">Trove</span>
+		<div className="flex items-center gap-2 px-2">
+			<TroveMark className="size-10 shrink-0" />
+			<span className="font-display text-3xl font-black tracking-tight">
+				trove
+			</span>
 		</div>
 	);
 }
