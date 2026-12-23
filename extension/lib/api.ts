@@ -17,7 +17,7 @@ export type StoredConfig = {
 	collectionId: string;
 };
 
-export type Collection = { id: number; name: string };
+export type Collection = { id: number; name: string; color?: string | null };
 
 export type SavedBookmark = {
 	id: number;

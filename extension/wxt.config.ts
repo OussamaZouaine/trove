@@ -23,7 +23,7 @@ export default defineConfig({
 		permissions: ["storage", "activeTab"],
 		// Opens the popup from the keyboard; Enter then saves.
 		commands: {
-			_execute_action: { suggested_key: { default: "Alt+Shift+S" } },
+			_execute_action: { suggested_key: { default: "Alt+Shift+K" } },
 		},
 		// The extension may fetch only these origins. Point it at another server
 		// and that origin has to be added here too.

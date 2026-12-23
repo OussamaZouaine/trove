@@ -79,7 +79,7 @@ Equivalent manual steps are `npm ci` followed by `npm run zip:firefox`.
    mode**, click **Load unpacked** and choose `extension/.output/chrome-mv3`.
 4. Right-click the Trove toolbar icon → **Options**, paste the token and click
    **Connect**.
-5. Open any page and click the Trove icon (or press `Alt+Shift+S`).
+5. Open any page and click the Trove icon (or press `Alt+Shift+K`).
    - Click a collection, or press its number (`0` for none), to save there.
    - **Enter** saves to the one used last; **Ctrl+Enter** (or Ctrl+click) also
      closes the tab.

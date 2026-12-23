@@ -76,7 +76,11 @@ export function CollectionPicker({
 							onPick(String(collection.id), e.ctrlKey || e.metaKey)
 						}
 					>
-						<FolderSticker tone={collection.id} className="size-10" />
+						<FolderSticker
+							color={collection.color}
+							tone={collection.id}
+							className="size-10"
+						/>
 					</Tile>
 				))}
 				{name === "" && (

@@ -27,20 +27,24 @@ function Sticker({
 	);
 }
 
+// Copy of the app's `src/lib/folder-colors.ts`.
 const FOLDER_COLORS = [
-	{ front: "#ffc247", back: "#e59a12" },
-	{ front: "#b7a4fb", back: "#8b73e0" },
-	{ front: "#2fc48d", back: "#1f9a6d" },
-	{ front: "#ff8a7a", back: "#e0604f" },
-	{ front: "#4f9dff", back: "#2b74d1" },
+	{ id: "butter", front: "#ffc247", back: "#e59a12" },
+	{ id: "lilac", front: "#b7a4fb", back: "#8b73e0" },
+	{ id: "mint", front: "#2fc48d", back: "#1f9a6d" },
+	{ id: "coral", front: "#ff8a7a", back: "#e0604f" },
+	{ id: "blue", front: "#4f9dff", back: "#2b74d1" },
+	{ id: "pink", front: "#ff7eb6", back: "#d9588f" },
 ];
 
-// Pass the collection's id so it has the same colour as in the app's sidebar.
+// A collection passes its saved `color`; without one, `tone` (its id) picks.
 export function FolderSticker({
+	color,
 	tone = 0,
 	className,
-}: StickerProps & { tone?: number }) {
-	const { front, back } = FOLDER_COLORS[tone % FOLDER_COLORS.length]!;
+}: Omit<StickerProps, "color"> & { color?: string | null; tone?: number }) {
+	const { front, back } =
+		FOLDER_COLORS.find((c) => c.id === color) ?? FOLDER_COLORS[tone % 5]!;
 	return (
 		<Sticker className={className}>
 			<path
