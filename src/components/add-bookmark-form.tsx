@@ -46,17 +46,21 @@ export function AddBookmarkForm({
 
 	return (
 		<div className="flex w-full flex-col gap-3">
-			<form onSubmit={handleSubmit} className="flex w-full gap-2">
+			<form onSubmit={handleSubmit} className="flex w-full flex-col gap-3">
 				<Input
 					value={url}
 					onChange={(e) => setUrl(e.target.value)}
 					placeholder="Paste a link to save..."
 					aria-label="URL to save"
 					autoFocus={autoFocus}
-					className="h-11 min-w-0 flex-1"
+					className="h-12 rounded-full px-5 text-center text-base font-semibold"
 				/>
-				<Button type="submit" disabled={saving} className="h-11 shrink-0 px-6">
-					{saving ? "Saving..." : "Add"}
+				<Button
+					type="submit"
+					disabled={saving || !url.trim()}
+					className="h-12 rounded-full text-base font-bold"
+				>
+					{saving ? "Saving..." : "Save link"}
 				</Button>
 			</form>
 			{/* role="alert" makes screen readers announce the error when it appears */}

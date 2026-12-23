@@ -2,7 +2,12 @@ import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Check } from "lucide-react";
 import { type FormEvent, type ReactElement, useState } from "react";
-import { FolderSticker, SparkSticker } from "#/components/stickers";
+import {
+	bannerDialogClass,
+	DialogBanner,
+	dialogTitleClass,
+} from "#/components/dialog-banner";
+import { FolderSticker } from "#/components/stickers";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -98,20 +103,15 @@ function CollectionDialog({
 			}}
 		>
 			<DialogTrigger render={children} />
-			<DialogContent className="gap-0 overflow-hidden rounded-[28px] p-0 sm:max-w-sm">
+			<DialogContent className={bannerDialogClass}>
 				<form onSubmit={handleSubmit} className="flex flex-col">
 					{/* The folder being made, in the picked colour. */}
-					<div
-						className="relative flex h-36 items-center justify-center transition-colors"
-						style={{ backgroundColor: `${front}38` }}
-					>
-						<SparkSticker className="absolute top-5 left-8 size-9 -rotate-12" />
-						<SparkSticker className="absolute right-12 bottom-4 size-6 rotate-12" />
+					<DialogBanner style={{ backgroundColor: `${front}38` }}>
 						<FolderSticker color={color} className="size-28 -rotate-6" />
-					</div>
+					</DialogBanner>
 					<div className="flex flex-col gap-5 p-6">
 						<div className="flex flex-col gap-1 text-center">
-							<DialogTitle className="font-display text-2xl font-black tracking-tight">
+							<DialogTitle className={dialogTitleClass}>
 								{collection ? "Edit collection" : "New collection"}
 							</DialogTitle>
 							<DialogDescription>

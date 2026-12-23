@@ -11,6 +11,7 @@ import {
 	X,
 } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { StickerAlertContent } from "#/components/sticker-alert";
 import {
 	BoxSticker,
 	DoorSticker,
@@ -19,18 +20,9 @@ import {
 	PaletteSticker,
 	PuzzleSticker,
 	SparkSticker,
+	TrashSticker,
 } from "#/components/stickers";
-import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-	AlertDialogTrigger,
-} from "#/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogTrigger } from "#/components/ui/alert-dialog";
 import { Button, buttonVariants } from "#/components/ui/button";
 import {
 	Dialog,
@@ -844,32 +836,15 @@ function RevokeToken({ id, name }: { id: number; name: string }) {
 			>
 				<Trash2 aria-hidden="true" />
 			</AlertDialogTrigger>
-			<AlertDialogContent>
-				<AlertDialogHeader>
-					<AlertDialogTitle>Revoke this token?</AlertDialogTitle>
-					<AlertDialogDescription>
-						"{name}" stops working immediately. Any extension using it will need
-						a new token.
-					</AlertDialogDescription>
-				</AlertDialogHeader>
-				{error && (
-					<p role="alert" className="text-sm font-medium text-destructive">
-						{error}
-					</p>
-				)}
-				<AlertDialogFooter>
-					<AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-					{/* UI SDK actions don't close the dialog on click, so `handleDelete`
-					    closes it only once the request succeeds. */}
-					<AlertDialogAction
-						variant="destructive"
-						disabled={busy}
-						onClick={handleDelete}
-					>
-						{busy ? "Revoking..." : "Revoke"}
-					</AlertDialogAction>
-				</AlertDialogFooter>
-			</AlertDialogContent>
+			<StickerAlertContent
+				art={<KeySticker className="size-24 -rotate-6" />}
+				title="Revoke this token?"
+				description={`"${name}" stops working immediately. Any extension using it will need a new token.`}
+				error={error}
+				busy={busy}
+				confirmLabel={busy ? "Revoking..." : "Revoke"}
+				onConfirm={handleDelete}
+			/>
 		</AlertDialog>
 	);
 }
@@ -1006,17 +981,18 @@ function DeleteAllData() {
 					>
 						Delete everything
 					</AlertDialogTrigger>
-					<AlertDialogContent>
-						<AlertDialogHeader>
-							<AlertDialogTitle>Delete all bookmarks?</AlertDialogTitle>
-							<AlertDialogDescription>
-								Every saved bookmark will be permanently deleted. Your
-								collections stay, but they will be empty. There is no undo, so
-								export first if you might want them back.
-							</AlertDialogDescription>
-						</AlertDialogHeader>
+					<StickerAlertContent
+						art={<TrashSticker className="size-24 -rotate-6" />}
+						title="Delete all bookmarks?"
+						description="Every saved bookmark will be permanently deleted. Your collections stay, but they will be empty. There is no undo, so export first if you might want them back."
+						error={error}
+						busy={busy}
+						confirmLabel={busy ? "Deleting..." : "Delete everything"}
+						confirmDisabled={!confirmed}
+						onConfirm={handleDelete}
+					>
 						<div className="flex flex-col gap-2">
-							<Label htmlFor="confirm-delete">
+							<Label htmlFor="confirm-delete" className="justify-center">
 								Type {CONFIRM_WORD} to confirm
 							</Label>
 							<Input
@@ -1026,30 +1002,10 @@ function DeleteAllData() {
 								autoComplete="off"
 								autoCapitalize="off"
 								spellCheck={false}
-								className="h-11"
+								className="h-12 rounded-full text-center text-base font-semibold"
 							/>
-							{error && (
-								<p
-									role="alert"
-									className="text-sm font-medium text-destructive"
-								>
-									{error}
-								</p>
-							)}
 						</div>
-						<AlertDialogFooter>
-							<AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-							{/* UI SDK actions don't close the dialog on click; we close it
-							    ourselves once the delete succeeds. */}
-							<AlertDialogAction
-								variant="destructive"
-								disabled={!confirmed || busy}
-								onClick={handleDelete}
-							>
-								{busy ? "Deleting..." : "Delete everything"}
-							</AlertDialogAction>
-						</AlertDialogFooter>
-					</AlertDialogContent>
+					</StickerAlertContent>
 				</AlertDialog>
 			</div>
 			{deleted !== null && (

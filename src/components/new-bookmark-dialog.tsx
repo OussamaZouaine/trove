@@ -1,10 +1,15 @@
 import { useState } from "react";
 import { AddBookmarkForm } from "#/components/add-bookmark-form";
 import {
+	bannerDialogClass,
+	DialogBanner,
+	dialogTitleClass,
+} from "#/components/dialog-banner";
+import { BookmarkSticker } from "#/components/stickers";
+import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
-	DialogHeader,
 	DialogTitle,
 } from "#/components/ui/dialog";
 import { useShortcut } from "#/hooks/use-shortcut";
@@ -18,14 +23,19 @@ export function NewBookmarkDialog() {
 
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
-			<DialogContent className="sm:max-w-lg">
-				<DialogHeader>
-					<DialogTitle>New bookmark</DialogTitle>
-					<DialogDescription>
-						Paste any link. Videos get a player, pages get a preview.
-					</DialogDescription>
-				</DialogHeader>
-				<AddBookmarkForm autoFocus onAdded={() => setOpen(false)} />
+			<DialogContent className={bannerDialogClass}>
+				<DialogBanner className="bg-brand-soft">
+					<BookmarkSticker className="size-24 -rotate-6" />
+				</DialogBanner>
+				<div className="flex min-w-0 flex-col gap-4 p-6">
+					<div className="flex flex-col gap-1 text-center">
+						<DialogTitle className={dialogTitleClass}>New bookmark</DialogTitle>
+						<DialogDescription>
+							Paste any link. Videos get a player, pages get a preview.
+						</DialogDescription>
+					</div>
+					<AddBookmarkForm autoFocus onAdded={() => setOpen(false)} />
+				</div>
 			</DialogContent>
 		</Dialog>
 	);

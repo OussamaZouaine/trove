@@ -1,16 +1,8 @@
 import { Trash2 } from "lucide-react";
 import { type ReactElement, useState } from "react";
-import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-	AlertDialogTrigger,
-} from "#/components/ui/alert-dialog";
+import { StickerAlertContent } from "#/components/sticker-alert";
+import { TrashSticker } from "#/components/stickers";
+import { AlertDialog, AlertDialogTrigger } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
 
 // The trash button + confirmation dialog for deleting a collection. (Deleting a
@@ -88,33 +80,20 @@ export function ConfirmDeleteDialog({
 					)
 				}
 			/>
-			<AlertDialogContent>
-				<AlertDialogHeader>
-					<AlertDialogTitle>{title}</AlertDialogTitle>
-					<AlertDialogDescription>{description}</AlertDialogDescription>
-				</AlertDialogHeader>
+			<StickerAlertContent
+				art={<TrashSticker className="size-24 -rotate-6" />}
+				title={title}
+				description={description}
+				error={error}
+				busy={deleting}
+				confirmLabel={deleting ? "Deleting..." : "Delete"}
+				onConfirm={handleConfirm}
+			>
 				{/* Clamped to two lines so a very long name can't stretch the dialog. */}
-				<p className="line-clamp-2 rounded-lg bg-muted px-3 py-2 text-sm font-medium break-words">
+				<p className="line-clamp-2 rounded-2xl bg-muted px-4 py-2.5 text-center text-sm font-semibold break-words">
 					{subject}
 				</p>
-				{error && (
-					<p role="alert" className="text-sm font-medium text-destructive">
-						{error}
-					</p>
-				)}
-				<AlertDialogFooter>
-					<AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
-					{/* UI SDK buttons don't close the dialog on click, so `handleConfirm`
-					    closes it only once the delete succeeds. */}
-					<AlertDialogAction
-						variant="destructive"
-						disabled={deleting}
-						onClick={handleConfirm}
-					>
-						{deleting ? "Deleting..." : "Delete"}
-					</AlertDialogAction>
-				</AlertDialogFooter>
-			</AlertDialogContent>
+			</StickerAlertContent>
 		</AlertDialog>
 	);
 }

@@ -260,3 +260,13 @@ export function GemSticker(props: StickerProps) {
 		</Sticker>
 	);
 }
+
+export function TrashSticker(props: StickerProps) {
+	return (
+		<Sticker {...props}>
+			<path fill="#ff6b6b" d="M14 20h36l-3 33a5 5 0 01-5 4H22a5 5 0 01-5-4z" />
+			<path fill="#ff8f8f" d="M10 12h13l3-5h12l3 5h13v9H10z" />
+			<path fill="none" strokeWidth="4" d="M26 30v17M38 30v17" />
+		</Sticker>
+	);
+}
