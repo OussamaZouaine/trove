@@ -1,6 +1,12 @@
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { z } from "zod";
+import {
+	BookmarkSticker,
+	FolderSticker,
+	SearchSticker,
+	StarSticker,
+} from "#/components/stickers";
 import { Wordmark } from "#/components/trove-logo";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -69,14 +75,22 @@ function SignInPage() {
 	return (
 		<main className="flex min-h-screen bg-background">
 			<BrandPanel />
-			<div className="flex flex-1 items-center justify-center p-6">
-				<div className="flex w-full max-w-sm flex-col gap-8">
+			<div className="relative flex flex-1 items-center justify-center overflow-hidden p-6">
+				{/* Scattered in the corners, clear of the form. Hidden on short or
+				    narrow screens, where they would sit behind it. */}
+				<div className="pointer-events-none hidden [@media(min-height:700px)]:sm:block">
+					<BookmarkSticker className="absolute top-12 right-14 size-16 rotate-12" />
+					<StarSticker className="absolute top-28 left-10 size-12 -rotate-12" />
+					<FolderSticker className="absolute bottom-16 left-16 size-16 -rotate-6" />
+					<SearchSticker className="absolute right-10 bottom-24 size-14 rotate-6" />
+				</div>
+				<div className="relative flex w-full max-w-sm flex-col gap-8">
 					{/* The brand panel is hidden on small screens, so the logo moves here. */}
 					<div className="-ml-2 lg:hidden">
 						<Wordmark />
 					</div>
 					<div className="flex flex-col gap-2">
-						<h1 className="text-3xl font-semibold tracking-tight">
+						<h1 className="font-display text-3xl font-black tracking-tight">
 							Welcome back
 						</h1>
 						<p className="text-muted-foreground">
@@ -96,7 +110,7 @@ function SignInPage() {
 								autoFocus
 								value={email}
 								onChange={(e) => setEmail(e.target.value)}
-								className="h-11 rounded-lg"
+								className="h-11"
 							/>
 						</div>
 						<div className="flex flex-col gap-2">
@@ -108,7 +122,7 @@ function SignInPage() {
 								required
 								value={password}
 								onChange={(e) => setPassword(e.target.value)}
-								className="h-11 rounded-lg"
+								className="h-11"
 							/>
 						</div>
 						{/* role="alert" makes screen readers announce the error. */}
@@ -162,7 +176,7 @@ function BrandPanel() {
 			</div>
 
 			<div className="flex flex-col gap-4">
-				<p className="text-5xl leading-[1.05] font-semibold tracking-tight">
+				<p className="font-display text-5xl leading-[1.05] font-black tracking-tight">
 					Close the tab.
 					<br />
 					Keep the find.

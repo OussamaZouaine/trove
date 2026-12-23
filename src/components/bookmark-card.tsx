@@ -1,23 +1,20 @@
-import { Check, Folder, ImageOff, Play } from "lucide-react";
-import { useState } from "react";
-import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
-import { MoveToCollection } from "#/components/move-to-collection";
-import { SummarizeBookmarkButton } from "#/components/summarize-bookmark-button";
+import { Check, Folder, Play } from "lucide-react";
+import { BookmarkActions } from "#/components/bookmark-actions";
+import { coverTint, StickerCover } from "#/components/stickers";
 import { VideoDialog } from "#/components/video-dialog";
 // `import type` is erased at build time. That matters here: the schema file
 // pulls in drizzle and must never end up in the browser bundle, but a type
 // import costs nothing at runtime.
 import type { bookmarks } from "#/db/schema.server";
+import { useBrokenImage } from "#/hooks/use-broken-image";
 import { getDomain } from "#/lib/domain";
 
 // The row type, derived from the table definition so the card can never
 // drift from the database columns.
 type Bookmark = typeof bookmarks.$inferSelect;
 
-// Shared by every card: hairline border, 16px corners, `overflow-hidden` so the
-// image is clipped to the rounded corners.
-const cardClass =
-	"flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground";
+// `card-surface` and `card-media` are in styles.css.
+const cardClass = "card-surface flex h-full flex-col";
 
 // A hairline inside the image edge keeps bright previews from bleeding into the
 // card surface. Pure black/white at 10% (not a tinted neutral, which picks up
@@ -77,7 +74,7 @@ export function BookmarkCard({
 	// <a> is invalid HTML and would also trigger the link when clicked.
 	// `relative` makes this wrapper the anchor for the `absolute` pieces.
 	return (
-		<div className="relative h-full">
+		<div className="group/item relative h-full">
 			{card}
 			{selection ? (
 				// Select mode: one transparent button covers the whole card, so a
@@ -88,14 +85,14 @@ export function BookmarkCard({
 					aria-pressed={selection.selected}
 					aria-label={`Select ${bookmark.title ?? bookmark.url}`}
 					onClick={selection.onToggle}
-					className={`absolute inset-0 z-10 rounded-2xl transition-colors ${
+					className={`absolute inset-0 z-10 rounded-[26px] transition-colors ${
 						selection.selected
 							? "bg-brand/10 ring-2 ring-brand ring-inset"
 							: "hover:bg-foreground/5"
 					}`}
 				>
 					<span
-						className={`absolute top-2 left-2 flex size-6 items-center justify-center rounded-full border-2 ${
+						className={`absolute top-4 left-4 flex size-6 items-center justify-center rounded-full border-2 ${
 							selection.selected
 								? "border-brand bg-brand text-white"
 								: "border-white bg-black/30"
@@ -107,15 +104,12 @@ export function BookmarkCard({
 					</span>
 				</button>
 			) : (
-				<div className="absolute top-2 right-2 flex items-start gap-1">
-					<SummarizeBookmarkButton bookmark={bookmark} />
-					<MoveToCollection
-						bookmarkId={bookmark.id}
-						collectionId={bookmark.collectionId}
-					/>
-					<DeleteBookmarkButton
-						id={bookmark.id}
-						title={bookmark.title ?? bookmark.url}
+				// Hidden at rest with a mouse; always there on touch screens, on
+				// keyboard focus and while its menu is open.
+				<div className="absolute top-3.5 right-3.5 opacity-0 transition-opacity group-hover/item:opacity-100 has-focus-visible:opacity-100 has-data-popup-open:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none">
+					<BookmarkActions
+						bookmark={bookmark}
+						className="bg-background/90 shadow-sm"
 					/>
 				</div>
 			)}
@@ -142,16 +136,15 @@ export function KindTag({ kind }: { kind: "video" | "link" }) {
 	);
 }
 
-// A quiet outlined pill with a folder icon: which collection this bookmark is in.
-// Outlined (not filled) so it doesn't compete with the coloured kind tag beside
-// it. It is plain text, not a link, because a link card is itself one big <a>
-// and links can't nest. `min-w-0` + `truncate` keep a long name from stretching
-// the card.
+// A quiet grey pill with a folder icon: which collection this bookmark is in.
+// Grey so it doesn't compete with the coloured kind tag beside it. It is plain
+// text, not a link, because a link card is itself one big <a> and links can't
+// nest. `min-w-0` + `truncate` keep a long name from stretching the card.
 export function CollectionTag({ name }: { name: string }) {
 	return (
 		<span
 			title={`Collection: ${name}`}
-			className="inline-flex h-6 max-w-40 min-w-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium text-muted-foreground"
+			className="inline-flex h-6 max-w-40 min-w-0 items-center gap-1.5 rounded-full bg-muted px-2.5 text-xs font-medium text-muted-foreground"
 		>
 			<Folder className="size-3 shrink-0" aria-hidden="true" />
 			<span className="truncate">{name}</span>
@@ -186,13 +179,13 @@ function YoutubeCard({
 				<button
 					type="button"
 					aria-label={`Play video: ${title}`}
-					className="group relative block aspect-video w-full bg-muted"
+					className="card-media group relative block aspect-video w-full bg-muted"
 				>
 					{bookmark.image && (
 						<img
 							src={bookmark.image}
 							alt=""
-							className={`size-full object-cover ${imageOutline}`}
+							className={`size-full rounded-[19px] object-cover ${imageOutline}`}
 							loading="lazy"
 						/>
 					)}
@@ -208,7 +201,7 @@ function YoutubeCard({
 					</span>
 				</button>
 			</VideoDialog>
-			<div className="flex flex-1 flex-col gap-2.5 p-4">
+			<div className="flex flex-1 flex-col gap-2.5 px-2.5 pt-3 pb-1.5">
 				<div className="flex flex-wrap items-center gap-2">
 					<KindTag kind="video" />
 					{collectionName && <CollectionTag name={collectionName} />}
@@ -254,8 +247,8 @@ function LinkCard({
 }) {
 	// Images can fail even when we have a URL (deleted, hotlink-blocked), so
 	// we track failures and swap in the placeholder.
-	const [imageFailed, setImageFailed] = useState(false);
-	const showImage = bookmark.image && !imageFailed;
+	const { broken, imageProps } = useBrokenImage();
+	const showImage = bookmark.image && !broken;
 	// getMetadata falls back to a 128px favicon when a site has no preview image.
 	// Stretched over a 16:9 slot it turns into a blurry blob, so we show it at
 	// its natural small size, centered on a neutral background instead.
@@ -269,21 +262,21 @@ function LinkCard({
 			// noopener: the new page can't access `window.opener`.
 			// noreferrer: don't tell the target site which page sent the visitor.
 			rel="noopener noreferrer"
-			className={`${cardClass} group transition-colors hover:border-brand/40`}
+			className={`${cardClass} group transition-[background-color,scale] duration-210 ease-release hover:bg-muted/60 active:scale-[0.98]`}
 		>
 			{showImage && isFavicon ? (
-				// A favicon stretched over 16:9 is mostly empty grey. Give it a
-				// compact masthead with the icon aligned to the text below, so the
-				// card's action buttons have room on the right; real screenshots
-				// keep the full 16:9 crop.
-				<div className="flex h-24 w-full items-center justify-start bg-muted px-4">
-					<span className="flex size-16 items-center justify-center rounded-2xl bg-background p-2 shadow-sm ring-1 ring-border/60">
+				// A favicon stretched over 16:9 is a blur, so it sits at its own
+				// size on a tinted cover.
+				<div
+					className={`card-media flex aspect-video w-full items-center justify-center ${coverTint(getDomain(bookmark.url))}`}
+				>
+					<span className="flex size-16 items-center justify-center rounded-2xl bg-card p-2 shadow-sm">
 						<img
 							src={bookmark.image ?? undefined}
 							alt=""
 							className="size-full rounded-lg object-contain"
 							loading="lazy"
-							onError={() => setImageFailed(true)}
+							{...imageProps}
 						/>
 					</span>
 				</div>
@@ -292,18 +285,19 @@ function LinkCard({
 					src={bookmark.image ?? undefined}
 					alt=""
 					// Empty alt: the image is decorative, the title below says it all.
-					className={`aspect-video w-full object-cover ${imageOutline}`}
+					className={`aspect-video w-full rounded-[19px] object-cover ${imageOutline}`}
 					loading="lazy"
 					// Many sites block hotlinked images based on the Referer header.
 					referrerPolicy="no-referrer"
-					onError={() => setImageFailed(true)}
+					{...imageProps}
 				/>
 			) : (
-				<div className="flex aspect-video w-full items-center justify-center bg-muted text-muted-foreground">
-					<ImageOff className="size-8" aria-hidden="true" />
-				</div>
+				<StickerCover
+					seed={getDomain(bookmark.url)}
+					className="card-media aspect-video w-full"
+				/>
 			)}
-			<div className="flex flex-1 flex-col gap-2.5 p-4">
+			<div className="flex flex-1 flex-col gap-2.5 px-2.5 pt-3 pb-1.5">
 				<div className="flex flex-wrap items-center gap-2">
 					<KindTag kind="link" />
 					{collectionName && <CollectionTag name={collectionName} />}

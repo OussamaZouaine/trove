@@ -2,6 +2,7 @@ import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { FolderInput } from "lucide-react";
 import { useState } from "react";
+import { menuRowClass } from "#/components/bookmark-actions";
 import { CollectionPicker } from "#/components/collection-picker";
 import { Button } from "#/components/ui/button";
 import { setBookmarkCollection } from "#/server/collections";
@@ -9,7 +10,7 @@ import { setBookmarkCollection } from "#/server/collections";
 // Used only to show the current collection's name in the button's label.
 const layoutRoute = getRouteApi("/_app");
 
-// The folder button on a card: an icon button that opens the searchable
+// The collection row in a bookmark's menu: it opens the searchable
 // CollectionPicker and moves this one bookmark to what you pick.
 export function MoveToCollection({
 	bookmarkId,
@@ -49,28 +50,22 @@ export function MoveToCollection({
 			onPick={handlePick}
 			disabled={moving}
 		>
-			{/* Colour tells the state: purple when the bookmark is in a collection,
-			    red when the last move failed. */}
 			<Button
 				type="button"
-				variant="secondary"
-				size="icon"
+				variant="ghost"
 				disabled={moving}
 				aria-label={
 					currentName
 						? `Collection: ${currentName}. Change`
 						: "Move to collection"
 				}
-				title={error || currentName || "Move to collection"}
-				className={`bg-background/90 shadow-sm hover:bg-accent ${
-					error
-						? "text-destructive"
-						: collectionId === null
-							? "text-muted-foreground"
-							: "text-brand"
-				}`}
+				title={error || undefined}
+				className={`${menuRowClass} ${error ? "text-destructive" : ""}`}
 			>
 				<FolderInput aria-hidden="true" />
+				<span className="min-w-0 truncate">
+					{error || currentName || "Move to collection"}
+				</span>
 			</Button>
 		</CollectionPicker>
 	);

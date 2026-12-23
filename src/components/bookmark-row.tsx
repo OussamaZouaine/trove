@@ -1,26 +1,25 @@
-import { Check, Folder, ImageOff, Play } from "lucide-react";
-import { useState } from "react";
+import { Check, Folder, Play } from "lucide-react";
+import { BookmarkActions } from "#/components/bookmark-actions";
 import {
 	imageOutline,
 	KindTag,
 	type Selection,
 } from "#/components/bookmark-card";
-import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
-import { MoveToCollection } from "#/components/move-to-collection";
-import { SummarizeBookmarkButton } from "#/components/summarize-bookmark-button";
+import { coverTint } from "#/components/stickers";
 import { VideoDialog } from "#/components/video-dialog";
 import type { bookmarks } from "#/db/schema.server";
+import { useBrokenImage } from "#/hooks/use-broken-image";
 import { getDomain } from "#/lib/domain";
 
 type Bookmark = typeof bookmarks.$inferSelect;
 
 // One bookmark as a compact row (the board's "List" view): small thumbnail,
-// title and details, a kind tag and the same two actions as the card.
+// title and details, a kind tag and the same actions menu as the card.
 //
 // Layout idea: the thumbnail + text are ONE link, and the tag and buttons are
 // SIBLINGS of it in a flex row. A <button> inside an <a> is invalid HTML (the
-// same reason BookmarkCard keeps its controls outside the link). The tag and
-// action columns have fixed widths, so they line up from row to row.
+// same reason BookmarkCard keeps its controls outside the link). The tag column
+// has a fixed width, so it lines up from row to row.
 export function BookmarkRow({
 	bookmark,
 	collectionName,
@@ -142,19 +141,10 @@ export function BookmarkRow({
 			<div className="hidden w-20 shrink-0 sm:flex">
 				<KindTag kind={isVideo ? "video" : "link"} />
 			</div>
-			{/* Min width (not fixed) because the delete button grows into a
-			    "Delete? Yes / No" confirm in place. */}
-			<div className="flex min-w-26 shrink-0 items-center justify-end gap-1">
-				<SummarizeBookmarkButton bookmark={bookmark} />
-				<MoveToCollection
-					bookmarkId={bookmark.id}
-					collectionId={bookmark.collectionId}
-				/>
-				<DeleteBookmarkButton
-					id={bookmark.id}
-					title={bookmark.title ?? bookmark.url}
-				/>
-			</div>
+			<BookmarkActions
+				bookmark={bookmark}
+				className="bg-transparent text-muted-foreground"
+			/>
 			{selection && (
 				// Same trick as the card: one transparent button over the whole row,
 				// so a click anywhere toggles the row instead of opening the link.
@@ -183,21 +173,23 @@ function Thumb({
 	bookmark: Bookmark;
 	isVideo: boolean;
 }) {
-	const [failed, setFailed] = useState(false);
-	const showImage = bookmark.image && !failed;
+	const { broken, imageProps } = useBrokenImage();
+	const showImage = bookmark.image && !broken;
 	// Favicons are tiny; stretched over the thumbnail they go blurry, so they
 	// are shown small and centered (same rule as the grid card).
 	const isFavicon = bookmark.image?.includes("google.com/s2/favicons");
 
 	return (
-		<span className="relative flex aspect-video w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground sm:w-32">
+		<span
+			className={`relative flex aspect-video w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl sm:w-32 ${coverTint(getDomain(bookmark.url))}`}
+		>
 			{showImage && isFavicon ? (
 				<img
 					src={bookmark.image ?? undefined}
 					alt=""
 					className="size-8 rounded-md"
 					loading="lazy"
-					onError={() => setFailed(true)}
+					{...imageProps}
 				/>
 			) : showImage ? (
 				<img
@@ -206,10 +198,16 @@ function Thumb({
 					className={`size-full object-cover ${imageOutline}`}
 					loading="lazy"
 					referrerPolicy="no-referrer"
-					onError={() => setFailed(true)}
+					{...imageProps}
 				/>
 			) : (
-				<ImageOff className="size-6" aria-hidden="true" />
+				// Too small for a sticker: the site's initial does the job.
+				<span
+					className="font-display text-xl font-black uppercase"
+					aria-hidden="true"
+				>
+					{getDomain(bookmark.url).charAt(0)}
+				</span>
 			)}
 			{isVideo && (
 				<span className="absolute inset-0 flex items-center justify-center bg-black/20">

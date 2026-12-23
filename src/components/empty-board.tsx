@@ -1,4 +1,4 @@
-import { TroveMark } from "#/components/trove-logo";
+import { BookmarkSticker } from "#/components/stickers";
 
 // Shown on the board when nothing is saved at all (the "Board screen · empty"
 // design). It replaces the "Recently saved" list and filters, which would only
@@ -6,9 +6,7 @@ import { TroveMark } from "#/components/trove-logo";
 export function EmptyBoard() {
 	return (
 		<section className="flex flex-col items-center gap-4 px-4 py-16 text-center">
-			<span className="flex size-18 items-center justify-center rounded-full bg-brand-soft">
-				<TroveMark className="size-11" />
-			</span>
+			<BookmarkSticker className="size-24 -rotate-6" />
 			<div className="flex max-w-sm flex-col gap-1.5">
 				<h2 className="text-xl font-semibold tracking-tight">
 					Nothing saved yet

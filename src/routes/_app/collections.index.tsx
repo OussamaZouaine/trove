@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { DeleteCollectionButton } from "#/components/delete-collection-button";
 import { NewCollectionDialog } from "#/components/new-collection-dialog";
+import { coverTint, StickerCover } from "#/components/stickers";
+import { useBrokenImage } from "#/hooks/use-broken-image";
 import { getCollections } from "#/server/collections";
 
 // CONCEPT: this route has a loader (like the board) but no search params. The
@@ -18,7 +20,9 @@ function CollectionsPage() {
 	return (
 		<div className="flex flex-col gap-8">
 			<header className="flex flex-col gap-1.5">
-				<h1 className="text-3xl font-semibold tracking-tight">Collections</h1>
+				<h1 className="font-display text-3xl font-black tracking-tight">
+					Collections
+				</h1>
 				<p className="text-sm text-muted-foreground">
 					Group related bookmarks so you can find a whole topic at once.
 				</p>
@@ -48,30 +52,27 @@ function CollectionCard({ collection }: { collection: Collection }) {
 			<Link
 				to="/collections/$id"
 				params={{ id: String(collection.id) }}
-				className="block overflow-hidden rounded-2xl border bg-card transition-colors hover:border-brand/40"
+				className="card-surface block transition-[background-color,scale] duration-210 ease-release hover:bg-muted/60 active:scale-[0.98]"
 			>
 				{/* Cover mosaic: a 3x2 grid where the first image takes the left two
 				    columns and both rows, and the next two stack on the right. Missing
-				    images leave a neutral tile, so the shape never changes. */}
-				<div className="grid h-40 grid-cols-3 grid-rows-2 gap-px bg-border">
-					{[0, 1, 2].map((slot) => (
-						<div
-							key={slot}
-							className={`overflow-hidden bg-muted ${slot === 0 ? "col-span-2 row-span-2" : ""}`}
-						>
-							{covers[slot] && (
-								<img
-									src={covers[slot]}
-									alt=""
-									className="size-full object-cover"
-									loading="lazy"
-									referrerPolicy="no-referrer"
-								/>
-							)}
-						</div>
-					))}
-				</div>
-				<div className="flex flex-col gap-0.5 p-4">
+				    images leave a tinted tile, so the shape never changes; with no
+				    images at all it is one sticker cover. */}
+				{covers.length === 0 ? (
+					<StickerCover seed={collection.name} className="card-media h-40" />
+				) : (
+					<div className="card-media grid h-40 grid-cols-3 grid-rows-2 gap-0.5">
+						{[0, 1, 2].map((slot) => (
+							<div
+								key={slot}
+								className={`overflow-hidden ${coverTint(collection.name)} ${slot === 0 ? "col-span-2 row-span-2" : ""}`}
+							>
+								{covers[slot] && <CoverImage src={covers[slot]} />}
+							</div>
+						))}
+					</div>
+				)}
+				<div className="flex flex-col gap-0.5 px-2.5 pt-3 pb-1.5">
 					<h2 className="truncate text-base font-semibold tracking-tight">
 						{collection.name}
 					</h2>
@@ -82,7 +83,7 @@ function CollectionCard({ collection }: { collection: Collection }) {
 					</p>
 				</div>
 			</Link>
-			<div className="absolute top-2 right-2">
+			<div className="absolute top-3.5 right-3.5">
 				<DeleteCollectionButton
 					id={collection.id}
 					name={collection.name}
@@ -90,6 +91,22 @@ function CollectionCard({ collection }: { collection: Collection }) {
 				/>
 			</div>
 		</div>
+	);
+}
+
+// A mosaic picture that leaves its tinted tile showing if it fails to load.
+function CoverImage({ src }: { src: string }) {
+	const { broken, imageProps } = useBrokenImage();
+	if (broken) return null;
+	return (
+		<img
+			src={src}
+			alt=""
+			className="size-full object-cover"
+			loading="lazy"
+			referrerPolicy="no-referrer"
+			{...imageProps}
+		/>
 	);
 }
 
@@ -102,7 +119,7 @@ function NewCollectionTile() {
 		<NewCollectionDialog>
 			<button
 				type="button"
-				className="flex h-full min-h-56 w-full flex-col items-center justify-center gap-3 rounded-2xl border border-dashed bg-muted/50 p-6 text-center transition-colors hover:border-brand/50 hover:bg-brand-soft"
+				className="flex h-full min-h-56 w-full flex-col items-center justify-center gap-3 rounded-[26px] border-2 border-dashed bg-muted/50 p-6 text-center transition-colors hover:border-brand/50 hover:bg-brand-soft"
 			>
 				<span className="flex size-10 items-center justify-center rounded-full bg-brand-soft text-brand">
 					<Plus className="size-5" aria-hidden="true" />
