@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AddBookmarkForm } from "#/components/add-bookmark-form";
 import { Button } from "#/components/ui/button";
 import {
@@ -10,6 +10,7 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "#/components/ui/dialog";
+import { useShortcut } from "#/hooks/use-shortcut";
 
 // The header's "New bookmark" button: it opens a small dialog with the same
 // form as the board's panel, so a link can be saved from any page without
@@ -28,30 +29,7 @@ export function NewBookmarkDialog({
 }) {
 	const [open, setOpen] = useState(false);
 
-	useEffect(() => {
-		function handleKeyDown(event: KeyboardEvent) {
-			if (event.defaultPrevented || event.repeat || event.isComposing) return;
-			if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
-				return;
-			}
-			if (event.key.toLowerCase() !== "n") return;
-			if (isTypingTarget(event.target)) return;
-			if (open) return;
-			// Another modal, menu or popover owns the keyboard right now.
-			if (
-				document.querySelector(
-					'[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
-				)
-			) {
-				return;
-			}
-			event.preventDefault();
-			setOpen(true);
-		}
-
-		window.addEventListener("keydown", handleKeyDown);
-		return () => window.removeEventListener("keydown", handleKeyDown);
-	}, [open]);
+	useShortcut("n", () => setOpen(true));
 
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
@@ -93,10 +71,4 @@ export function NewBookmarkDialog({
 			</DialogContent>
 		</Dialog>
 	);
-}
-
-function isTypingTarget(target: EventTarget | null): boolean {
-	if (!(target instanceof HTMLElement)) return false;
-	if (target.isContentEditable) return true;
-	return Boolean(target.closest("input, textarea, select"));
 }

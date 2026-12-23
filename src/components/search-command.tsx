@@ -103,7 +103,7 @@ export function SearchCommand({
 
 	// Global shortcut: `Cmd + K` on Apple platforms, `Ctrl + K` elsewhere.
 	// Toggles closed while open; does not stack on top of another modal (the
-	// same guard the N shortcut uses in new-bookmark-dialog.tsx).
+	// same guard single-key shortcuts use in hooks/use-shortcut.ts).
 	useEffect(() => {
 		function handleKeyDown(event: KeyboardEvent) {
 			if (event.defaultPrevented || event.repeat || event.isComposing) return;

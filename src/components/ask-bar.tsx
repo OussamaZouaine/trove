@@ -1,9 +1,10 @@
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { X } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { useSearchText } from "#/hooks/use-search-text";
+import { useShortcut } from "#/hooks/use-shortcut";
 import { readAsk } from "#/lib/wall";
 import { addBookmark } from "#/server/bookmarks";
 
@@ -25,6 +26,9 @@ export function AskBar({
 		readAsk(next) === "link" ? "" : next.trim().slice(0, 100),
 	);
 	const kind = readAsk(text);
+	const input = useRef<HTMLInputElement>(null);
+	// Selected, so typing replaces an old search and a paste replaces it too.
+	useShortcut("/", () => input.current?.select());
 
 	async function save() {
 		setError("");
@@ -48,22 +52,32 @@ export function AskBar({
 					// Enter saves only an unmistakable link: "node.js" is a search.
 					if (kind === "link" && !saving) save();
 				}}
-				className="flex items-center gap-2 border-b-[3px] border-foreground pb-2 transition-colors focus-within:border-brand"
+				className="group flex items-center gap-2 border-b-[3px] border-foreground pb-2 transition-colors focus-within:border-brand"
 			>
 				<input
+					ref={input}
 					value={text}
 					onChange={(e) => {
 						setText(e.target.value);
 						setError("");
 					}}
 					onKeyDown={(e) => {
-						if (e.key === "Escape" && text) clear();
+						if (e.key !== "Escape") return;
+						// First Escape empties the field, the next one leaves it.
+						if (text) clear();
+						else e.currentTarget.blur();
 					}}
 					placeholder="Find it, or paste it…"
 					aria-label="Search your bookmarks, or paste a link to save"
+					aria-keyshortcuts="/"
 					autoComplete="off"
 					className="h-12 min-w-0 flex-1 bg-transparent font-display text-2xl font-black tracking-tight outline-none placeholder:text-muted-foreground/70 sm:h-14 sm:text-4xl lg:text-5xl"
 				/>
+				{!text && (
+					<kbd className="hidden h-8 min-w-8 items-center justify-center rounded-lg border font-sans text-sm font-medium text-muted-foreground group-focus-within:hidden sm:inline-flex">
+						<span aria-hidden="true">/</span>
+					</kbd>
+				)}
 				{text && (
 					<Button
 						type="button"
