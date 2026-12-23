@@ -16,7 +16,6 @@ import {
 	X,
 } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { Wordmark } from "#/components/trove-logo";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -96,8 +95,6 @@ function SettingsPage() {
 	const { user } = Route.useRouteContext();
 	const router = useRouter();
 	const [active, setActive] = useState<SettingsSectionId>("account");
-	const activeSection =
-		SECTIONS.find((section) => section.id === active) ?? SECTIONS[0];
 
 	function closeSettings() {
 		if (router.history.canGoBack()) {
@@ -116,82 +113,37 @@ function SettingsPage() {
 		>
 			<DialogContent
 				showCloseButton={false}
-				className="flex h-[calc(100dvh-2rem)] max-h-[720px] w-[calc(100vw-2rem)] max-w-[1040px] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[1040px] md:grid md:grid-cols-[224px_minmax(0,1fr)]"
+				className="flex h-[calc(100dvh-2rem)] max-h-[720px] w-[calc(100vw-2rem)] max-w-[1040px] flex-col gap-0 overflow-hidden rounded-[26px] bg-background p-0 sm:max-w-[1040px]"
 			>
-				<aside className="hidden min-h-0 flex-col border-r border-border bg-sidebar md:flex">
-					<div className="flex h-14 shrink-0 items-center border-b border-border/70 px-4">
-						<Wordmark />
-					</div>
-					<nav aria-label="Settings" className="flex-1 overflow-y-auto p-3">
-						<ul className="flex flex-col gap-0.5">
-							{SECTIONS.map((section) => {
-								const Icon = section.icon;
-								const selected = section.id === active;
-								return (
-									<li key={section.id}>
-										<button
-											type="button"
-											aria-current={selected ? "page" : undefined}
-											onClick={() => setActive(section.id)}
-											className={cn(
-												"flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-												selected
-													? "bg-accent font-semibold text-accent-foreground"
-													: "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
-											)}
-										>
-											<Icon
-												className="size-[18px] shrink-0"
-												aria-hidden="true"
-											/>
-											<span className="truncate">{section.label}</span>
-										</button>
-									</li>
-								);
-							})}
-						</ul>
-					</nav>
-				</aside>
+				<DialogDescription className="sr-only">
+					Manage your account, appearance, browser extension, smart summaries,
+					and data.
+				</DialogDescription>
 
-				<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-					<DialogDescription className="sr-only">
-						Manage your account, appearance, browser extension, smart summaries,
-						and data.
-					</DialogDescription>
+				<header className="flex shrink-0 items-center justify-between gap-3 px-5 pt-4 pb-2 sm:px-6">
+					<DialogTitle className="font-display text-2xl font-black tracking-tight">
+						Settings
+					</DialogTitle>
+					<DialogClose
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-lg"
+								className="-mr-2 size-11 text-muted-foreground hover:text-foreground"
+							/>
+						}
+					>
+						<X aria-hidden="true" />
+						<span className="sr-only">Close settings</span>
+					</DialogClose>
+				</header>
 
-					{/* Top bar: the dialog title doubles as the breadcrumb. */}
-					<header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-5 sm:px-6">
-						<DialogTitle className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight">
-							<span className="font-normal text-muted-foreground">
-								Settings
-							</span>
-							<span className="text-muted-foreground/50" aria-hidden="true">
-								/
-							</span>
-							<span className="truncate">{activeSection.label}</span>
-						</DialogTitle>
-						<DialogClose
-							render={
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									className="-mr-1 text-muted-foreground hover:text-foreground"
-								/>
-							}
-						>
-							<X aria-hidden="true" />
-							<span className="sr-only">Close settings</span>
-						</DialogClose>
-					</header>
-
-					{/* Phones have no room for the left column, so the same entries
-					    become a horizontally scrollable tab strip. Both navs are in
-					    the DOM; `hidden md:flex` removes the unused one from the
-					    accessibility tree as well as the screen. */}
+				<div className="flex min-h-0 flex-1 flex-col md:flex-row">
+					{/* A column on desktop, a scrolling row on phones. */}
 					<nav
 						aria-label="Settings sections"
-						className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-3 py-2 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
+						className="flex shrink-0 gap-1 overflow-x-auto px-3 py-2 [scrollbar-width:none] md:w-56 md:flex-col md:overflow-y-auto md:px-4 [&::-webkit-scrollbar]:hidden"
 					>
 						{SECTIONS.map((section) => {
 							const Icon = section.icon;
@@ -203,10 +155,10 @@ function SettingsPage() {
 									aria-current={selected ? "page" : undefined}
 									onClick={() => setActive(section.id)}
 									className={cn(
-										"flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+										"flex h-11 shrink-0 items-center gap-2.5 rounded-full px-3.5 text-left text-sm font-semibold whitespace-nowrap transition-[color,background-color,scale] duration-210 ease-release outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.96]",
 										selected
-											? "bg-accent font-semibold text-accent-foreground"
-											: "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+											? "bg-foreground text-background"
+											: "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
 									)}
 								>
 									<Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -220,9 +172,9 @@ function SettingsPage() {
 					    top of its own scroll area. */}
 					<div
 						key={active}
-						className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-8"
+						className="min-h-0 min-w-0 flex-1 overflow-y-auto px-5 pt-3 pb-6 sm:px-6"
 					>
-						<div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+						<div className="flex w-full max-w-2xl flex-col gap-6">
 							<SettingsSection
 								id={active}
 								name={user.name}
@@ -333,8 +285,9 @@ function SettingsGroup({
 				<h3 className="text-base font-semibold tracking-tight">{title}</h3>
 				<p className="text-sm text-muted-foreground">{description}</p>
 			</div>
-			<div className="flex flex-col gap-6 rounded-2xl border border-border bg-card p-5 sm:p-6">
-				{children}
+			<div className="card-surface">
+				{/* 26px card minus 7px padding leaves 19px for anything inside. */}
+				<div className="flex flex-col gap-6 p-3 sm:p-4">{children}</div>
 			</div>
 		</section>
 	);
@@ -377,7 +330,7 @@ function AccountForm({ name, email }: { name: string; email: string }) {
 					maxLength={60}
 					value={value}
 					onChange={(e) => setValue(e.target.value)}
-					className="h-11 rounded-lg"
+					className="h-11"
 				/>
 			</div>
 			<div className="flex flex-col gap-2">
@@ -388,7 +341,7 @@ function AccountForm({ name, email }: { name: string; email: string }) {
 					value={email}
 					readOnly
 					disabled
-					className="h-11 rounded-lg bg-muted"
+					className="h-11 bg-muted"
 				/>
 			</div>
 			{error && (
@@ -462,7 +415,7 @@ function ChangePassword() {
 					required
 					value={current}
 					onChange={(e) => setCurrent(e.target.value)}
-					className="h-11 rounded-lg"
+					className="h-11"
 				/>
 			</div>
 			<div className="flex flex-col gap-2">
@@ -475,7 +428,7 @@ function ChangePassword() {
 					minLength={8}
 					value={next}
 					onChange={(e) => setNext(e.target.value)}
-					className="h-11 rounded-lg"
+					className="h-11"
 				/>
 			</div>
 			<div className="flex flex-col gap-2">
@@ -487,7 +440,7 @@ function ChangePassword() {
 					required
 					value={repeat}
 					onChange={(e) => setRepeat(e.target.value)}
-					className="h-11 rounded-lg"
+					className="h-11"
 				/>
 			</div>
 			{error && (
@@ -514,11 +467,11 @@ function ChangePassword() {
 // that theme looks like, whichever theme is active now.
 const THEMES: { value: Theme; label: string; preview: string }[] = [
 	{ value: "light", label: "Light", preview: "bg-white" },
-	{ value: "dark", label: "Dark", preview: "bg-[#25232b]" },
+	{ value: "dark", label: "Dark", preview: "bg-[#222429]" },
 	{
 		value: "system",
 		label: "System",
-		preview: "bg-linear-to-r from-white from-50% to-[#25232b] to-50%",
+		preview: "bg-linear-to-r from-white from-50% to-[#222429] to-50%",
 	},
 ];
 
@@ -540,7 +493,7 @@ function ThemePicker() {
 			{THEMES.map((t) => (
 				<label
 					key={t.value}
-					className="group flex w-28 cursor-pointer flex-col gap-2 rounded-xl border-2 p-3 transition-colors has-checked:border-brand has-focus-visible:ring-2 has-focus-visible:ring-ring/50"
+					className="group flex w-28 cursor-pointer flex-col gap-2 rounded-[19px] border-2 p-3 transition-colors has-checked:border-brand has-focus-visible:ring-2 has-focus-visible:ring-ring/50"
 				>
 					<input
 						type="radio"
@@ -550,7 +503,7 @@ function ThemePicker() {
 						onChange={() => choose(t.value)}
 						className="sr-only"
 					/>
-					<span className={`h-12 rounded-md border ${t.preview}`} />
+					<span className={`h-12 rounded-xl border ${t.preview}`} />
 					<span className="text-sm font-medium group-has-checked:text-brand">
 						{t.label}
 					</span>
@@ -615,7 +568,7 @@ function ApiTokens() {
 						maxLength={60}
 						value={name}
 						onChange={(e) => setName(e.target.value)}
-						className="h-11 rounded-lg"
+						className="h-11"
 					/>
 				</div>
 				<Button type="submit" disabled={busy} className="h-11 w-fit px-5">
@@ -631,14 +584,14 @@ function ApiTokens() {
 			)}
 
 			{created && (
-				<div className="flex flex-col gap-2 rounded-xl bg-brand-soft p-4">
+				<div className="flex flex-col gap-2 rounded-[19px] bg-brand-soft p-4">
 					<p className="text-sm font-semibold">Your new token</p>
 					<div className="flex flex-wrap items-center gap-2">
 						<Input
 							readOnly
 							value={created}
 							onFocus={(e) => e.currentTarget.select()}
-							className="h-11 min-w-0 flex-1 rounded-lg font-mono text-xs"
+							className="h-11 min-w-0 flex-1 font-mono text-xs"
 							aria-label="New token"
 						/>
 						<Button
@@ -665,11 +618,11 @@ function ApiTokens() {
 						No tokens yet. Create one when you install the extension.
 					</p>
 				) : (
-					<ul className="divide-y border-y">
+					<ul className="flex flex-col gap-1.5">
 						{tokens.map((token) => (
 							<li
 								key={token.id}
-								className="flex flex-wrap items-center justify-between gap-3 py-3"
+								className="flex flex-wrap items-center justify-between gap-3 rounded-[19px] bg-muted px-4 py-3"
 							>
 								<div className="flex flex-col gap-0.5">
 									<p className="text-sm font-medium">{token.name}</p>
@@ -696,7 +649,7 @@ function ApiTokens() {
 }
 
 // Status card for the Gemini enrichment. Summarizing happens per bookmark
-// (the sparkles button on cards and rows) or in bulk from the terminal
+// (Summarize in a bookmark's menu) or in bulk from the terminal
 // (`pnpm enrich`), so Settings only reports counts and whether the key is set.
 function EnrichPanel() {
 	const { enrich } = Route.useLoaderData();
@@ -722,10 +675,10 @@ function EnrichPanel() {
 				</p>
 			)}
 			<p className="text-xs text-muted-foreground">
-				Use the sparkles button on a bookmark card or list row to summarize and
-				tag it. For large batches or failed rows run <code>pnpm enrich</code> in
-				a terminal (add <code>--all</code> to keep going, or{" "}
-				<code>--retry-failed</code> for failures).
+				Choose Summarize in a bookmark's ⋯ menu to summarize and tag it. For
+				large batches or failed rows run <code>pnpm enrich</code> in a terminal
+				(add <code>--all</code> to keep going, or <code>--retry-failed</code>{" "}
+				for failures).
 			</p>
 		</div>
 	);
@@ -914,7 +867,7 @@ function DeleteAllData() {
 
 	return (
 		<div className="flex flex-col gap-3">
-			<div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-danger-soft p-4">
+			<div className="flex flex-wrap items-center justify-between gap-4 rounded-[19px] bg-danger-soft p-4">
 				<div className="flex flex-col gap-0.5">
 					<p className="text-sm font-semibold text-destructive">
 						Delete all bookmarks
@@ -965,7 +918,7 @@ function DeleteAllData() {
 								autoComplete="off"
 								autoCapitalize="off"
 								spellCheck={false}
-								className="h-11 rounded-lg"
+								className="h-11"
 							/>
 							{error && (
 								<p
