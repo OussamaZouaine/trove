@@ -73,7 +73,7 @@ export function SearchBox({
 					if (e.key === "Escape" && text) clear();
 				}}
 				placeholder="Search..."
-				aria-label="Search bookmarks by title or site"
+				aria-label="Search bookmarks by title, site, summary or tag"
 				maxLength={100}
 				autoComplete="off"
 				// `pl-9` makes room for the icon, `pr-9` for the clear button. The

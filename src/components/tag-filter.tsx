@@ -1,6 +1,5 @@
-import { Tag as TagIcon } from "lucide-react";
-import { useState } from "react";
-import { Button } from "#/components/ui/button";
+import { ChevronDown, X } from "lucide-react";
+import type { ReactNode } from "react";
 import {
 	Command,
 	CommandEmpty,
@@ -15,94 +14,150 @@ import {
 	PopoverTrigger,
 } from "#/components/ui/popover";
 
-// Sentinel for "no tag filter". Command values are strings, and a real tag
-// could theoretically be this word, so the NUL byte makes a collision
-// impossible.
-const ANY = "\u0000any";
-
 export type TagCount = { tag: string; count: number };
 
-// The board's tag filter: a pill that opens the same searchable Popover +
-// Command pattern as the collection picker. Tags are counted by the loader
-// (`getTags` in server/bookmarks.ts) and sorted by use, so the common ones are
-// visible before typing; the search box narrows the rest.
-//
-// The selected tag lives in the URL (`?tag=design`) like the type filter and
-// search text, so refresh, Back and shared links all work. `onChange` receives
-// `undefined` for "Any tag".
+// Chips shown on the page; the rest are behind "More".
+const VISIBLE = 6;
+
+const chipClass =
+	"inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-[color,background-color,scale] duration-210 ease-release active:scale-[0.96]";
+
+// The board's tag row: the most used tags as toggle chips, plus a searchable
+// "More" list. `selected` lives in the URL; several tags narrow the results.
 export function TagFilter({
 	tags,
-	value,
-	onChange,
+	selected,
+	onToggle,
 }: {
 	tags: TagCount[];
-	value?: string;
-	onChange: (tag: string | undefined) => void;
+	selected: string[];
+	onToggle: (tag: string) => void;
 }) {
-	const [open, setOpen] = useState(false);
-
-	function choose(tag: string | undefined) {
-		setOpen(false);
-		onChange(tag);
-	}
+	// Selected tags stay first so they can always be switched off, including
+	// when nothing matches and the server returns no counts for them.
+	const chosen = selected.map((tag) => ({
+		tag,
+		count: tags.find((item) => item.tag === tag)?.count ?? 0,
+	}));
+	const others = tags.filter((item) => !selected.includes(item.tag));
+	const room = Math.max(0, VISIBLE - chosen.length);
+	const shown = [...chosen, ...others.slice(0, room)];
+	const rest = others.slice(room);
 
 	return (
-		<Popover open={open} onOpenChange={setOpen}>
-			<PopoverTrigger
-				render={
-					<Button
+		// One scrolling line on phones, wrapping from `sm`. The padding keeps
+		// focus rings from being clipped by the scroll box.
+		<fieldset
+			aria-label="Filter by tag"
+			className="-m-1 flex min-w-0 gap-2 overflow-x-auto p-1 [scrollbar-width:none] sm:flex-wrap"
+		>
+			{shown.map(({ tag, count }) => {
+				const on = selected.includes(tag);
+				return (
+					<button
+						key={tag}
 						type="button"
-						variant="outline"
-						// Matches the type filter pills next to it; the active state uses
-						// the same filled look so the toolbar reads as one control group.
-						className={`h-11 rounded-full px-4 font-semibold ${
-							value
-								? "border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background"
-								: "text-muted-foreground"
+						aria-pressed={on}
+						onClick={() => onToggle(tag)}
+						className={`${chipClass} ${
+							on
+								? "border-foreground bg-foreground text-background"
+								: "bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground"
 						}`}
-						aria-label={value ? `Filter by tag: ${value}` : "Filter by tag"}
 					>
-						<TagIcon aria-hidden="true" />
-						<span className="max-w-40 truncate">
-							{value ? `#${value}` : "Tag"}
+						<span className="max-w-40 truncate">#{tag}</span>
+						<span className="text-xs font-medium tabular-nums opacity-70">
+							{count.toLocaleString("en-US")}
 						</span>
-					</Button>
-				}
-			/>
-			<PopoverContent align="start" className="w-64 p-0">
-				<Command
-					onAction={(picked) => choose(picked === ANY ? undefined : picked)}
-				>
-					<CommandInput placeholder="Find a tag..." />
-					<CommandList className="max-h-64">
-						<CommandEmpty>No tag found.</CommandEmpty>
-						<CommandGroup>
-							{/* `data-checked` shows the generated CommandItem's check slot for
-							    the active tag. */}
-							<CommandItem
-								value={ANY}
-								keywords={["any", "all", "clear"]}
-								data-checked={value ? undefined : "true"}
+					</button>
+				);
+			})}
+			{rest.length > 0 && (
+				<Popover>
+					<PopoverTrigger
+						render={
+							<button
+								type="button"
+								className={`${chipClass} bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground`}
 							>
-								<span className="grow truncate">Any tag</span>
-							</CommandItem>
-							{tags.map((item) => (
-								<CommandItem
-									key={item.tag}
-									value={item.tag}
-									keywords={[item.tag]}
-									data-checked={value === item.tag ? "true" : undefined}
-								>
-									<span className="grow truncate">#{item.tag}</span>
-									<span className="text-xs text-muted-foreground">
-										{item.count.toLocaleString("en-US")}
-									</span>
-								</CommandItem>
-							))}
-						</CommandGroup>
-					</CommandList>
-				</Command>
-			</PopoverContent>
-		</Popover>
+								More
+								<ChevronDown className="size-4" aria-hidden="true" />
+							</button>
+						}
+					/>
+					<PopoverContent align="start" className="w-64 p-0">
+						<Command onAction={(picked) => onToggle(String(picked))}>
+							<CommandInput placeholder="Find a tag..." />
+							<CommandList className="max-h-64">
+								<CommandEmpty>No tag found.</CommandEmpty>
+								<CommandGroup>
+									{rest.map((item) => (
+										<CommandItem
+											key={item.tag}
+											value={item.tag}
+											keywords={[item.tag]}
+										>
+											<span className="grow truncate">#{item.tag}</span>
+											<span className="text-xs text-muted-foreground">
+												{item.count.toLocaleString("en-US")}
+											</span>
+										</CommandItem>
+									))}
+								</CommandGroup>
+							</CommandList>
+						</Command>
+					</PopoverContent>
+				</Popover>
+			)}
+		</fieldset>
+	);
+}
+
+export type ActiveFilter = {
+	key: string;
+	label: ReactNode;
+	// Says what the button removes, for screen readers.
+	name: string;
+	onRemove: () => void;
+};
+
+// What is filtering the board right now, each removable, plus "Clear all".
+export function ActiveFilters({
+	shown,
+	total,
+	filters,
+	onClear,
+}: {
+	shown: number;
+	total: number;
+	filters: ActiveFilter[];
+	onClear: () => void;
+}) {
+	return (
+		<div className="flex flex-wrap items-center gap-2 text-sm">
+			<output className="text-muted-foreground">
+				Showing {shown.toLocaleString("en-US")} of{" "}
+				{total.toLocaleString("en-US")} for
+			</output>
+			{filters.map((filter) => (
+				<button
+					key={filter.key}
+					type="button"
+					onClick={filter.onRemove}
+					aria-label={`Remove filter: ${filter.name}`}
+					className="inline-flex h-9 max-w-full items-center gap-1.5 rounded-full bg-muted pr-2.5 pl-3.5 font-semibold transition-colors hover:bg-accent"
+				>
+					<span className="max-w-48 truncate">{filter.label}</span>
+					<X className="size-4 text-muted-foreground" aria-hidden="true" />
+				</button>
+			))}
+			<button
+				type="button"
+				onClick={onClear}
+				className="ml-auto h-9 rounded-full px-3 font-semibold text-brand hover:bg-accent"
+			>
+				Clear all
+			</button>
+		</div>
 	);
 }

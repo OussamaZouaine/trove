@@ -4,7 +4,11 @@ import { AddBookmarkForm } from "#/components/add-bookmark-form";
 import { EmptyBoard } from "#/components/empty-board";
 import { PagedBookmarks } from "#/components/paged-bookmarks";
 import { SearchBox } from "#/components/search-box";
-import { TagFilter } from "#/components/tag-filter";
+import {
+	type ActiveFilter,
+	ActiveFilters,
+	TagFilter,
+} from "#/components/tag-filter";
 import { getBookmarkStats, getBookmarks, getTags } from "#/server/bookmarks";
 
 // CONCEPT: route loader. It runs before the route renders: on the server for
@@ -25,15 +29,19 @@ import { getBookmarkStats, getBookmarks, getTags } from "#/server/bookmarks";
 const searchSchema = z.object({
 	kind: z.enum(["video", "link"]).optional().catch(undefined),
 	view: z.enum(["grid", "list"]).optional().catch(undefined),
-	// Search text (title or site). Capped like the server's own limit.
+	// Search text. Capped like the server's own limit.
 	q: z.string().max(100).optional().catch(undefined),
-	// One AI tag from the toolbar filter. It changes which rows load, so it is a
-	// loader dep below; `view` stays out because it only changes the drawing.
-	tag: z.string().max(30).optional().catch(undefined),
+	// AI tags picked in the tag row (a bookmark must have all). A loader dep
+	// below; `view` stays out because it only changes the drawing.
+	tags: z
+		.array(z.string().toLowerCase().max(30))
+		.max(10)
+		.optional()
+		.catch(undefined),
 });
 
 // CONCEPT: `loaderDeps` tells the router which search params the loader reads.
-// When `kind`, `q` or `tag` changes the loader re-runs (and its result is cached
+// When `kind`, `q` or `tags` changes the loader re-runs (and its result is cached
 // per value); without it the loader would not know the filter changed. The
 // loader receives the deps as `deps`, because loaders can't read the URL directly.
 export const Route = createFileRoute("/_app/")({
@@ -41,16 +49,16 @@ export const Route = createFileRoute("/_app/")({
 	loaderDeps: ({ search }) => ({
 		kind: search.kind,
 		q: search.q,
-		tag: search.tag,
+		tags: search.tags,
 	}),
 	// Only the FIRST page is loaded here (and server-rendered). Later pages are
-	// fetched on demand by the "Load more" button. Tag counts come from a second
-	// query: they power the toolbar filter, not the rows.
+	// fetched on demand by the "Load more" button. The counts on the type pills
+	// and tag chips follow the same filters.
 	loader: async ({ deps }) => {
 		const [firstPage, tags, stats] = await Promise.all([
-			getBookmarks({ data: { kind: deps.kind, q: deps.q, tag: deps.tag } }),
-			getTags(),
-			getBookmarkStats(),
+			getBookmarks({ data: deps }),
+			getTags({ data: deps }),
+			getBookmarkStats({ data: { q: deps.q, tags: deps.tags } }),
 		]);
 		return { firstPage, tags, stats };
 	},
@@ -60,7 +68,7 @@ export const Route = createFileRoute("/_app/")({
 function Home() {
 	const { firstPage, tags, stats } = Route.useLoaderData();
 	// CONCEPT: `Route.useSearch()` returns the validated search params, fully typed.
-	const { kind, q = "", tag, view = "grid" } = Route.useSearch();
+	const { kind, q = "", tags: picked, view = "grid" } = Route.useSearch();
 	// CONCEPT: `Route.useNavigate()` is `useNavigate` already bound to this route,
 	// so `search` is type-checked against `searchSchema`. A function updater gets
 	// the current params, so changing `view` keeps `kind`. `replace` swaps the
@@ -68,8 +76,63 @@ function Home() {
 	const navigate = Route.useNavigate();
 	// Truly empty board (not just an empty filter or a search with no matches,
 	// which must keep the toolbar so it can be cleared): show the welcome state.
-	const isEmpty = !kind && !q && !tag && firstPage.total === 0;
-	const filtered = Boolean(kind || q || tag);
+	const selected = picked ?? [];
+	const filtered = Boolean(kind || q || selected.length);
+	const isEmpty = !filtered && firstPage.total === 0;
+
+	function setTags(next: string[]) {
+		navigate({
+			// `undefined` removes the param, so no tags leaves a clean URL.
+			search: (prev) => ({ ...prev, tags: next.length ? next : undefined }),
+			replace: true,
+		});
+	}
+	function toggleTag(tag: string) {
+		setTags(
+			selected.includes(tag)
+				? selected.filter((t) => t !== tag)
+				: // Keeps within the schema's limit of 10.
+					[...selected, tag].slice(-10),
+		);
+	}
+	function setQuery(next: string) {
+		navigate({
+			// `undefined` removes the param, so a cleared box leaves a clean URL.
+			search: (prev) => ({ ...prev, q: next || undefined }),
+			replace: true,
+		});
+	}
+
+	const active: ActiveFilter[] = [];
+	if (kind) {
+		const label = kind === "video" ? "Videos" : "Links";
+		active.push({
+			key: "kind",
+			label,
+			name: label,
+			onRemove: () =>
+				navigate({
+					search: (prev) => ({ ...prev, kind: undefined }),
+					replace: true,
+				}),
+		});
+	}
+	if (q) {
+		active.push({
+			key: "q",
+			label: `"${q}"`,
+			name: `search for ${q}`,
+			onRemove: () => setQuery(""),
+		});
+	}
+	for (const tag of selected) {
+		active.push({
+			key: `tag:${tag}`,
+			label: `#${tag}`,
+			name: `tag ${tag}`,
+			onRemove: () => toggleTag(tag),
+		});
+	}
 
 	// The page shell (sidebar, <main>, padding) comes from the `_app` layout
 	// route, so this component only renders the page's own content.
@@ -78,17 +141,9 @@ function Home() {
 			{/* Title and paste box share one short row on desktop, so the first card
 			    is high up: this page is opened to find things. */}
 			<header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
-				<div className="flex flex-col gap-1">
-					<h1 className="font-display text-3xl font-black tracking-tight text-balance">
-						Everything you saved
-					</h1>
-					{filtered && (
-						<p className="text-sm text-muted-foreground">
-							Showing {firstPage.total.toLocaleString("en-US")} of{" "}
-							{stats.total.toLocaleString("en-US")} bookmarks
-						</p>
-					)}
-				</div>
+				<h1 className="font-display text-3xl font-black tracking-tight text-balance">
+					Everything you saved
+				</h1>
 				<div className="w-full lg:max-w-xl">
 					<AddBookmarkForm inputClassName="bg-card shadow-(--card-shadow)" />
 				</div>
@@ -100,7 +155,7 @@ function Home() {
 				<section className="flex flex-col gap-4">
 					<PagedBookmarks
 						firstPage={firstPage}
-						filter={{ kind, q: q || undefined, tag }}
+						filter={{ kind, q: q || undefined, tags: picked }}
 						view={view}
 						onViewChange={(next) =>
 							navigate({
@@ -108,59 +163,45 @@ function Home() {
 								replace: true,
 							})
 						}
-						search={
-							<SearchBox
-								value={q}
-								onSearch={(next) =>
-									navigate({
-										// `undefined` removes the param, so a cleared box leaves a
-										// clean URL.
-										search: (prev) => ({ ...prev, q: next || undefined }),
-										replace: true,
-									})
-								}
-							/>
-						}
+						search={<SearchBox value={q} onSearch={setQuery} />}
 						filters={
-							<div className="flex flex-wrap items-center gap-2">
-								<nav aria-label="Filter by type" className="flex gap-1">
-									<FilterPill kind={undefined} count={stats.total}>
-										All
-									</FilterPill>
-									<FilterPill kind="video" count={stats.videos}>
-										Videos
-									</FilterPill>
-									<FilterPill kind="link" count={stats.links}>
-										Links
-									</FilterPill>
-								</nav>
-								{tags.length > 0 && (
+							<nav aria-label="Filter by type" className="flex gap-1">
+								<FilterPill kind={undefined} count={stats.total}>
+									All
+								</FilterPill>
+								<FilterPill kind="video" count={stats.videos}>
+									Videos
+								</FilterPill>
+								<FilterPill kind="link" count={stats.links}>
+									Links
+								</FilterPill>
+							</nav>
+						}
+						below={
+							<>
+								{(tags.length > 0 || selected.length > 0) && (
 									<TagFilter
 										tags={tags}
-										value={tag}
-										onChange={(next) =>
-											navigate({
-												// `undefined` removes the param, so "Any tag"
-												// leaves a clean URL behind.
-												search: (prev) => ({
-													...prev,
-													tag: next || undefined,
-												}),
-												replace: true,
-											})
+										selected={selected}
+										onToggle={toggleTag}
+									/>
+								)}
+								{filtered && (
+									<ActiveFilters
+										shown={firstPage.total}
+										total={stats.library}
+										filters={active}
+										onClear={() =>
+											navigate({ search: { view }, replace: true })
 										}
 									/>
 								)}
-							</div>
+							</>
 						}
 						empty={
-							q
-								? `No bookmarks match "${q}".`
-								: tag
-									? `No bookmarks tagged #${tag}.`
-									: kind
-										? `No ${kind === "video" ? "videos" : "links"} saved yet.`
-										: "Nothing saved yet. Paste a link above to get started."
+							filtered
+								? "No bookmarks match these filters."
+								: "Nothing saved yet. Paste a link above to get started."
 						}
 					/>
 				</section>
@@ -187,7 +228,7 @@ function FilterPill({
 	children,
 }: {
 	kind: "video" | "link" | undefined;
-	// Library total for this kind (ignores search and tag).
+	// How many match the current search and tags, for this kind.
 	count: number;
 	children: React.ReactNode;
 }) {

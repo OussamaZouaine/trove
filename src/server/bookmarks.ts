@@ -35,19 +35,23 @@ import { normalizeUrl, withProtocol } from "./url";
 // last row of a full page is never ragged.
 const PAGE_SIZE = 24;
 
+// What the board can filter by. Shared by the rows and by the counts on the
+// type pills and tag chips, so the numbers always agree with the results.
+const filterSchema = z.object({
+	kind: z.enum(["video", "link"]).optional(),
+	// Search text: title, domain, summary or tag. Trimmed, and capped so nobody
+	// can send a megabyte of pattern.
+	q: z.string().trim().max(100).optional(),
+	// A bookmark must carry ALL of these. Stored tags are lowercase.
+	tags: z.array(z.string().trim().toLowerCase().max(30)).max(10).optional(),
+});
+
 // `kind` filters in SQL (not in the browser) because the browser only ever
 // holds one page. `cursor` is the id of the last bookmark already shown.
-const listSchema = z.object({
-	kind: z.enum(["video", "link"]).optional(),
+const listSchema = filterSchema.extend({
 	// Only the bookmarks of one collection (the collection detail page).
 	collectionId: z.number().int().positive().optional(),
 	cursor: z.number().int().positive().optional(),
-	// Search text: matches a bookmark's title or its domain. Trimmed, and capped
-	// so nobody can send a megabyte of pattern.
-	q: z.string().trim().max(100).optional(),
-	// One tag from the board's tag filter. Stored tags are lowercase, so the
-	// handler lowercases the input before matching.
-	tag: z.string().trim().max(30).optional(),
 });
 
 // LIKE treats `%` and `_` as wildcards and `\` as the escape character. Search
@@ -57,8 +61,8 @@ function escapeLike(text: string): string {
 	return text.replace(/[\\%_]/g, "\\$&");
 }
 
-// Case-insensitive "contains" on the title or the domain. The domain is the
-// part of the URL between the 2nd and 3rd slash (`https://www.example.com/a/b`
+// Case-insensitive "contains" on the title, domain, summary or any tag. The
+// domain is the part of the URL between the 2nd and 3rd slash (`https://www.example.com/a/b`
 // -> `www.example.com`), so searching "example" matches the site but not a
 // bookmark whose PATH happens to contain it. `ILIKE` is Postgres's
 // case-insensitive LIKE. A few thousand rows are scanned in a millisecond; a
@@ -72,7 +76,28 @@ function buildSearchFilter(q: string | undefined) {
 	return or(
 		ilike(bookmarks.title, pattern),
 		sql`split_part(${bookmarks.url}, '/', 3) ilike ${pattern}`,
+		ilike(bookmarks.summary, pattern),
+		sql`exists (select 1 from unnest(${bookmarks.tags}) as t where t ilike ${pattern})`,
 	);
+}
+
+// The WHERE conditions for one set of filters. Unset ones are `undefined`,
+// which `and()` ignores.
+function buildFilters({ kind, q, tags }: z.infer<typeof filterSchema>) {
+	// Rows with no `kind` (saved before the column existed) count as links,
+	// and `ne` alone would drop them because `NULL <> 'youtube'` is unknown.
+	const kindFilter =
+		kind === "video"
+			? eq(bookmarks.kind, "youtube")
+			: kind === "link"
+				? or(isNull(bookmarks.kind), ne(bookmarks.kind, "youtube"))
+				: undefined;
+	// `tags` is a text[] column, so "has all of these" is array containment
+	// (`tags @> ARRAY[...]`) rather than a join.
+	const tagFilter = tags?.length
+		? arrayContains(bookmarks.tags, tags)
+		: undefined;
+	return and(kindFilter, buildSearchFilter(q), tagFilter);
 }
 
 // GET function: used by the route loader (first page) and by "Load more".
@@ -91,29 +116,12 @@ export const getBookmarks = createServerFn({ method: "GET" })
 	.validator((input: unknown) => parseInput(listSchema, input ?? {}))
 	.handler(({ data }) =>
 		guard(async () => {
-			// Rows with no `kind` (saved before the column existed) count as links,
-			// and `ne` alone would drop them because `NULL <> 'youtube'` is unknown.
-			const kindFilter =
-				data.kind === "video"
-					? eq(bookmarks.kind, "youtube")
-					: data.kind === "link"
-						? or(isNull(bookmarks.kind), ne(bookmarks.kind, "youtube"))
-						: undefined;
-
-			const collectionFilter =
+			const filters = and(
+				buildFilters(data),
 				data.collectionId === undefined
 					? undefined
-					: eq(bookmarks.collectionId, data.collectionId);
-
-			// `tags` is a text[] column, so "has this tag" is an array containment
-			// check (`tags @> ARRAY['tag']`) rather than a join. Postgres uses the
-			// GIN index if one is added later; a personal library scans fast.
-			const tag = data.tag?.toLowerCase();
-			const tagFilter = tag ? arrayContains(bookmarks.tags, [tag]) : undefined;
-
-			// Search filter is undefined when there is no query, which `and()`
-			// ignores, so no special case is needed below.
-			const searchFilter = buildSearchFilter(data.q);
+					: eq(bookmarks.collectionId, data.collectionId),
+			);
 
 			// `and()` ignores undefined parts, so no filter / no cursor just works.
 			const [rows, [{ total }]] = await Promise.all([
@@ -122,10 +130,7 @@ export const getBookmarks = createServerFn({ method: "GET" })
 					.from(bookmarks)
 					.where(
 						and(
-							kindFilter,
-							collectionFilter,
-							searchFilter,
-							tagFilter,
+							filters,
 							data.cursor ? lt(bookmarks.id, data.cursor) : undefined,
 						),
 					)
@@ -137,7 +142,7 @@ export const getBookmarks = createServerFn({ method: "GET" })
 				db
 					.select({ total: sql<number>`count(*)::int` })
 					.from(bookmarks)
-					.where(and(kindFilter, collectionFilter, searchFilter, tagFilter)),
+					.where(filters),
 			]);
 
 			const hasMore = rows.length > PAGE_SIZE;
@@ -150,7 +155,7 @@ export const getBookmarks = createServerFn({ method: "GET" })
 		}),
 	);
 
-// Quick search for the command palette: the same title-or-domain matching as
+// Quick search for the command palette: the same matching as
 // `getBookmarks`, but only the handful of fields a result row draws and just
 // the newest few matches. Kept separate from `getBookmarks` (which loads full
 // bookmark rows, summary and tags included) so typing in the palette doesn't
@@ -186,18 +191,18 @@ export const searchBookmarks = createServerFn({ method: "GET" })
 		}),
 	);
 
-// Tags with how many bookmarks carry each one, for the board's tag filter.
-// Counted in SQL (unnest turns the text[] into rows) because the browser only
-// needs the list, not every bookmark. Most-used tags come first so the popover
-// is useful before you type anything.
+// Tags of the bookmarks that match the current filters, with how many carry
+// each one: a count is what you'd get by adding that tag. Counted in SQL
+// (unnest turns the text[] into rows), most used first.
 export const getTags = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
-	.handler(() =>
+	.validator((input: unknown) => parseInput(filterSchema, input ?? {}))
+	.handler(({ data }) =>
 		guard(async () => {
 			const result = await db.execute(sql`
 				select tag, count(*)::int as count
 				from ${bookmarks}, unnest(${bookmarks.tags}) as tag
-				where tag <> ''
+				where ${and(sql`tag <> ''`, buildFilters(data))}
 				group by tag
 				order by count desc, tag asc
 			`);
@@ -210,24 +215,32 @@ export const getTags = createServerFn({ method: "GET" })
 
 export const getBookmarkStats = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
-	.handler(() =>
+	// No `kind`: each type pill shows what choosing it would give.
+	.validator((input: unknown) =>
+		parseInput(filterSchema.omit({ kind: true }), input ?? {}),
+	)
+	.handler(({ data }) =>
 		guard(async () => {
 			// One grouped count instead of three full scans: null kinds count as
 			// links, matching the `kind=link` filter in getBookmarks.
-			const rows = await db
-				.select({
-					kind: bookmarks.kind,
-					count: sql<number>`count(*)::int`,
-				})
-				.from(bookmarks)
-				.groupBy(bookmarks.kind);
+			const [rows, [{ library }]] = await Promise.all([
+				db
+					.select({
+						kind: bookmarks.kind,
+						count: sql<number>`count(*)::int`,
+					})
+					.from(bookmarks)
+					.where(buildFilters(data))
+					.groupBy(bookmarks.kind),
+				db.select({ library: sql<number>`count(*)::int` }).from(bookmarks),
+			]);
 			let videos = 0;
 			let links = 0;
 			for (const row of rows) {
 				if (row.kind === "youtube") videos += Number(row.count);
 				else links += Number(row.count);
 			}
-			return { total: videos + links, videos, links };
+			return { total: videos + links, videos, links, library };
 		}),
 	);
 

@@ -38,13 +38,14 @@ export function PagedBookmarks({
 	onViewChange,
 	filters,
 	search,
+	below,
 }: {
 	firstPage: Page;
 	filter: {
 		kind?: "video" | "link";
 		collectionId?: number;
 		q?: string;
-		tag?: string;
+		tags?: string[];
 	};
 	empty: ReactNode;
 	// Grid or list layout. It comes from the route's `?view=` search param.
@@ -55,6 +56,8 @@ export function PagedBookmarks({
 	// Optional search box, placed on the right of the toolbar (a row of its own
 	// on phones).
 	search?: ReactNode;
+	// Optional full-width rows under the toolbar (tag chips, active filters).
+	below?: ReactNode;
 }) {
 	const loadPage = useServerFn(getBookmarks);
 
@@ -149,7 +152,7 @@ export function PagedBookmarks({
 	// One row on desktop: filters, then Select and the layout switch pushed right
 	// with `ml-auto`. On phones the filters take a row of their own, and the
 	// search box shares the next one with the buttons.
-	const toolbar = (
+	const controls = (
 		<div className="flex flex-wrap items-center gap-x-2 gap-y-3 sm:gap-x-4">
 			{filters && <div className="w-full sm:w-auto">{filters}</div>}
 			{search && (
@@ -182,13 +185,19 @@ export function PagedBookmarks({
 			</div>
 		</div>
 	);
+	const toolbar = (
+		<div className="flex min-w-0 flex-col gap-3">
+			{controls}
+			{below}
+		</div>
+	);
 
 	if (bookmarks.length === 0) {
 		return (
 			<>
 				{toolbar}
 				<div className="flex flex-col items-center gap-4 py-12 text-center">
-					{filter.q || filter.tag || filter.kind ? (
+					{filter.q || filter.tags || filter.kind ? (
 						<SearchSticker className="size-16 rotate-6" />
 					) : (
 						<BookmarkSticker className="size-16 -rotate-6" />
