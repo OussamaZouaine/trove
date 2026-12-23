@@ -13,32 +13,14 @@
 // (Settings calls its server functions), and anything server-only left at the
 // top level would be pulled into the browser bundle.
 import { createServerFn } from "@tanstack/react-start";
-import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "#/db/index.server";
-import { apiTokens } from "#/db/schema.server";
-import { generateToken, hashToken, tokenPrefix } from "./api-tokens.server";
+import { createToken, listTokens, revokeToken } from "./api-tokens.server";
 import { authMiddleware } from "./auth";
-import { guard, parseInput, UserError } from "./errors";
+import { guard, parseInput } from "./errors";
 
-// GET: the token list. The hash is never selected, so it cannot leak through
-// the page (or the server function's JSON response).
 export const listApiTokens = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
-	.handler(() =>
-		guard(() =>
-			db
-				.select({
-					id: apiTokens.id,
-					name: apiTokens.name,
-					tokenPrefix: apiTokens.tokenPrefix,
-					createdAt: apiTokens.createdAt,
-					lastUsedAt: apiTokens.lastUsedAt,
-				})
-				.from(apiTokens)
-				.orderBy(desc(apiTokens.id)),
-		),
-	);
+	.handler(({ context }) => guard(() => listTokens(context.user.id)));
 
 const createTokenSchema = z.object({
 	name: z
@@ -53,26 +35,8 @@ const createTokenSchema = z.object({
 export const createApiToken = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(createTokenSchema, input))
-	.handler(({ data }) =>
-		guard(async () => {
-			const token = generateToken();
-			const [created] = await db
-				.insert(apiTokens)
-				.values({
-					name: data.name,
-					tokenHash: hashToken(token),
-					tokenPrefix: tokenPrefix(token),
-				})
-				.returning({
-					id: apiTokens.id,
-					name: apiTokens.name,
-					tokenPrefix: apiTokens.tokenPrefix,
-					createdAt: apiTokens.createdAt,
-					lastUsedAt: apiTokens.lastUsedAt,
-				});
-			if (!created) throw new UserError("Could not create the token");
-			return { ...created, token };
-		}),
+	.handler(({ data, context }) =>
+		guard(() => createToken(context.user.id, data.name)),
 	);
 
 const deleteTokenSchema = z.object({
@@ -84,9 +48,9 @@ const deleteTokenSchema = z.object({
 export const deleteApiToken = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(deleteTokenSchema, input))
-	.handler(({ data }) =>
+	.handler(({ data, context }) =>
 		guard(async () => {
-			await db.delete(apiTokens).where(eq(apiTokens.id, data.id));
+			await revokeToken(context.user.id, data.id);
 			return { id: data.id };
 		}),
 	);

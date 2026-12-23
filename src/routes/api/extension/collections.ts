@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { asc } from "drizzle-orm";
-import { db } from "#/db/index.server";
-import { collections } from "#/db/schema.server";
 import { authenticateToken, touchToken } from "#/server/api-tokens.server";
 import { createCollectionSchema } from "#/server/collections";
-import { insertCollection } from "#/server/collections.server";
+import {
+	insertCollection,
+	listCollectionNames,
+} from "#/server/collections.server";
 import { parseInput, UserError } from "#/server/errors";
 
 // Lists the collection names for the extension's "save into..." picker and
@@ -22,10 +22,7 @@ export const Route = createFileRoute("/api/extension/collections")({
 				if (!token) return json({ error: "Invalid or missing token" }, 401);
 
 				try {
-					const rows = await db
-						.select({ id: collections.id, name: collections.name })
-						.from(collections)
-						.orderBy(asc(collections.name));
+					const rows = await listCollectionNames(token.userId);
 					await touchToken(token.id);
 					return json({ collections: rows });
 				} catch (error) {
@@ -51,7 +48,7 @@ export const Route = createFileRoute("/api/extension/collections")({
 				try {
 					// Same name rules and duplicate check as the in-app dialog.
 					const input = parseInput(createCollectionSchema, body);
-					const collection = await insertCollection(input.name);
+					const collection = await insertCollection(token.userId, input.name);
 					await touchToken(token.id);
 					return json(
 						{

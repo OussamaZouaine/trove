@@ -34,7 +34,11 @@ export const Route = createFileRoute("/api/extension/save")({
 					// Same validation and insert as the in-app "New bookmark" form,
 					// so duplicates, URL cleaning, SSRF checks and previews match.
 					const input = parseInput(addBookmarkSchema, body);
-					const bookmark = await saveBookmark(input.url, input.collectionId);
+					const bookmark = await saveBookmark(
+						token.userId,
+						input.url,
+						input.collectionId,
+					);
 					await touchToken(token.id);
 					return json({
 						ok: true,

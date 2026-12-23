@@ -4,12 +4,15 @@
 //
 // Server-only (`*.server.ts`): it reads GEMINI_API_KEY, fetches pages and
 // imports drizzle/cheerio, so it must never reach the browser bundle. The
-// server function that lets Settings start a batch lives in `enrich.ts`; the
-// bulk backfill script (`scripts/enrich.ts`) calls `enrichBatch` directly.
+// server functions live in `enrich.ts`; the bulk backfill script
+// (`scripts/enrich.ts`) calls `enrichBatch` directly. That batch is an operator
+// tool and deliberately covers every account; everything a signed-in user can
+// reach takes a `userId`.
 import * as cheerio from "cheerio";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "#/db/index.server";
 import { bookmarks } from "#/db/schema.server";
+import { UserError } from "./errors";
 import { BROWSER_UA } from "./metadata.server";
 import { readTextLimited, safeFetch } from "./ssrf.server";
 
@@ -42,8 +45,79 @@ const INSTRUCTIONS = [
 	"If the page text is missing, rely only on the title and description; do not invent details.",
 ].join("\n");
 
-export function isGeminiConfigured(): boolean {
+function isGeminiConfigured(): boolean {
 	return Boolean(process.env.GEMINI_API_KEY?.trim());
+}
+
+const NOT_CONFIGURED =
+	"Add GEMINI_API_KEY to the server's environment to turn on smart summaries";
+
+// Counts for Settings. Selects only the status column, so the page loader
+// never ships 4,000 bookmark rows just to show "N pending".
+export async function enrichStats(userId: string) {
+	const rows = await db
+		.select({
+			status: bookmarks.enrichStatus,
+			count: sql<number>`count(*)::int`,
+		})
+		.from(bookmarks)
+		.where(and(eq(bookmarks.userId, userId), isNull(bookmarks.archivedAt)))
+		.groupBy(bookmarks.enrichStatus);
+
+	const counts = { pending: 0, done: 0, failed: 0 };
+	for (const row of rows) {
+		if (row.status === "pending") counts.pending = row.count;
+		else if (row.status === "done") counts.done = row.count;
+		else if (row.status === "failed") counts.failed = row.count;
+	}
+	return { ...counts, configured: isGeminiConfigured() };
+}
+
+// One bookmark on request. Same Gemini work as a one-item batch, but scoped to
+// the clicked id, so it can never pick up some other pending bookmark.
+export async function enrichForUser(userId: string, id: number) {
+	// Ownership first: someone else's id must look like a missing one, whether
+	// or not the feature is configured.
+	const [bookmark] = await db
+		.select()
+		.from(bookmarks)
+		.where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)))
+		.limit(1);
+	if (!bookmark) throw new UserError("That bookmark no longer exists");
+	if (!isGeminiConfigured()) throw new UserError(NOT_CONFIGURED);
+
+	const outcome = await enrichOne(bookmark);
+	if (!outcome.ok) {
+		if (outcome.reason === "missing_key") {
+			throw new UserError(NOT_CONFIGURED);
+		}
+		if (outcome.reason === "rate_limit") {
+			throw new UserError(
+				"Gemini's free-tier limit was reached. Try again in a minute.",
+			);
+		}
+		// Mark it failed like a batch does, so the CLI backfill can retry it
+		// with `--retry-failed`; a rate limit above stays retryable instead.
+		console.warn(`[enrich] bookmark ${bookmark.id} failed: ${outcome.message}`);
+		await db
+			.update(bookmarks)
+			.set({ enrichStatus: "failed" })
+			.where(eq(bookmarks.id, bookmark.id));
+		throw new UserError(
+			"Could not summarize this bookmark. Check that the link is public and try again.",
+		);
+	}
+
+	await db
+		.update(bookmarks)
+		.set({
+			summary: outcome.summary,
+			tags: outcome.tags,
+			enrichStatus: "done",
+			enrichedAt: new Date(),
+		})
+		.where(eq(bookmarks.id, bookmark.id));
+	return { summary: outcome.summary, tags: outcome.tags };
 }
 
 export type EnrichOutcome =
