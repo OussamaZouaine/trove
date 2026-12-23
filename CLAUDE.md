@@ -56,11 +56,7 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 
 ## Multi-user plan
 
-Not built yet. The plan for multiple accounts, Google sign-in, strict per-user data isolation and the production migration lives in `MULTI_USER_PLAN.md`.
-
-## Per-user AI keys plan
-
-Not built yet. The plan for letting each user store their own encrypted Gemini API key (Settings → Smart summaries) lives in `AI_KEYS_PLAN.md`.
+Not built yet; `MULTI_USER_PLAN.md`. Next is only the data foundation (every row and query scoped by owner); Google invites, the admin page and per-user AI switches wait until someone wants in. Until then, write new queries so they can take a `userId`. `AI_KEYS_PLAN.md` is shelved.
 
 ## Deployment
 

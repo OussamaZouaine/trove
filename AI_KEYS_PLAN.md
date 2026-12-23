@@ -1,7 +1,8 @@
 # Per-user AI provider keys
 
-Status: planned, not implemented.
-Last updated: 2026-12-21.
+Status: shelved (2026-12-23). Friends will use the owner's key, switched on per
+user; see `MULTI_USER_PLAN.md`.
+Last updated: 2026-12-23.
 
 ## Goal
 
