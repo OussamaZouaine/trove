@@ -69,7 +69,8 @@ backfill. Rehearse on a restored copy of production first.
    unique constraints beside the old ones.
 3. Merge to `master` (auto-deploys). The old deployment keeps working meanwhile.
 4. `2-contract.sql`: drops the defaults and old constraints, swaps the
-   `dig_days` primary key.
+   `dig_days` primary key. After this the old build cannot be rolled back to,
+   so run it only once the new one is checked.
 5. Compare row counts, check board, search, Dig, import, export and extension,
    and confirm `drizzle-kit push --strict` reports no changes.
 

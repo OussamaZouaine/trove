@@ -230,7 +230,12 @@ export async function undoRemoveBookmark(userId: string, id: number) {
 		? await db
 				.select({ id: collections.id })
 				.from(collections)
-				.where(eq(collections.id, row.collectionId))
+				.where(
+					and(
+						eq(collections.id, row.collectionId),
+						eq(collections.userId, userId),
+					),
+				)
 		: [];
 	const [restored] = await db
 		.insert(bookmarks)
@@ -286,7 +291,9 @@ export async function saveBookmark(
 		const [restored] = await db
 			.update(bookmarks)
 			.set({ archivedAt: null, ...(collectionId && { collectionId }) })
-			.where(eq(bookmarks.id, duplicate.id))
+			.where(
+				and(eq(bookmarks.id, duplicate.id), eq(bookmarks.userId, userId)),
+			)
 			.returning();
 		return restored;
 	}

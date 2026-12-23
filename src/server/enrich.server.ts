@@ -78,11 +78,8 @@ export async function enrichStats(userId: string) {
 export async function enrichForUser(userId: string, id: number) {
 	// Ownership first: someone else's id must look like a missing one, whether
 	// or not the feature is configured.
-	const [bookmark] = await db
-		.select()
-		.from(bookmarks)
-		.where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)))
-		.limit(1);
+	const own = and(eq(bookmarks.id, id), eq(bookmarks.userId, userId));
+	const [bookmark] = await db.select().from(bookmarks).where(own).limit(1);
 	if (!bookmark) throw new UserError("That bookmark no longer exists");
 	if (!isGeminiConfigured()) throw new UserError(NOT_CONFIGURED);
 
@@ -102,7 +99,7 @@ export async function enrichForUser(userId: string, id: number) {
 		await db
 			.update(bookmarks)
 			.set({ enrichStatus: "failed" })
-			.where(eq(bookmarks.id, bookmark.id));
+			.where(own);
 		throw new UserError(
 			"Could not summarize this bookmark. Check that the link is public and try again.",
 		);
@@ -116,7 +113,7 @@ export async function enrichForUser(userId: string, id: number) {
 			enrichStatus: "done",
 			enrichedAt: new Date(),
 		})
-		.where(eq(bookmarks.id, bookmark.id));
+		.where(own);
 	return { summary: outcome.summary, tags: outcome.tags };
 }
 
