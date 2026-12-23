@@ -79,12 +79,24 @@ function Popup() {
 	const [busy, setBusy] = useState(false);
 	const [tokenRejected, setTokenRejected] = useState(false);
 	const [status, setStatus] = useState<Status>({ text: "", kind: "" });
+	// Creating waits for the first list: whichever answer came last would
+	// otherwise overwrite the other.
+	const [listLoading, setListLoading] = useState(true);
 	const saveRef = useRef<HTMLButtonElement>(null);
+	const picked = useRef(false);
+	const createFailed = useRef(false);
 
 	// Also runs when a create finishes: focus() on the still-disabled button
-	// inside that handler would be ignored.
+	// inside that handler would be ignored. After a failed create, focus goes
+	// back to the typed name, so Enter doesn't save somewhere else.
 	useEffect(() => {
-		if (phase === "main" && !busy) saveRef.current?.focus();
+		if (phase !== "main" || busy) return;
+		if (createFailed.current) {
+			createFailed.current = false;
+			document.querySelector("input")?.focus();
+			return;
+		}
+		saveRef.current?.focus();
 	}, [phase, busy]);
 
 	useEffect(() => {
@@ -108,9 +120,10 @@ function Popup() {
 			const list = result.data.collections ?? [];
 			setCollections(list);
 			// The remembered collection may have been deleted in the app.
-			setCollectionId((id) =>
-				list.some((c) => String(c.id) === id) ? id : "",
-			);
+			setCollectionId((id) => {
+				const wanted = id || (picked.current ? "" : config.collectionId);
+				return list.some((c) => String(c.id) === wanted) ? wanted : "";
+			});
 			await cacheCollections(list);
 		}
 
@@ -138,9 +151,15 @@ function Popup() {
 			}
 
 			setCollections(cached);
-			setCollectionId(config.collectionId);
+			// Only select an id the list has: Enter can land before the refresh.
+			setCollectionId(
+				cached.some((c) => String(c.id) === config.collectionId)
+					? config.collectionId
+					: "",
+			);
 			setPhase("main");
 			await loadCollections(config);
+			setListLoading(false);
 		}
 
 		void init();
@@ -155,6 +174,7 @@ function Popup() {
 		setStatus({ text: "", kind: "" });
 
 		const result = await createCollection(config.baseUrl, config.token, name);
+		createFailed.current = !result.ok;
 		setBusy(false);
 
 		if (!result.ok) {
@@ -162,7 +182,7 @@ function Popup() {
 				text: result.status === 401 ? TOKEN_REJECTED : result.error,
 				kind: "error",
 			});
-			return;
+			return false;
 		}
 
 		const created = result.data.collection;
@@ -171,9 +191,11 @@ function Popup() {
 		setCollectionId(String(created.id));
 		await cacheCollections(list);
 		await rememberCollection(String(created.id));
+		return true;
 	}
 
 	function select(id: string) {
+		picked.current = true;
 		setCollectionId(id);
 		// A second Enter now saves.
 		saveRef.current?.focus();
@@ -305,6 +327,7 @@ function Popup() {
 						selectedId={collectionId}
 						onSelect={select}
 						onCreate={create}
+						creatable={!listLoading}
 						disabled={busy || tokenRejected}
 					/>
 

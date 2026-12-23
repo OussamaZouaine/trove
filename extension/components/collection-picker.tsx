@@ -22,13 +22,16 @@ export function CollectionPicker({
 	selectedId,
 	onSelect,
 	onCreate,
+	creatable,
 	disabled,
 }: {
 	collections: Collection[];
 	/** "" means no collection. */
 	selectedId: string;
 	onSelect: (id: string) => void;
-	onCreate: (name: string) => Promise<void>;
+	/** Resolves to false when it failed, so the typed name is kept. */
+	onCreate: (name: string) => Promise<boolean>;
+	creatable: boolean;
 	disabled?: boolean;
 }) {
 	const [query, setQuery] = useState("");
@@ -38,6 +41,7 @@ export function CollectionPicker({
 		collection.name.toLowerCase().includes(needle),
 	);
 	const canCreate =
+		creatable &&
 		needle !== "" &&
 		!collections.some((c) => c.name.toLowerCase() === needle);
 
@@ -60,8 +64,9 @@ export function CollectionPicker({
 	}, [current, collections.length]);
 
 	async function act(value: string) {
-		if (value === CREATE) await onCreate(name);
-		else onSelect(value === NONE ? "" : value);
+		if (value === CREATE) {
+			if (!(await onCreate(name))) return;
+		} else onSelect(value === NONE ? "" : value);
 		setQuery("");
 	}
 

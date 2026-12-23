@@ -46,6 +46,11 @@ export async function getConfig(): Promise<StoredConfig> {
 }
 
 export async function saveConfig(baseUrl: string, token: string): Promise<void> {
+	// Collection ids mean something else on another server or account.
+	const old = await getConfig();
+	if (old.baseUrl !== baseUrl || old.token !== token) {
+		await browser.storage.local.remove("troveCollectionId");
+	}
 	await browser.storage.local.set({
 		troveBaseUrl: baseUrl,
 		troveToken: token,
