@@ -21,6 +21,10 @@ export default defineConfig({
 		name: "Trove",
 		description: "Save the page you are on to Trove, with its preview.",
 		permissions: ["storage", "activeTab"],
+		// Opens the popup from the keyboard; Enter then saves.
+		commands: {
+			_execute_action: { suggested_key: { default: "Alt+Shift+S" } },
+		},
 		// The extension may fetch only these origins. Point it at another server
 		// and that origin has to be added here too.
 		host_permissions: [
