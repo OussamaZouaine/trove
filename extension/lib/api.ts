@@ -46,7 +46,22 @@ export async function getConfig(): Promise<StoredConfig> {
 }
 
 export async function saveConfig(baseUrl: string, token: string): Promise<void> {
-	await browser.storage.local.set({ troveBaseUrl: baseUrl, troveToken: token });
+	await browser.storage.local.set({
+		troveBaseUrl: baseUrl,
+		troveToken: token,
+		// The cached list belongs to the old server or account.
+		troveCollections: [],
+	});
+}
+
+// Last fetched list, so the popup can draw before the server answers.
+export async function getCachedCollections(): Promise<Collection[]> {
+	const stored = await browser.storage.local.get("troveCollections");
+	return (stored.troveCollections as Collection[] | undefined) ?? [];
+}
+
+export async function cacheCollections(list: Collection[]): Promise<void> {
+	await browser.storage.local.set({ troveCollections: list });
 }
 
 export async function rememberCollection(id: string): Promise<void> {

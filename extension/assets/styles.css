@@ -228,7 +228,7 @@
   }
   /* The popup is a fixed-width panel; the options page is a normal tab. */
   body.popup {
-    width: 340px;
+    width: 360px;
   }
   body.options {
     min-height: 100vh;
