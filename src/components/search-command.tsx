@@ -1,7 +1,11 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Folder, Globe, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import {
+	FolderSticker,
+	SearchSticker,
+	StickerCover,
+} from "#/components/stickers";
 import {
 	Command,
 	CommandDialog,
@@ -11,6 +15,7 @@ import {
 	CommandItem,
 	CommandList,
 } from "#/components/ui/command";
+import { useBrokenImage } from "#/hooks/use-broken-image";
 import { getDomain } from "#/lib/domain";
 import { searchBookmarks } from "#/server/bookmarks";
 
@@ -20,6 +25,52 @@ type QuickResult = Awaited<ReturnType<typeof searchBookmarks>>["items"][number];
 // Where the query is in its lifecycle: loading covers both the debounce wait
 // and the network call, so the list never shows matches for an older query.
 type SearchStatus = "idle" | "loading" | "error";
+
+const rowClass =
+	"min-h-14 gap-3 rounded-2xl! px-2.5 py-1.5 [&>svg:last-child]:hidden";
+
+const heading = (text: string) => (
+	<span className="font-display text-sm font-black text-foreground">
+		{text}
+	</span>
+);
+
+// The bookmark's picture, or the same sticker tile its card falls back to.
+function Thumb({ bookmark }: { bookmark: QuickResult }) {
+	const { broken, imageProps } = useBrokenImage();
+	// A favicon stretched over the tile would be a blur.
+	if (
+		!bookmark.image ||
+		broken ||
+		bookmark.image.includes("google.com/s2/favicons")
+	) {
+		return (
+			<StickerCover
+				seed={getDomain(bookmark.url)}
+				className="size-11 shrink-0 rounded-xl *:size-7!"
+			/>
+		);
+	}
+	return (
+		<img
+			src={bookmark.image}
+			alt=""
+			loading="lazy"
+			referrerPolicy="no-referrer"
+			className="size-11 shrink-0 rounded-xl object-cover"
+			{...imageProps}
+		/>
+	);
+}
+
+// Shown on the highlighted row only: what Enter will act on.
+function EnterHint() {
+	return (
+		<kbd className="invisible hidden h-6 shrink-0 items-center rounded-md border bg-background px-1.5 font-sans text-xs text-muted-foreground group-data-highlighted/command-item:visible sm:inline-flex">
+			<span aria-hidden="true">↵</span>
+		</kbd>
+	);
+}
 
 // The quick-search palette: `Cmd/Ctrl + K` from any page, or the sidebar's
 // Search row. It is the global counterpart to the board's inline filter pill:
@@ -44,7 +95,7 @@ export function SearchCommand({
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	// Collection names from the `_app` layout loader, shared with the sidebar.
-	collections: { id: number; name: string }[];
+	collections: { id: number; name: string; color: string | null }[];
 }) {
 	const navigate = useNavigate();
 	const search = useServerFn(searchBookmarks);
@@ -167,7 +218,7 @@ export function SearchCommand({
 			onOpenChange={onOpenChange}
 			title="Search Trove"
 			description="Search your saved bookmarks and jump to a collection."
-			className="top-1/4 sm:max-w-2xl"
+			className="top-[12%] rounded-[28px]! sm:max-w-2xl"
 		>
 			{/* UI SDK Command spends Escape on clearing the query (or going back a
 			    page) before the dialog sees it, so the first press would only empty
@@ -189,15 +240,17 @@ export function SearchCommand({
 					onQueryChange={setQuery}
 					onAction={(value) => handleAction(value)}
 					status={status}
-					className="gap-1 p-2"
+					className="gap-1 rounded-[28px] p-2 **:data-[slot=input-group]:h-14! **:data-[slot=input-group]:rounded-full!"
 				>
 					<CommandInput
 						placeholder="Search title, site, summary or tag..."
 						aria-label="Search bookmarks"
 						autoFocus
+						className="font-display text-base font-black tracking-tight sm:text-xl"
 					/>
-					<CommandList className="max-h-[min(50vh,26rem)] px-0.5 pb-1">
+					<CommandList className="max-h-[min(60vh,32rem)] px-0.5 pb-1">
 						<CommandEmpty className="py-10">
+							<SearchSticker className="mx-auto mb-3 size-16 -rotate-6" />
 							{status === "error"
 								? "Couldn't search bookmarks. Check your connection and try again."
 								: loading
@@ -208,56 +261,64 @@ export function SearchCommand({
 						</CommandEmpty>
 						{bookmarks.length > 0 && (
 							<CommandGroup
-								heading={trimmed ? "Bookmarks" : "Recently saved"}
+								heading={heading(trimmed ? "Bookmarks" : "Recently saved")}
 								className="p-1.5"
 							>
 								{bookmarks.map((bookmark) => (
 									<CommandItem
 										key={bookmark.id}
 										value={`bookmark:${bookmark.id}`}
-										className="min-h-9 px-2.5 py-2"
+										className={rowClass}
 									>
-										{bookmark.kind === "youtube" ? (
-											<Play
-												className="text-muted-foreground"
-												aria-hidden="true"
-											/>
-										) : (
-											<Globe
-												className="text-muted-foreground"
-												aria-hidden="true"
-											/>
-										)}
-										<span className="min-w-0 flex-1 truncate">
-											{bookmark.title || bookmark.url}
+										<Thumb bookmark={bookmark} />
+										<span className="flex min-w-0 flex-1 flex-col">
+											<span className="truncate font-semibold">
+												{bookmark.title || bookmark.url}
+											</span>
+											<span className="truncate text-xs text-muted-foreground">
+												{getDomain(bookmark.url)}
+												{bookmark.kind === "youtube" && " · Video"}
+											</span>
 										</span>
-										<span className="hidden max-w-36 shrink-0 truncate text-xs text-muted-foreground sm:inline">
-											{getDomain(bookmark.url)}
-										</span>
+										<EnterHint />
 									</CommandItem>
 								))}
 							</CommandGroup>
 						)}
-						{matchingCollections.length > 0 && (
-							<CommandGroup heading="Collections" className="p-1.5">
+						{/* Held back while loading: shown first, they take the highlight
+						    and Enter would jump to a collection, not the newest save. */}
+						{!loading && matchingCollections.length > 0 && (
+							<CommandGroup heading={heading("Collections")} className="p-1.5">
 								{matchingCollections.map((collection) => (
 									<CommandItem
 										key={collection.id}
 										value={`collection:${collection.id}`}
-										className="min-h-9 px-2.5 py-2"
+										className={rowClass}
 									>
-										<Folder
-											className="text-muted-foreground"
-											aria-hidden="true"
-										/>
-										<span className="min-w-0 flex-1 truncate">
+										<span className="flex size-11 shrink-0 items-center justify-center">
+											<FolderSticker
+												color={collection.color}
+												tone={collection.id}
+												className="size-9! -rotate-6"
+											/>
+										</span>
+										<span className="min-w-0 flex-1 truncate font-semibold">
 											{collection.name}
 										</span>
+										<EnterHint />
 									</CommandItem>
 								))}
 							</CommandGroup>
 						)}
 					</CommandList>
+					<p
+						aria-hidden="true"
+						className="hidden justify-center gap-4 border-t pt-2 text-xs font-semibold text-muted-foreground sm:flex"
+					>
+						<span>↑↓ move</span>
+						<span>↵ open</span>
+						<span>esc close</span>
+					</p>
 				</Command>
 			</div>
 		</CommandDialog>

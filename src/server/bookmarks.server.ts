@@ -151,6 +151,7 @@ export function quickSearch(userId: string, q: string | undefined) {
 			url: bookmarks.url,
 			kind: bookmarks.kind,
 			collectionId: bookmarks.collectionId,
+			image: bookmarks.image,
 		})
 		.from(bookmarks)
 		.where(buildFilters(userId, { q }))
