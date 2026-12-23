@@ -205,7 +205,10 @@ export async function bookmarkStats(userId: string, filters: BookmarkFilters) {
 // In memory, so a redeploy within the window loses the undo; more than one app
 // instance would need a column instead.
 const UNDO_WINDOW_MS = 5 * 60_000;
-const recentlyDeleted = new Map<number, typeof bookmarks.$inferSelect>();
+const recentlyDeleted = new Map<
+	number,
+	{ row: typeof bookmarks.$inferSelect; expiry: NodeJS.Timeout }
+>();
 
 export async function removeBookmark(userId: string, id: number) {
 	const [row] = await db
@@ -213,12 +216,13 @@ export async function removeBookmark(userId: string, id: number) {
 		.where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)))
 		.returning();
 	if (!row) return;
-	recentlyDeleted.set(id, row);
-	setTimeout(() => recentlyDeleted.delete(id), UNDO_WINDOW_MS).unref();
+	const expiry = setTimeout(() => recentlyDeleted.delete(id), UNDO_WINDOW_MS);
+	expiry.unref();
+	recentlyDeleted.set(id, { row, expiry });
 }
 
 export async function undoRemoveBookmark(userId: string, id: number) {
-	const row = recentlyDeleted.get(id);
+	const { row, expiry } = recentlyDeleted.get(id) ?? {};
 	// The map is shared by everyone, so the owner check is what stops one person
 	// from restoring (and probing) another's deletes.
 	if (row?.userId !== userId) {
@@ -242,6 +246,8 @@ export async function undoRemoveBookmark(userId: string, id: number) {
 		.values({ ...row, collectionId: collection?.id ?? null })
 		.onConflictDoNothing()
 		.returning({ id: bookmarks.id });
+	// Or it would still fire and cut short the undo of a later delete.
+	clearTimeout(expiry);
 	recentlyDeleted.delete(id);
 	if (!restored) throw new UserError("You already saved this link again");
 }
