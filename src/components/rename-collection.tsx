@@ -46,7 +46,9 @@ export function RenameCollection({ id, name }: { id: number; name: string }) {
 	if (!editing) {
 		return (
 			<div className="flex items-center gap-2">
-				<h1 className="text-3xl font-semibold tracking-tight">{name}</h1>
+				<h1 className="font-display text-3xl font-black tracking-tight">
+					{name}
+				</h1>
 				<Button
 					type="button"
 					variant="ghost"

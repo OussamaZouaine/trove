@@ -102,7 +102,7 @@ function ImportPage() {
 	return (
 		<div className="flex flex-col gap-8">
 			<header className="flex flex-col gap-1.5">
-				<h1 className="text-3xl font-semibold tracking-tight">
+				<h1 className="font-display text-3xl font-black tracking-tight">
 					Import bookmarks
 				</h1>
 				<p className="text-sm text-muted-foreground">
@@ -242,7 +242,7 @@ function ReviewStep({
 		<div className="flex flex-col gap-8">
 			<header className="flex flex-wrap items-end justify-between gap-4">
 				<div className="flex flex-col gap-1.5">
-					<h1 className="text-3xl font-semibold tracking-tight">
+					<h1 className="font-display text-3xl font-black tracking-tight">
 						Review your import
 					</h1>
 					<p className="text-sm text-muted-foreground">

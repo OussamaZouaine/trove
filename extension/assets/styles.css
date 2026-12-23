@@ -50,55 +50,54 @@
   color-scheme: light;
 
   /* Surfaces */
-  --background: #ffffff;
-  --foreground: #25232b; /* slate ink */
+  --background: #fcfbf9;
+  --foreground: #1c1e23;
   --card: #ffffff;
-  --card-foreground: #25232b;
+  --card-foreground: #1c1e23;
   --popover: #ffffff;
-  --popover-foreground: #25232b;
-  --muted: #f6f5f9; /* plaster: sidebar, sunken areas */
-  --muted-foreground: #5e5b68; /* 6.5:1 on white, safe for small text */
-  --border: #e6e3ec;
-  --input: #e6e3ec;
+  --popover-foreground: #1c1e23;
+  --muted: #f4f3ef; /* sunken areas */
+  --muted-foreground: #535964;
+  --border: #e8e6e1;
+  --input: #e3e1db;
 
   /* Actions */
-  --primary: #25232b;
+  --primary: #1c1e23;
   --primary-foreground: #ffffff;
-  --secondary: #f6f5f9;
-  --secondary-foreground: #25232b;
-  /* shadcn's "accent" is the hover fill of ghost/outline buttons. We make it
-     the amethyst mist so hovering anything clickable gets a hint of violet. */
-  --accent: #f1edfc;
-  --accent-foreground: #6c4fd9;
+  --secondary: #f4f3ef;
+  --secondary-foreground: #1c1e23;
+  /* shadcn's "accent" is the hover fill: neutral, so hover only changes fill. */
+  --accent: #eceae5;
+  --accent-foreground: #1c1e23;
   --destructive: #c2413b;
   --destructive-foreground: #ffffff;
-  --ring: #6c4fd9; /* focus ring */
+  --ring: #0561c4; /* focus ring */
 
   /* Trove extras */
-  --brand: #6c4fd9; /* amethyst: the single accent color */
-  --brand-soft: #f1edfc;
-  --butter: #9a6b00; /* video tag text */
+  --brand: #0561c4; /* the single accent color */
+  --brand-soft: #e4effb;
+  --butter: #8a5f00; /* video tag text */
   --butter-soft: #fbebb0; /* video tag fill */
-  --mint: #1f7a5c; /* article tag text */
-  --mint-soft: #d6f1e6; /* article tag fill */
+  --mint: #1f7a5c;
+  --mint-soft: #d6f1e6;
   --danger-soft: #fbeae9;
 
-  --radius: 0.625rem; /* 10px: buttons and inputs; cards use rounded-2xl (16px) */
+  --radius: 0.625rem;
 
-  --chart-1: #6c4fd9;
+  --chart-1: #0561c4;
   --chart-2: #1f7a5c;
-  --chart-3: #9a6b00;
+  --chart-3: #8a5f00;
   --chart-4: #c2413b;
-  --chart-5: #5e5b68;
+  --chart-5: #535964;
 
-  --sidebar: #f6f5f9;
-  --sidebar-foreground: #25232b;
-  --sidebar-primary: #25232b;
+  --sidebar: #f4f3ef;
+  --sidebar-foreground: #1c1e23;
+  --sidebar-primary: #1c1e23;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f1edfc;
-  --sidebar-accent-foreground: #6c4fd9;
-  --sidebar-border: #e6e3ec;
-  --sidebar-ring: #6c4fd9;
+  --sidebar-accent: #e8e6e0;
+  --sidebar-accent-foreground: #1c1e23;
+  --sidebar-border: #eceae5;
+  --sidebar-ring: #0561c4;
 }
 
 /*
@@ -111,50 +110,50 @@
 .dark {
   color-scheme: dark;
 
-  --background: #17161c;
-  --foreground: #f1eff6;
-  --card: #1e1c25;
-  --card-foreground: #f1eff6;
-  --popover: #1e1c25;
-  --popover-foreground: #f1eff6;
-  --muted: #23212b;
-  --muted-foreground: #a9a5b6;
-  --border: #35323f;
-  --input: #3d3a49;
+  --background: #141518;
+  --foreground: #fcfbf9;
+  --card: #222429;
+  --card-foreground: #fcfbf9;
+  --popover: #222429;
+  --popover-foreground: #fcfbf9;
+  --muted: #292c32;
+  --muted-foreground: #b2b7c1;
+  --border: #2f3238;
+  --input: #3c4049;
 
   /* The "ink" button flips: a light button on a dark page. */
-  --primary: #f1eff6;
-  --primary-foreground: #17161c;
-  --secondary: #2a2833;
-  --secondary-foreground: #f1eff6;
-  --accent: #2c2646;
-  --accent-foreground: #c4b5fd;
+  --primary: #fcfbf9;
+  --primary-foreground: #1c1e23;
+  --secondary: #292c32;
+  --secondary-foreground: #fcfbf9;
+  --accent: #30333a;
+  --accent-foreground: #fcfbf9;
   --destructive: #e5675f;
-  --destructive-foreground: #17161c;
-  --ring: #8b70f0;
+  --destructive-foreground: #141518;
+  --ring: #57aaff;
 
-  --brand: #8b70f0;
-  --brand-soft: #2a2445;
+  --brand: #57aaff;
+  --brand-soft: #1c2c42;
   --butter: #f0cb6b;
   --butter-soft: #3a3115;
   --mint: #5fd1a3;
   --mint-soft: #17342a;
   --danger-soft: #3b2120;
 
-  --chart-1: #8b70f0;
+  --chart-1: #57aaff;
   --chart-2: #5fd1a3;
   --chart-3: #f0cb6b;
   --chart-4: #e5675f;
-  --chart-5: #a9a5b6;
+  --chart-5: #b2b7c1;
 
-  --sidebar: #1c1a23;
-  --sidebar-foreground: #f1eff6;
-  --sidebar-primary: #f1eff6;
-  --sidebar-primary-foreground: #17161c;
-  --sidebar-accent: #2c2646;
-  --sidebar-accent-foreground: #c4b5fd;
-  --sidebar-border: #2d2b37;
-  --sidebar-ring: #8b70f0;
+  --sidebar: #191a1e;
+  --sidebar-foreground: #fcfbf9;
+  --sidebar-primary: #fcfbf9;
+  --sidebar-primary-foreground: #1c1e23;
+  --sidebar-accent: #292c32;
+  --sidebar-accent-foreground: #fcfbf9;
+  --sidebar-border: #24262b;
+  --sidebar-ring: #57aaff;
 }
 
 /*
