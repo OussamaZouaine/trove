@@ -76,7 +76,8 @@ export async function listCollections(userId: string) {
 		if (collectionId === null || !image) continue;
 		if (image.includes("google.com/s2/favicons")) continue;
 		const list = covers.get(collectionId) ?? [];
-		if (list.length < COVERS) list.push(image);
+		// Two links can share a preview image; show it once.
+		if (list.length < COVERS && !list.includes(image)) list.push(image);
 		covers.set(collectionId, list);
 	}
 
