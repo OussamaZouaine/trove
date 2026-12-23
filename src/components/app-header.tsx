@@ -1,5 +1,5 @@
 import { Link, useMatch, useRouterState } from "@tanstack/react-router";
-import { Plus, Trash2 } from "lucide-react";
+import { Gem, Plus, Trash2 } from "lucide-react";
 import { Fragment } from "react";
 import { DeleteCollectionButton } from "#/components/delete-collection-button";
 import { NewBookmarkDialog } from "#/components/new-bookmark-dialog";
@@ -15,6 +15,7 @@ import {
 import { Button } from "#/components/ui/button";
 import { Separator } from "#/components/ui/separator";
 import { SidebarTrigger } from "#/components/ui/sidebar";
+import { useDigWaiting } from "#/hooks/use-dig-waiting";
 
 // The bar across the top of the app shell. It stays put while the page scrolls
 // (`sticky top-0`), so where you are and the page's main actions are always in
@@ -75,6 +76,8 @@ function Crumbs() {
 	else if (pathname === "/collections") crumbs = [{ label: "Collections" }];
 	else if (pathname === "/import") crumbs = [{ label: "Import" }];
 	else if (pathname === "/settings") crumbs = [{ label: "Settings" }];
+	else if (pathname === "/dig") crumbs = [{ label: "Daily dig" }];
+	else if (pathname === "/let-go") crumbs = [{ label: "Let go" }];
 
 	return (
 		// `min-w-0 flex-1` lets the breadcrumb take the free space and shrink, so a
@@ -153,6 +156,27 @@ function HeaderActions() {
 			</>
 		);
 	}
-	// The board has its own paste box, so only the "N" shortcut is needed there.
-	return <NewBookmarkDialog showTrigger={false} />;
+	// The board has its own paste box, so only the "N" shortcut is needed there,
+	// plus the quiet door to today's dig.
+	return (
+		<>
+			{pathname === "/" && <DigEntry />}
+			<NewBookmarkDialog showTrigger={false} />
+		</>
+	);
+}
+
+// Shown on the board only while cards are waiting, so it disappears once done.
+function DigEntry() {
+	const waiting = useDigWaiting();
+	if (!waiting) return null;
+	return (
+		<Link
+			to="/dig"
+			className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-sm font-semibold text-brand"
+		>
+			<Gem className="size-4" aria-hidden="true" />
+			{waiting === 1 ? "1 find waiting" : `${waiting} finds waiting`}
+		</Link>
+	);
 }

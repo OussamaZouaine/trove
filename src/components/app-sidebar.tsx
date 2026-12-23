@@ -1,7 +1,9 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+	Archive,
 	Folder,
 	FolderOpen,
+	Gem,
 	Home,
 	Plus,
 	Search,
@@ -21,11 +23,13 @@ import {
 	SidebarGroupLabel,
 	SidebarHeader,
 	SidebarMenu,
+	SidebarMenuBadge,
 	SidebarMenuButton,
 	SidebarMenuItem,
 	SidebarRail,
 	useSidebar,
 } from "#/components/ui/sidebar";
+import { useDigWaiting } from "#/hooks/use-dig-waiting";
 
 export type SidebarCollection = { id: number; name: string };
 export type SidebarUser = { name: string; email: string };
@@ -47,6 +51,7 @@ export function AppSidebar({
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
 	const { isMobile, setOpenMobile } = useSidebar();
 	const shortcut = useModKeyLabel();
+	const waiting = useDigWaiting();
 
 	// On phones, close the slide-over drawer after choosing a destination so the
 	// new page isn't hidden behind it. Opening search from the drawer closes it
@@ -141,6 +146,27 @@ export function AppSidebar({
 								>
 									<Upload aria-hidden="true" />
 									<span>Import</span>
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									tooltip="Daily dig"
+									isActive={pathname === "/dig"}
+									render={<Link to="/dig" onClick={closeOnMobile} />}
+								>
+									<Gem aria-hidden="true" />
+									<span>Daily dig</span>
+								</SidebarMenuButton>
+								{waiting > 0 && <SidebarMenuBadge>{waiting}</SidebarMenuBadge>}
+							</SidebarMenuItem>
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									tooltip="Let go"
+									isActive={pathname === "/let-go"}
+									render={<Link to="/let-go" onClick={closeOnMobile} />}
+								>
+									<Archive aria-hidden="true" />
+									<span>Let go</span>
 								</SidebarMenuButton>
 							</SidebarMenuItem>
 						</SidebarMenu>
