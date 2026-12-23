@@ -1,17 +1,18 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import {
-	Archive,
-	Folder,
-	FolderOpen,
-	Gem,
-	Home,
-	Plus,
-	Search,
-	Settings,
-	Upload,
-} from "lucide-react";
+import { cn } from "cn";
+import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NewCollectionDialog } from "#/components/new-collection-dialog";
+import {
+	BalloonSticker,
+	BoxSticker,
+	FaceSticker,
+	FolderSticker,
+	GearSticker,
+	GemSticker,
+	HomeSticker,
+	SearchSticker,
+} from "#/components/stickers";
 import { TroveMark } from "#/components/trove-logo";
 import {
 	Sidebar,
@@ -33,6 +34,13 @@ import { useDigWaiting } from "#/hooks/use-dig-waiting";
 
 export type SidebarCollection = { id: number; name: string };
 export type SidebarUser = { name: string; email: string };
+
+// Shared by every row: a big sticker that tilts on hover and stays tilted on a
+// white pill when current. The `!` beats the icon-rail padding the base
+// component forces, which would squeeze the sticker to 16px.
+const itemClass =
+	"h-10 gap-2.5 rounded-full px-2.5 font-semibold group-data-[collapsible=icon]:p-0.5! data-active:bg-card data-active:font-bold data-active:shadow-(--card-shadow) dark:data-active:bg-sidebar-accent [&_svg]:size-6.5 motion-safe:[&_svg]:transition-transform motion-safe:hover:[&_svg]:-rotate-8 data-active:[&_svg]:-rotate-8";
+const labelClass = "font-display text-xs font-black";
 
 // The app's collapsible navigation sidebar (shadcn Sidebar on the UI SDK base).
 // Desktop collapses down to an icon rail (`Cmd/Ctrl + B`, header button, or the
@@ -60,8 +68,6 @@ export function AppSidebar({
 		if (isMobile) setOpenMobile(false);
 	};
 
-	const initials = getInitials(user.name, user.email);
-
 	return (
 		<Sidebar collapsible="icon">
 			<SidebarHeader className="h-14 justify-center border-b border-sidebar-border/70 px-2">
@@ -70,12 +76,12 @@ export function AppSidebar({
 						<SidebarMenuButton
 							size="lg"
 							tooltip="Trove"
-							className="h-10 hover:bg-transparent active:bg-transparent group-data-[collapsible=icon]:justify-center"
+							className="h-11 px-1.5 hover:bg-transparent active:bg-transparent group-data-[collapsible=icon]:justify-center [&_svg]:size-9"
 							render={<Link to="/" onClick={closeOnMobile} />}
 						>
-							<TroveMark className="size-7 shrink-0" />
-							<span className="text-xl font-semibold tracking-tight">
-								Trove
+							<TroveMark className="size-9 shrink-0 group-data-[collapsible=icon]:size-8!" />
+							<span className="font-display text-2xl font-black tracking-tight">
+								trove
 							</span>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
@@ -99,9 +105,12 @@ export function AppSidebar({
 										closeOnMobile();
 										onSearch();
 									}}
-									className="h-8 gap-2 rounded-2xl border border-transparent bg-input/50 px-2.5 text-muted-foreground hover:bg-input/80 hover:text-sidebar-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:bg-input active:text-sidebar-foreground"
+									className={cn(
+										itemClass,
+										"bg-card font-medium text-muted-foreground shadow-(--card-shadow) hover:bg-card hover:text-sidebar-foreground",
+									)}
 								>
-									<Search aria-hidden="true" />
+									<SearchSticker />
 									<span className="flex-1 truncate text-sm group-data-[collapsible=icon]:hidden">
 										Search...
 									</span>
@@ -115,57 +124,66 @@ export function AppSidebar({
 				</SidebarGroup>
 
 				<SidebarGroup>
-					<SidebarGroupLabel>Library</SidebarGroupLabel>
+					<SidebarGroupLabel className={labelClass}>Library</SidebarGroupLabel>
 					<SidebarGroupContent>
 						<SidebarMenu>
 							<SidebarMenuItem>
 								<SidebarMenuButton
 									tooltip="All saved"
+									className={itemClass}
 									isActive={pathname === "/"}
 									render={<Link to="/" onClick={closeOnMobile} />}
 								>
-									<Home aria-hidden="true" />
+									<HomeSticker />
 									<span>All saved</span>
 								</SidebarMenuButton>
 							</SidebarMenuItem>
 							<SidebarMenuItem>
 								<SidebarMenuButton
 									tooltip="Collections"
+									className={itemClass}
 									isActive={pathname === "/collections"}
 									render={<Link to="/collections" onClick={closeOnMobile} />}
 								>
-									<Folder aria-hidden="true" />
+									<FolderSticker />
 									<span>Collections</span>
 								</SidebarMenuButton>
 							</SidebarMenuItem>
 							<SidebarMenuItem>
 								<SidebarMenuButton
 									tooltip="Import"
+									className={itemClass}
 									isActive={pathname === "/import"}
 									render={<Link to="/import" onClick={closeOnMobile} />}
 								>
-									<Upload aria-hidden="true" />
+									<BoxSticker />
 									<span>Import</span>
 								</SidebarMenuButton>
 							</SidebarMenuItem>
 							<SidebarMenuItem>
 								<SidebarMenuButton
 									tooltip="Daily dig"
+									className={itemClass}
 									isActive={pathname === "/dig"}
 									render={<Link to="/dig" onClick={closeOnMobile} />}
 								>
-									<Gem aria-hidden="true" />
+									<GemSticker />
 									<span>Daily dig</span>
 								</SidebarMenuButton>
-								{waiting > 0 && <SidebarMenuBadge>{waiting}</SidebarMenuBadge>}
+								{waiting > 0 && (
+									<SidebarMenuBadge className="top-2.5! right-2 rotate-6 rounded-full bg-poster-coral font-extrabold text-white! peer-data-active/menu-button:text-white">
+										{waiting}
+									</SidebarMenuBadge>
+								)}
 							</SidebarMenuItem>
 							<SidebarMenuItem>
 								<SidebarMenuButton
 									tooltip="Let go"
+									className={itemClass}
 									isActive={pathname === "/let-go"}
 									render={<Link to="/let-go" onClick={closeOnMobile} />}
 								>
-									<Archive aria-hidden="true" />
+									<BalloonSticker />
 									<span>Let go</span>
 								</SidebarMenuButton>
 							</SidebarMenuItem>
@@ -176,7 +194,9 @@ export function AppSidebar({
 				{/* Quick-jump list of collections. Hidden in icon-rail mode so the
 				    collapsed rail stays compact and scannable. */}
 				<SidebarGroup className="group-data-[collapsible=icon]:hidden">
-					<SidebarGroupLabel>Collections</SidebarGroupLabel>
+					<SidebarGroupLabel className={labelClass}>
+						Collections
+					</SidebarGroupLabel>
 					<NewCollectionDialog>
 						<SidebarGroupAction
 							type="button"
@@ -197,11 +217,11 @@ export function AppSidebar({
 							) : (
 								collections.map((collection) => {
 									const isActive = pathname === `/collections/${collection.id}`;
-									const Icon = isActive ? FolderOpen : Folder;
 									return (
 										<SidebarMenuItem key={collection.id}>
 											<SidebarMenuButton
 												isActive={isActive}
+												className={itemClass}
 												render={
 													<Link
 														to="/collections/$id"
@@ -210,7 +230,7 @@ export function AppSidebar({
 													/>
 												}
 											>
-												<Icon aria-hidden="true" />
+												<FolderSticker tone={collection.id} />
 												<span>{collection.name}</span>
 											</SidebarMenuButton>
 										</SidebarMenuItem>
@@ -227,10 +247,11 @@ export function AppSidebar({
 					<SidebarMenuItem>
 						<SidebarMenuButton
 							tooltip="Settings"
+							className={itemClass}
 							isActive={pathname === "/settings"}
 							render={<Link to="/settings" onClick={closeOnMobile} />}
 						>
-							<Settings aria-hidden="true" />
+							<GearSticker />
 							<span>Settings</span>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
@@ -238,14 +259,10 @@ export function AppSidebar({
 						<SidebarMenuButton
 							size="lg"
 							tooltip={user.name || user.email}
+							className="rounded-full px-2 group-data-[collapsible=icon]:justify-center [&_svg]:size-8"
 							render={<Link to="/settings" onClick={closeOnMobile} />}
 						>
-							<span
-								aria-hidden="true"
-								className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-xs font-semibold text-brand"
-							>
-								{initials}
-							</span>
+							<FaceSticker />
 							<div className="grid flex-1 text-left text-sm leading-tight">
 								<span className="truncate font-medium">{user.name}</span>
 								<span className="truncate text-xs text-muted-foreground">
@@ -271,14 +288,4 @@ function useModKeyLabel(): string {
 		if (/Mac|iPhone|iPad|iPod/i.test(navigator.platform)) setLabel("⌘K");
 	}, []);
 	return label;
-}
-
-function getInitials(name: string, email: string): string {
-	const source = name.trim() || email.trim();
-	if (!source) return "T";
-	const parts = source.split(/\s+/).filter(Boolean);
-	if (parts.length >= 2) {
-		return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-	}
-	return source.slice(0, 2).toUpperCase();
 }

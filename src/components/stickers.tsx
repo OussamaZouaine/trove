@@ -57,18 +57,157 @@ export function SearchSticker(props: StickerProps) {
 	);
 }
 
-export function FolderSticker(props: StickerProps) {
+const FOLDER_COLORS = [
+	{ front: "#ffc247", back: "#e59a12" },
+	{ front: "#b7a4fb", back: "#8b73e0" },
+	{ front: "#2fc48d", back: "#1f9a6d" },
+	{ front: "#ff8a7a", back: "#e0604f" },
+	{ front: "#4f9dff", back: "#2b74d1" },
+];
+
+// `tone` picks a colour, so each collection keeps its own (pass its id).
+export function FolderSticker({
+	tone = 0,
+	...props
+}: StickerProps & { tone?: number }) {
+	const { front, back } = FOLDER_COLORS[tone % FOLDER_COLORS.length];
 	return (
 		<Sticker {...props}>
 			<path
-				fill="#e59a12"
+				fill={back}
 				d="M7 15a4 4 0 0 1 4-4h13l6 7h23a4 4 0 0 1 4 4v27a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4z"
 			/>
 			<path
-				fill="#ffc247"
+				fill={front}
 				stroke="none"
 				d="M7 26h50v23a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4z"
 			/>
+		</Sticker>
+	);
+}
+
+export function HomeSticker(props: StickerProps) {
+	return (
+		<Sticker {...props}>
+			<path
+				fill="#ff6b57"
+				d="M8 30L32 9l24 21v23a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z"
+			/>
+			<path fill="#ffe9b0" stroke="none" d="M26 56V40h12v16z" />
+		</Sticker>
+	);
+}
+
+// A crate with an arrow dropping in: Import, and "Your data".
+export function BoxSticker(props: StickerProps) {
+	return (
+		<Sticker {...props}>
+			<path fill="#e59a12" d="M9 28h46v24a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4z" />
+			<path fill="#ffc247" d="M6 20h52v11H6z" />
+			<path stroke="#fff" strokeWidth="13" d="M32 7v18m-9-8 9 9 9-9" />
+			<path stroke="#0561c4" strokeWidth="6" d="M32 7v18m-9-8 9 9 9-9" />
+		</Sticker>
+	);
+}
+
+export function BalloonSticker(props: StickerProps) {
+	return (
+		<Sticker {...props}>
+			<path stroke="#8b93a1" strokeWidth="3" d="M32 45q-8 7 1 15" />
+			<path fill="#ff7eb6" d="M27 50l5-7 5 7z" />
+			<ellipse cx="32" cy="25" rx="19" ry="21" fill="#ff7eb6" />
+			<circle cx="24" cy="17" r="4" fill="#ffd3e6" stroke="none" />
+		</Sticker>
+	);
+}
+
+export function GearSticker(props: StickerProps) {
+	return (
+		<Sticker {...props}>
+			{[0, 45, 90, 135].map((angle) => (
+				<rect
+					key={angle}
+					x="26"
+					y="6"
+					width="12"
+					height="52"
+					rx="6"
+					fill="#8b93a1"
+					stroke="none"
+					transform={`rotate(${angle} 32 32)`}
+				/>
+			))}
+			<circle cx="32" cy="32" r="18" fill="#8b93a1" stroke="none" />
+			<circle cx="32" cy="32" r="8" fill="#fff" stroke="none" />
+		</Sticker>
+	);
+}
+
+export function FaceSticker(props: StickerProps) {
+	return (
+		<Sticker {...props}>
+			<circle cx="32" cy="32" r="26" fill="#ffc247" />
+			<g stroke="none" fill="#17130f">
+				<circle cx="24" cy="27" r="3.5" />
+				<circle cx="40" cy="27" r="3.5" />
+			</g>
+			<path stroke="#17130f" d="M23 39q9 9 18 0" />
+		</Sticker>
+	);
+}
+
+export function PaletteSticker(props: StickerProps) {
+	return (
+		<Sticker {...props}>
+			<path
+				fill="#b7a4fb"
+				d="M32 7C17 7 7 18 7 32s11 25 24 25c8 0 8-6 6-9-2-4 0-8 6-8h7c5 0 8-4 8-10C58 17 47 7 32 7z"
+			/>
+			<g stroke="none">
+				<circle cx="20" cy="29" r="5" fill="#ff6b57" />
+				<circle cx="31" cy="19" r="5" fill="#ffc247" />
+				<circle cx="44" cy="24" r="5" fill="#2fc48d" />
+			</g>
+		</Sticker>
+	);
+}
+
+export function KeySticker(props: StickerProps) {
+	return (
+		<Sticker {...props}>
+			<path stroke="#fff" strokeWidth="15" d="M32 33l22 21m-8-8-7 7" />
+			<path stroke="#e59a12" strokeWidth="8" d="M32 33l22 21m-8-8-7 7" />
+			<circle cx="23" cy="23" r="17" fill="#ffc247" />
+			<circle cx="19" cy="19" r="5" fill="#fff" stroke="none" />
+		</Sticker>
+	);
+}
+
+export function PuzzleSticker(props: StickerProps) {
+	return (
+		<Sticker {...props}>
+			<path
+				fill="#2fc48d"
+				d="M9 18h14c-3-13 18-13 15 0h16v14c-12-3-12 18 0 15v10H9V43c13 3 13-18 0-15z"
+			/>
+		</Sticker>
+	);
+}
+
+export function SparkSticker(props: StickerProps) {
+	return (
+		<Sticker {...props}>
+			<path fill="#ffc247" d="M26 10l7 18 18 7-18 7-7 18-7-18-13-7 13-7z" />
+			<path fill="#4f9dff" d="M50 6l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" />
+		</Sticker>
+	);
+}
+
+export function DoorSticker(props: StickerProps) {
+	return (
+		<Sticker {...props}>
+			<path fill="#ff6b57" d="M15 7h34v50H15z" />
+			<circle cx="40" cy="33" r="4" fill="#fff" stroke="none" />
 		</Sticker>
 	);
 }
