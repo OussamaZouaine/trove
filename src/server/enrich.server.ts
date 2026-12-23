@@ -96,10 +96,7 @@ export async function enrichForUser(userId: string, id: number) {
 		// Mark it failed like a batch does, so the CLI backfill can retry it
 		// with `--retry-failed`; a rate limit above stays retryable instead.
 		console.warn(`[enrich] bookmark ${bookmark.id} failed: ${outcome.message}`);
-		await db
-			.update(bookmarks)
-			.set({ enrichStatus: "failed" })
-			.where(own);
+		await db.update(bookmarks).set({ enrichStatus: "failed" }).where(own);
 		throw new UserError(
 			"Could not summarize this bookmark. Check that the link is public and try again.",
 		);

@@ -291,9 +291,7 @@ export async function saveBookmark(
 		const [restored] = await db
 			.update(bookmarks)
 			.set({ archivedAt: null, ...(collectionId && { collectionId }) })
-			.where(
-				and(eq(bookmarks.id, duplicate.id), eq(bookmarks.userId, userId)),
-			)
+			.where(and(eq(bookmarks.id, duplicate.id), eq(bookmarks.userId, userId)))
 			.returning();
 		return restored;
 	}
