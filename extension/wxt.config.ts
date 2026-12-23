@@ -44,6 +44,9 @@ export default defineConfig({
 						gecko: {
 							id: "trove@personal",
 							strict_min_version: "142.0",
+							// Signed copies check this and update themselves. Allowed
+							// for unlisted add-ons only, and fixed once signed.
+							update_url: "https://trove.up.railway.app/extension/updates.json",
 							data_collection_permissions: {
 								required: ["browsingActivity", "authenticationInfo"],
 							},

@@ -154,11 +154,17 @@ signed `.xpi` as a backup — installing it again restores the add-on.
 
 ### Updating later
 
-Unlisted add-ons don't auto-update. Bump `version` in `extension/package.json`,
-run `pnpm ext:zip:firefox`, upload the new zip as a new version of the same
-add-on on the Developer Hub (keep the `trove@personal` id), download the newly
-signed `.xpi` and install it over the old one. The token stored in the
-extension carries over.
+1. Bump `version` in `extension/package.json`.
+2. Run `pnpm ext:zip:firefox` and `pnpm --filter trove-extension exec wxt zip`.
+3. Upload the Firefox zip as a new version of the same add-on on the Developer
+   Hub (keep the `trove@personal` id) and download the signed `.xpi`.
+4. On GitHub, **Releases → Draft a new release**, tag it `v<version>`, attach
+   the signed `.xpi` and the `-chrome.zip`, and publish.
+
+No redeploy: within a few minutes Settings offers the new files, and Firefox
+installs from 0.5.0 on update themselves through `/extension/updates.json`
+(Firefox checks about once a day; **Check for Updates** in `about:addons` forces
+it). Chrome and Edge loaded unpacked must be replaced by hand.
 
 If you prefer signing from the terminal, create AMO API keys at
 [addons.mozilla.org/developers/credentials](https://addons.mozilla.org/developers/credentials),
