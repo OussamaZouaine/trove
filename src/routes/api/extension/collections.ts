@@ -48,7 +48,11 @@ export const Route = createFileRoute("/api/extension/collections")({
 				try {
 					// Same name rules and duplicate check as the in-app dialog.
 					const input = parseInput(createCollectionSchema, body);
-					const collection = await insertCollection(token.userId, input.name);
+					const collection = await insertCollection(
+						token.userId,
+						input.name,
+						input.color,
+					);
 					await touchToken(token.id);
 					return json(
 						{

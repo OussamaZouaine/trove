@@ -38,10 +38,10 @@ const nameField = z
 	.min(1, "Give the collection a name")
 	.max(60, "Keep the name under 60 characters");
 
-// Exported because the extension's API route (`routes/api/extension/collections.ts`)
-// validates the same way; the two entry points must never drift apart.
 const colorField = z.enum(FOLDER_COLOR_IDS).optional();
 
+// Exported because the extension's API route (`routes/api/extension/collections.ts`)
+// validates the same way; the two entry points must never drift apart.
 export const createCollectionSchema = z.object({
 	name: nameField,
 	color: colorField,
