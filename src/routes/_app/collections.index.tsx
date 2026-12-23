@@ -49,9 +49,9 @@ function CollectionsPage() {
 
 // Where each cover picture sits in the folder, and how far it lifts on hover.
 const PEEKS = [
-	"left-[6%] top-8 -rotate-6 group-hover/folder:-translate-y-3 group-hover/folder:-rotate-12",
-	"right-[6%] top-9 rotate-6 group-hover/folder:-translate-y-3 group-hover/folder:rotate-12",
-	"left-[26%] top-6 rotate-1 group-hover/folder:-translate-y-4",
+	"left-[6%] top-8 -rotate-6 motion-safe:group-hover/folder:-translate-y-3 motion-safe:group-hover/folder:-rotate-12",
+	"right-[6%] top-9 rotate-6 motion-safe:group-hover/folder:-translate-y-3 motion-safe:group-hover/folder:rotate-12",
+	"left-[26%] top-6 rotate-1 motion-safe:group-hover/folder:-translate-y-4",
 ];
 
 // A folder in the collection's colour, with its newest pictures sticking out.
@@ -64,7 +64,7 @@ function FolderCard({ collection }: { collection: Collection }) {
 			<Link
 				to="/collections/$id"
 				params={{ id: String(collection.id) }}
-				className="relative block h-56 rounded-[24px] transition-transform duration-300 ease-release active:scale-[0.98] motion-reduce:transform-none"
+				className="relative block h-56 rounded-[24px] transition-transform duration-300 ease-release motion-safe:active:scale-[0.98] motion-reduce:transition-none"
 			>
 				{/* Back of the folder, with its tab. */}
 				<span
@@ -76,7 +76,7 @@ function FolderCard({ collection }: { collection: Collection }) {
 					style={{ backgroundColor: back }}
 				/>
 				{covers.length === 0 ? (
-					<BookmarkSticker className="absolute top-8 left-1/2 size-20 -translate-x-1/2 rotate-6 transition-transform duration-300 ease-release group-hover/folder:-translate-y-3 motion-reduce:transform-none" />
+					<BookmarkSticker className="absolute top-8 left-1/2 size-20 -translate-x-1/2 rotate-6 transition-transform duration-300 ease-release motion-safe:group-hover/folder:-translate-y-3 motion-reduce:transition-none" />
 				) : (
 					covers.map((cover, index) => (
 						<CoverImage key={cover} src={cover} place={PEEKS[index]} />
@@ -96,7 +96,8 @@ function FolderCard({ collection }: { collection: Collection }) {
 					</p>
 				</span>
 			</Link>
-			<div className="absolute right-3 bottom-3 flex gap-1 opacity-0 transition-opacity group-hover/folder:opacity-100 has-focus-visible:opacity-100 has-data-open:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none">
+			{/* Up top, where they can't cover a long name. */}
+			<div className="absolute top-7 right-3 flex gap-1 opacity-0 transition-opacity group-hover/folder:opacity-100 has-focus-visible:opacity-100 has-data-open:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none">
 				<EditCollectionDialog collection={collection}>
 					<Button
 						type="button"
@@ -127,7 +128,7 @@ function CoverImage({ src, place }: { src: string; place: string }) {
 		<img
 			src={src}
 			alt=""
-			className={`absolute h-28 w-[48%] rounded-xl border-4 border-white object-cover shadow-md transition-transform duration-300 ease-release motion-reduce:transform-none ${place}`}
+			className={`absolute h-28 w-[48%] rounded-xl border-4 border-white object-cover shadow-md transition-transform duration-300 ease-release motion-reduce:transition-none ${place}`}
 			loading="lazy"
 			referrerPolicy="no-referrer"
 			{...imageProps}
