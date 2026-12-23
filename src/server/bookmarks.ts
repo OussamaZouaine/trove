@@ -97,7 +97,13 @@ function buildFilters({ kind, q, tags }: z.infer<typeof filterSchema>) {
 	const tagFilter = tags?.length
 		? arrayContains(bookmarks.tags, tags)
 		: undefined;
-	return and(kindFilter, buildSearchFilter(q), tagFilter);
+	// Let-go bookmarks never show on the board or in its counts.
+	return and(
+		isNull(bookmarks.archivedAt),
+		kindFilter,
+		buildSearchFilter(q),
+		tagFilter,
+	);
 }
 
 // GET function: used by the route loader (first page) and by "Load more".
@@ -184,7 +190,7 @@ export const searchBookmarks = createServerFn({ method: "GET" })
 					collectionId: bookmarks.collectionId,
 				})
 				.from(bookmarks)
-				.where(buildSearchFilter(data.q))
+				.where(and(isNull(bookmarks.archivedAt), buildSearchFilter(data.q)))
 				.orderBy(desc(bookmarks.id))
 				.limit(8);
 			return { items };
@@ -232,7 +238,10 @@ export const getBookmarkStats = createServerFn({ method: "GET" })
 					.from(bookmarks)
 					.where(buildFilters(data))
 					.groupBy(bookmarks.kind),
-				db.select({ library: sql<number>`count(*)::int` }).from(bookmarks),
+				db
+					.select({ library: sql<number>`count(*)::int` })
+					.from(bookmarks)
+					.where(isNull(bookmarks.archivedAt)),
 			]);
 			let videos = 0;
 			let links = 0;

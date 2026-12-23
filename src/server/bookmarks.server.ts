@@ -34,11 +34,21 @@ export async function saveBookmark(
 	// Check for a duplicate BEFORE fetching metadata: the fetch can take up
 	// to ~8s, and there is no point downloading a page we already have.
 	const existing = await db
-		.select({ id: bookmarks.id })
+		.select({ id: bookmarks.id, archivedAt: bookmarks.archivedAt })
 		.from(bookmarks)
 		.where(eq(bookmarks.url, url))
 		.limit(1);
-	if (existing.length > 0) {
+	const [duplicate] = existing;
+	if (duplicate?.archivedAt) {
+		// Saving a let-go link again is how you take it back.
+		const [restored] = await db
+			.update(bookmarks)
+			.set({ archivedAt: null, ...(collectionId && { collectionId }) })
+			.where(eq(bookmarks.id, duplicate.id))
+			.returning();
+		return restored;
+	}
+	if (duplicate) {
 		throw new UserError("You already saved this link");
 	}
 

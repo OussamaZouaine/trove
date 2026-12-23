@@ -7,7 +7,7 @@
 // server function that lets Settings start a batch lives in `enrich.ts`; the
 // bulk backfill script (`scripts/enrich.ts`) calls `enrichBatch` directly.
 import * as cheerio from "cheerio";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "#/db/index.server";
 import { bookmarks } from "#/db/schema.server";
 import { BROWSER_UA } from "./metadata.server";
@@ -95,7 +95,10 @@ export async function enrichBatch(
 		.select()
 		.from(bookmarks)
 		.where(
-			eq(bookmarks.enrichStatus, options.retryFailed ? "failed" : "pending"),
+			and(
+				eq(bookmarks.enrichStatus, options.retryFailed ? "failed" : "pending"),
+				isNull(bookmarks.archivedAt),
+			),
 		)
 		.orderBy(asc(bookmarks.id))
 		.limit(limit);

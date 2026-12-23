@@ -58,6 +58,21 @@ export const bookmarks = pgTable("bookmarks", {
 		.notNull(),
 	// When the summary and tags were generated; null until done.
 	enrichedAt: timestamp("enriched_at"),
+	// The Daily Dig's three decisions. Null means it never happened.
+	lastOpenedAt: timestamp("last_opened_at"),
+	keptAt: timestamp("kept_at"),
+	// "Let go": hidden everywhere except the Let go page, never deleted. Every
+	// query that lists or counts bookmarks must skip rows that have this set.
+	archivedAt: timestamp("archived_at"),
+});
+
+// One row per day the Dig was dealt: the hand (so a reload shows the same
+// cards) and which of them are decided (which is also what the streak counts).
+export const digDays = pgTable("dig_days", {
+	// "YYYY-MM-DD" in the visitor's own timezone, sent by the browser.
+	day: text("day").primaryKey(),
+	bookmarkIds: integer("bookmark_ids").array().notNull(),
+	doneIds: integer("done_ids").array().notNull().default([]),
 });
 
 // Personal access tokens for the browser extension. The extension can't use the

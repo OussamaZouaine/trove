@@ -4,7 +4,7 @@
 // `enrich.server.ts`; this file only adds auth, input validation and safe
 // error handling, like every other `src/server/*.ts` module.
 import { createServerFn } from "@tanstack/react-start";
-import { eq, sql } from "drizzle-orm";
+import { eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db/index.server";
 import { bookmarks } from "#/db/schema.server";
@@ -24,6 +24,7 @@ export const getEnrichStats = createServerFn({ method: "GET" })
 					count: sql<number>`count(*)::int`,
 				})
 				.from(bookmarks)
+				.where(isNull(bookmarks.archivedAt))
 				.groupBy(bookmarks.enrichStatus);
 
 			const counts = { pending: 0, done: 0, failed: 0 };

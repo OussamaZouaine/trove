@@ -2,7 +2,7 @@
 // Same shape as bookmarks.ts: GET to read, POST to change, every handler body
 // wrapped in `guard`, every input validated on the server.
 import { createServerFn } from "@tanstack/react-start";
-import { asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db/index.server";
 import { bookmarks, collections } from "#/db/schema.server";
@@ -33,7 +33,15 @@ export const getCollections = createServerFn({ method: "GET" })
 					count: sql<number>`count(${bookmarks.id})::int`,
 				})
 				.from(collections)
-				.leftJoin(bookmarks, eq(bookmarks.collectionId, collections.id))
+				// The archived check sits in the JOIN, not in a WHERE, so a collection
+				// whose links were all let go still shows up (with 0).
+				.leftJoin(
+					bookmarks,
+					and(
+						eq(bookmarks.collectionId, collections.id),
+						isNull(bookmarks.archivedAt),
+					),
+				)
 				.groupBy(collections.id)
 				.orderBy(desc(collections.createdAt));
 
@@ -46,7 +54,9 @@ export const getCollections = createServerFn({ method: "GET" })
 					image: bookmarks.image,
 				})
 				.from(bookmarks)
-				.where(isNotNull(bookmarks.collectionId))
+				.where(
+					and(isNotNull(bookmarks.collectionId), isNull(bookmarks.archivedAt)),
+				)
 				.orderBy(desc(bookmarks.createdAt));
 
 			const covers = new Map<number, string[]>();
