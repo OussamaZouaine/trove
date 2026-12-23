@@ -225,7 +225,7 @@ export function PagedBookmarks({
 				// Responsive grid: the column count is chosen by viewport width using
 				// Tailwind's mobile-first breakpoints (1 column by default, 2 from
 				// `sm`, 3 from `lg`).
-				<ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+				<ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 					{bookmarks.map((bookmark) => (
 						// `key` lets React match list items between renders (needed
 						// because the list changes when bookmarks are added/removed).
