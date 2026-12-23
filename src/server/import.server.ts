@@ -12,7 +12,8 @@ import { getOfflineMetadata } from "./metadata.server";
 // per 500 links instead of 1 per link.
 const CHUNK = 500;
 
-// Which of these URLs has this person already saved? Chunked because every URL
+// Which of these URLs are on this person's board? Let-go ones are not: importing
+// them again takes them back, like saving one. Chunked because every URL
 // is a bind parameter and Postgres caps those at ~65k per statement.
 async function findSavedUrls(
 	userId: string,
@@ -26,6 +27,7 @@ async function findSavedUrls(
 			.where(
 				and(
 					eq(bookmarks.userId, userId),
+					isNull(bookmarks.archivedAt),
 					inArray(bookmarks.url, urls.slice(i, i + 5000)),
 				),
 			);
@@ -164,6 +166,7 @@ export async function importBookmarksFile(
 					.select({
 						url: bookmarks.url,
 						collectionId: bookmarks.collectionId,
+						archivedAt: bookmarks.archivedAt,
 					})
 					.from(bookmarks)
 					.where(
@@ -175,29 +178,28 @@ export async function importBookmarksFile(
 							),
 						),
 					)
-			).map((r) => [r.url, r.collectionId]),
+			).map((r) => [r.url, r]),
 		);
 
-		const query = db.insert(bookmarks).values(chunk);
-		const target = [bookmarks.userId, bookmarks.url];
-		if (data.useFolders) {
-			// A link you saved earlier keeps its data, but if it isn't in any
-			// collection yet it is filed into the one from the folder. A link you
-			// already put in a collection yourself is never moved. `excluded` is
-			// the row we tried to insert.
-			await query.onConflictDoUpdate({
-				target,
-				set: { collectionId: sql`excluded.collection_id` },
-				setWhere: isNull(bookmarks.collectionId),
+		// A link you saved earlier keeps its data. It comes back if you had let it
+		// go, and is filed into the folder's collection only if it has none: one
+		// you put somewhere yourself is never moved. `excluded` is the row we
+		// tried to insert.
+		await db
+			.insert(bookmarks)
+			.values(chunk)
+			.onConflictDoUpdate({
+				target: [bookmarks.userId, bookmarks.url],
+				set: {
+					archivedAt: null,
+					collectionId: sql`coalesce(${bookmarks.collectionId}, excluded.collection_id)`,
+				},
 			});
-		} else {
-			// Skip links already on the board instead of failing the whole batch.
-			await query.onConflictDoNothing({ target });
-		}
 
 		for (const row of chunk) {
-			if (!existing.has(row.url)) imported++;
-			else if (existing.get(row.url) === null && row.collectionId !== null) {
+			const before = existing.get(row.url);
+			if (!before || before.archivedAt) imported++;
+			else if (before.collectionId === null && row.collectionId !== null) {
 				filed++;
 			}
 		}
