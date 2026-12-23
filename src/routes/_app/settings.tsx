@@ -4,18 +4,22 @@ import { cn } from "cn";
 import {
 	Copy,
 	Download,
-	HardDrive,
 	KeyRound,
 	LogOut,
-	type LucideIcon,
-	Palette,
 	Puzzle,
-	Sparkles,
 	Trash2,
-	UserRound,
 	X,
 } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import {
+	BoxSticker,
+	DoorSticker,
+	FaceSticker,
+	KeySticker,
+	PaletteSticker,
+	PuzzleSticker,
+	SparkSticker,
+} from "#/components/stickers";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -72,16 +76,46 @@ type SettingsSectionId =
 	| "data"
 	| "sign-out";
 
-// Sidebar entries in the Settings dialog: one per group, in the same order the
-// page used to show them.
-const SECTIONS: { id: SettingsSectionId; label: string; icon: LucideIcon }[] = [
-	{ id: "account", label: "Account", icon: UserRound },
-	{ id: "appearance", label: "Appearance", icon: Palette },
-	{ id: "password", label: "Password", icon: KeyRound },
-	{ id: "extension", label: "Browser extension", icon: Puzzle },
-	{ id: "enrich", label: "Smart summaries", icon: Sparkles },
-	{ id: "data", label: "Your data", icon: HardDrive },
-	{ id: "sign-out", label: "Sign out", icon: LogOut },
+// Sidebar entries in the Settings dialog, one per group. The sticker shows in
+// the nav and again, large, on the group's tinted header.
+const SECTIONS: {
+	id: SettingsSectionId;
+	label: string;
+	Art: (props: { className?: string }) => ReactNode;
+	tint: string;
+}[] = [
+	{ id: "account", label: "Account", Art: FaceSticker, tint: "bg-butter-soft" },
+	{
+		id: "appearance",
+		label: "Appearance",
+		Art: PaletteSticker,
+		tint: "bg-brand-soft",
+	},
+	{
+		id: "password",
+		label: "Password",
+		Art: KeySticker,
+		tint: "bg-butter-soft",
+	},
+	{
+		id: "extension",
+		label: "Browser extension",
+		Art: PuzzleSticker,
+		tint: "bg-mint-soft",
+	},
+	{
+		id: "enrich",
+		label: "Smart summaries",
+		Art: SparkSticker,
+		tint: "bg-brand-soft",
+	},
+	{ id: "data", label: "Your data", Art: BoxSticker, tint: "bg-mint-soft" },
+	{
+		id: "sign-out",
+		label: "Sign out",
+		Art: DoorSticker,
+		tint: "bg-danger-soft",
+	},
 ];
 
 // The /settings page is a dialog over the app shell.
@@ -147,7 +181,7 @@ function SettingsPage() {
 						className="flex shrink-0 gap-1 overflow-x-auto px-3 py-2 [scrollbar-width:none] md:w-56 md:flex-col md:overflow-y-auto md:px-4 [&::-webkit-scrollbar]:hidden"
 					>
 						{SECTIONS.map((section) => {
-							const Icon = section.icon;
+							const { Art } = section;
 							const selected = section.id === active;
 							return (
 								<button
@@ -156,13 +190,13 @@ function SettingsPage() {
 									aria-current={selected ? "page" : undefined}
 									onClick={() => setActive(section.id)}
 									className={cn(
-										"flex h-11 shrink-0 items-center gap-2.5 rounded-full px-3.5 text-left text-sm font-semibold whitespace-nowrap transition-[color,background-color,scale] duration-210 ease-release outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.96]",
+										"group flex h-11 shrink-0 items-center gap-2.5 rounded-full px-3.5 text-left text-sm font-semibold whitespace-nowrap transition-[color,background-color,scale] duration-210 ease-release outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.96]",
 										selected
 											? "bg-foreground text-background"
 											: "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
 									)}
 								>
-									<Icon className="size-4 shrink-0" aria-hidden="true" />
+									<Art className="size-6 shrink-0 motion-safe:transition-transform motion-safe:group-hover:-rotate-8 group-aria-[current=page]:-rotate-8" />
 									{section.label}
 								</button>
 							);
@@ -202,7 +236,7 @@ function SettingsSection({
 		case "account":
 			return (
 				<SettingsGroup
-					title="Account"
+					id="account"
 					description="How you sign in and what we call you."
 				>
 					{/* `key` remounts the form when the saved name changes, so its
@@ -213,7 +247,7 @@ function SettingsSection({
 		case "appearance":
 			return (
 				<SettingsGroup
-					title="Appearance"
+					id="appearance"
 					description="Pick a theme for this device."
 				>
 					<ThemePicker />
@@ -221,17 +255,14 @@ function SettingsSection({
 			);
 		case "password":
 			return (
-				<SettingsGroup
-					title="Password"
-					description="Change it whenever you like."
-				>
+				<SettingsGroup id="password" description="Change it whenever you like.">
 					<ChangePassword />
 				</SettingsGroup>
 			);
 		case "extension":
 			return (
 				<SettingsGroup
-					title="Browser extension"
+					id="extension"
 					description="Save the page you are on without opening Trove."
 				>
 					<GetExtension />
@@ -241,7 +272,7 @@ function SettingsSection({
 		case "enrich":
 			return (
 				<SettingsGroup
-					title="Smart summaries"
+					id="enrich"
 					description="Summarize saved links and videos, and tag them automatically."
 				>
 					<EnrichPanel />
@@ -249,10 +280,7 @@ function SettingsSection({
 			);
 		case "data":
 			return (
-				<SettingsGroup
-					title="Your data"
-					description="It is yours. Take it with you."
-				>
+				<SettingsGroup id="data" description="It is yours. Take it with you.">
 					<ExportData />
 					<DeleteAllData />
 				</SettingsGroup>
@@ -260,7 +288,7 @@ function SettingsSection({
 		case "sign-out":
 			return (
 				<SettingsGroup
-					title="Sign out"
+					id="sign-out"
 					description="End this session on this device."
 				>
 					<SignOut />
@@ -273,19 +301,31 @@ function SettingsSection({
 // rounded card holding its controls (the dialog's version of the old page
 // sections with hairline dividers).
 function SettingsGroup({
-	title,
+	id,
 	description,
 	children,
 }: {
-	title: string;
+	id: SettingsSectionId;
 	description: string;
 	children: ReactNode;
 }) {
+	const section = SECTIONS.find((s) => s.id === id) ?? SECTIONS[0];
+	const { Art } = section;
 	return (
 		<section className="flex flex-col gap-4">
-			<div className="flex flex-col gap-1">
-				<h3 className="text-base font-semibold tracking-tight">{title}</h3>
-				<p className="text-sm text-muted-foreground">{description}</p>
+			<div
+				className={cn(
+					"flex items-center gap-4 rounded-[26px] px-5 py-4",
+					section.tint,
+				)}
+			>
+				<Art className="size-16 shrink-0 -rotate-8 motion-safe:animate-in motion-safe:zoom-in-50" />
+				<div className="flex flex-col gap-0.5">
+					<h3 className="font-display text-xl font-black tracking-tight">
+						{section.label}
+					</h3>
+					<p className="text-sm text-muted-foreground">{description}</p>
+				</div>
 			</div>
 			<div className="card-surface">
 				{/* 26px card minus 7px padding leaves 19px for anything inside. */}
