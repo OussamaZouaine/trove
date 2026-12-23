@@ -3,11 +3,13 @@ import { useServerFn } from "@tanstack/react-start";
 import { CheckSquare, FolderInput } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { BookmarkCard } from "#/components/bookmark-card";
+import { BookmarkPreview } from "#/components/bookmark-preview";
 import { BookmarkRow } from "#/components/bookmark-row";
 import { CollectionPicker } from "#/components/collection-picker";
 import { BookmarkSticker, SearchSticker } from "#/components/stickers";
 import { Button } from "#/components/ui/button";
 import { type View, ViewToggle } from "#/components/view-toggle";
+import { Wall } from "#/components/wall";
 import { getBookmarks } from "#/server/bookmarks";
 import { setBookmarksCollection } from "#/server/collections";
 
@@ -39,6 +41,7 @@ export function PagedBookmarks({
 	filters,
 	search,
 	below,
+	wall,
 }: {
 	firstPage: Page;
 	filter: {
@@ -58,6 +61,8 @@ export function PagedBookmarks({
 	search?: ReactNode;
 	// Optional full-width rows under the toolbar (tag chips, active filters).
 	below?: ReactNode;
+	// Draw the grid view as the home page's wall instead of cards.
+	wall?: boolean;
 }) {
 	const loadPage = useServerFn(getBookmarks);
 
@@ -127,6 +132,10 @@ export function PagedBookmarks({
 			setMoving(false);
 		}
 	}
+
+	const [previewing, setPreviewing] = useState<Page["items"][number] | null>(
+		null,
+	);
 
 	const [loadingMore, setLoadingMore] = useState(false);
 	const [error, setError] = useState("");
@@ -233,6 +242,19 @@ export function PagedBookmarks({
 						</li>
 					))}
 				</ul>
+			) : wall ? (
+				<Wall
+					bookmarks={bookmarks}
+					onPreview={setPreviewing}
+					selectionFor={
+						selecting
+							? (id) => ({
+									selected: selected.has(id),
+									onToggle: () => toggle(id),
+								})
+							: undefined
+					}
+				/>
 			) : (
 				// Responsive grid: the column count is chosen by viewport width using
 				// Tailwind's mobile-first breakpoints (1 column by default, 2 from
@@ -258,6 +280,13 @@ export function PagedBookmarks({
 					))}
 				</ul>
 			)}
+			<BookmarkPreview
+				bookmark={previewing}
+				collectionName={
+					previewing ? nameOf(previewing.collectionId) : undefined
+				}
+				onClose={() => setPreviewing(null)}
+			/>
 			{nextCursor !== null && (
 				<div className="flex flex-col items-center gap-2 pt-2">
 					<Button

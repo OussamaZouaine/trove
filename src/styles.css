@@ -195,6 +195,14 @@
   --color-mint-soft: var(--mint-soft);
   --color-danger-soft: var(--danger-soft);
   --font-heading: var(--font-display);
+
+  /* Poster tiles: artwork, the same in both themes. */
+  --color-poster-blue: #0561c4;
+  --color-poster-butter: #fbd34d;
+  --color-poster-mint: #10b981;
+  --color-poster-coral: #ff6b57;
+  --color-poster-lilac: #b7a4fb;
+  --color-poster-ink: #17130f;
 }
 
 /* The big rounded card: 26px outside, a 7px inset, 19px on the picture, so the
@@ -205,6 +213,19 @@
   background-color: var(--card);
   color: var(--card-foreground);
   box-shadow: var(--card-shadow);
+}
+
+/* A wall tile: every row has one height, the width follows the picture's
+   shape, and rows stretch a little to fill the line. */
+@utility wall-tile {
+  --tile: 140px;
+  height: var(--tile);
+  min-width: 0;
+  max-width: calc(var(--tile) * var(--ratio) * 1.6);
+  flex: var(--ratio) 1 calc(var(--tile) * var(--ratio));
+  @media (width >= 40rem) {
+    --tile: 210px;
+  }
 }
 
 @utility card-media {

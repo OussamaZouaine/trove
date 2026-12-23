@@ -1,10 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
-import { AddBookmarkForm } from "#/components/add-bookmark-form";
+import { AskBar } from "#/components/ask-bar";
 import { EmptyBoard } from "#/components/empty-board";
 import { PagedBookmarks } from "#/components/paged-bookmarks";
-import { SearchBox } from "#/components/search-box";
 import {
 	type ActiveFilter,
 	ActiveFilters,
@@ -97,7 +96,7 @@ function Home() {
 			replace: true,
 		});
 	}
-	// Remounts the search box on "Clear all": text still waiting on its debounce
+	// Remounts the ask bar on "Clear all": text still waiting on its debounce
 	// would otherwise be applied right after clearing.
 	const [searchKey, setSearchKey] = useState(0);
 	function clearFilters() {
@@ -147,15 +146,10 @@ function Home() {
 	// route, so this component only renders the page's own content.
 	return (
 		<div className="flex flex-col gap-6 lg:gap-8">
-			{/* Title and paste box share one short row on desktop, so the first card
-			    is high up: this page is opened to find things. */}
-			<header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
-				<h1 className="font-display text-3xl font-black tracking-tight text-balance">
-					Everything you saved
-				</h1>
-				<div className="w-full lg:max-w-xl">
-					<AddBookmarkForm inputClassName="bg-card shadow-(--card-shadow)" />
-				</div>
+			{/* The field is the page's headline, so the h1 is for screen readers. */}
+			<header>
+				<h1 className="sr-only">Everything you saved</h1>
+				<AskBar key={searchKey} value={q} onSearch={setQuery} />
 			</header>
 
 			{isEmpty ? (
@@ -172,7 +166,7 @@ function Home() {
 								replace: true,
 							})
 						}
-						search={<SearchBox key={searchKey} value={q} onSearch={setQuery} />}
+						wall
 						filters={
 							<nav aria-label="Filter by type" className="flex gap-1">
 								<FilterPill kind={undefined} count={stats.total}>
