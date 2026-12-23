@@ -98,7 +98,7 @@ function Options() {
 		setToken(value);
 		const count = result.data.collections.length;
 		setStatus({
-			text: `Connected! ${count} collection${count === 1 ? "" : "s"} found. Press Alt+Shift+S on any page to save it.`,
+			text: `Connected! ${count} collection${count === 1 ? "" : "s"} found. Press Alt+Shift+K on any page to save it.`,
 			kind: "success",
 		});
 	}

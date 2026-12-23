@@ -6,6 +6,8 @@ import { getConfig, saveBookmark } from "../lib/api";
 
 const MENU_ID = "save-to-trove";
 const BADGE_MS = 3000;
+// One pending badge reset per tab, so an earlier save can't wipe a later mark.
+const resets = new Map<number, ReturnType<typeof setTimeout>>();
 
 function createMenu() {
 	// `removeAll` first: creating an id that already exists is an error.
@@ -29,6 +31,7 @@ async function save(url: string, tabId: number) {
 	const config = await getConfig();
 	if (!config.token) return browser.runtime.openOptionsPage();
 
+	clearTimeout(resets.get(tabId));
 	await badge(tabId, "…", "#535964", "Saving to Trove");
 	const collectionId = Number(config.collectionId) || undefined;
 	let result = await saveBookmark(config.baseUrl, config.token, url, collectionId);
@@ -49,10 +52,15 @@ async function save(url: string, tabId: number) {
 		await badge(tabId, "!", "#c2413b", result.error);
 		if (result.status === 401) await browser.runtime.openOptionsPage();
 	}
-	setTimeout(() => {
-		// The tab may be gone by now.
-		void badge(tabId, "", "#535964", "Save to Trove").catch(() => {});
-	}, BADGE_MS);
+	// Again here: a second save may have finished while this one was in flight.
+	clearTimeout(resets.get(tabId));
+	resets.set(
+		tabId,
+		setTimeout(() => {
+			// The tab may be gone by now.
+			void badge(tabId, "", "#535964", "Save to Trove").catch(() => {});
+		}, BADGE_MS),
+	);
 }
 
 export default defineBackground(() => {
