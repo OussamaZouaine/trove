@@ -28,6 +28,8 @@ export const Route = createFileRoute("/_app/dig")({
 const SIDE = 90;
 const UP = 80;
 
+const actionSize = "h-11 px-5 sm:h-14 sm:px-8 sm:text-base sm:font-bold";
+
 // Where the card flies for each decision.
 const exits: Record<DigAction, string> = {
 	letgo: "translate(-130%, 20px) rotate(-16deg)",
@@ -166,13 +168,13 @@ function DigPage() {
 	}
 
 	return (
-		<div className="mx-auto flex w-full max-w-sm flex-col items-center gap-5">
+		<div className="mx-auto flex w-full max-w-sm flex-col items-center gap-5 sm:max-w-lg sm:gap-6 lg:max-w-2xl">
 			<header className="flex w-full items-center justify-between gap-3">
 				<div className="flex flex-col gap-1">
-					<h1 className="font-display text-3xl font-black tracking-tight">
+					<h1 className="font-display text-3xl font-black tracking-tight sm:text-5xl">
 						Today's dig
 					</h1>
-					<p className="text-sm text-muted-foreground">
+					<p className="text-sm text-muted-foreground sm:text-base">
 						{hand.streak > 0
 							? `${hand.streak}-day streak`
 							: "A few old finds, one minute"}
@@ -181,7 +183,7 @@ function DigPage() {
 				<Button
 					type="button"
 					variant="outline"
-					className="h-11 px-4"
+					className="h-11 px-4 sm:h-12 sm:px-5 sm:text-base"
 					onClick={surpriseMe}
 				>
 					<Sparkles aria-hidden="true" />
@@ -191,7 +193,7 @@ function DigPage() {
 
 			{top ? (
 				<>
-					<div className="relative h-96 w-full max-w-sm">
+					<div className="relative h-96 w-full sm:h-[clamp(24rem,56dvh,40rem)]">
 						{stack.map((bookmark, depth) => (
 							<DigCard
 								key={bookmark.id}
@@ -208,7 +210,7 @@ function DigPage() {
 						<Button
 							type="button"
 							variant="outline"
-							className="h-11 px-5"
+							className={actionSize}
 							disabled={leaving !== null}
 							onClick={() => act("letgo")}
 						>
@@ -217,7 +219,7 @@ function DigPage() {
 						</Button>
 						<Button
 							type="button"
-							className="h-11 px-5"
+							className={actionSize}
 							disabled={leaving !== null}
 							onClick={() => act("open")}
 						>
@@ -227,7 +229,7 @@ function DigPage() {
 						<Button
 							type="button"
 							variant="outline"
-							className="h-11 px-5"
+							className={actionSize}
 							disabled={leaving !== null}
 							onClick={() => act("keep")}
 						>
@@ -237,8 +239,8 @@ function DigPage() {
 					</div>
 				</>
 			) : (
-				<div className="card-surface flex w-full max-w-sm flex-col items-center gap-3 px-6 py-12 text-center">
-					<GemSticker className="size-20 motion-safe:animate-in motion-safe:zoom-in-50" />
+				<div className="card-surface flex w-full flex-col items-center gap-3 px-6 py-12 text-center sm:py-24">
+					<GemSticker className="size-20 sm:size-28 motion-safe:animate-in motion-safe:zoom-in-50" />
 					<h2 className="font-display text-2xl font-black">
 						{hand.total ? "Chest closed" : "Nothing to dig yet"}
 					</h2>
@@ -260,7 +262,7 @@ function DigPage() {
 						<GemSticker
 							// biome-ignore lint/suspicious/noArrayIndexKey: identical gems, never reordered.
 							key={index}
-							className={`size-7 transition-[opacity,scale] ${
+							className={`size-7 sm:size-9 transition-[opacity,scale] ${
 								index < hand.done ? "scale-110" : "opacity-35 grayscale"
 							}`}
 						/>
@@ -331,23 +333,23 @@ function DigCard({
 					alt=""
 					draggable={false}
 					referrerPolicy="no-referrer"
-					className="card-media aspect-video w-full object-cover"
+					className="card-media min-h-0 w-full flex-1 object-cover"
 					{...imageProps}
 				/>
 			) : (
 				<StickerCover
 					seed={getDomain(bookmark.url)}
-					className="card-media aspect-video w-full"
+					className="card-media min-h-0 w-full flex-1 sm:*:size-28"
 				/>
 			)}
-			<div className="flex min-h-0 flex-1 flex-col gap-2 px-2.5 pt-3 pb-1.5">
-				<h2 className="line-clamp-2 text-base leading-snug font-semibold tracking-tight">
+			<div className="flex shrink-0 flex-col gap-2 px-2.5 pt-3 pb-1.5 sm:px-4 sm:pt-4 sm:pb-3">
+				<h2 className="line-clamp-2 text-base leading-snug font-semibold tracking-tight sm:text-2xl">
 					{bookmark.title ?? bookmark.url}
 				</h2>
-				<p className="line-clamp-3 text-sm text-muted-foreground">
+				<p className="line-clamp-3 text-sm text-muted-foreground sm:text-base">
 					{bookmark.summary ?? bookmark.description}
 				</p>
-				<p className="mt-auto truncate text-xs font-semibold">
+				<p className="truncate text-xs font-semibold sm:text-sm">
 					{savedAgo(new Date(bookmark.createdAt))} · {getDomain(bookmark.url)}
 				</p>
 			</div>
