@@ -16,6 +16,9 @@ import { Route as AppDigRouteImport } from './routes/_app/dig'
 import { Route as AppImportRouteImport } from './routes/_app/import'
 import { Route as AppLetGoRouteImport } from './routes/_app/let-go'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as ExtensionChromeDotzipRouteImport } from './routes/extension/chrome[.]zip'
+import { Route as ExtensionFirefoxDotxpiRouteImport } from './routes/extension/firefox[.]xpi'
+import { Route as ExtensionUpdatesDotjsonRouteImport } from './routes/extension/updates[.]json'
 import { Route as AppCollectionsIndexRouteImport } from './routes/_app/collections.index'
 import { Route as AppCollectionsIdRouteImport } from './routes/_app/collections.$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -56,6 +59,21 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const ExtensionChromeDotzipRoute = ExtensionChromeDotzipRouteImport.update({
+  id: '/extension/chrome.zip',
+  path: '/extension/chrome.zip',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExtensionFirefoxDotxpiRoute = ExtensionFirefoxDotxpiRouteImport.update({
+  id: '/extension/firefox.xpi',
+  path: '/extension/firefox.xpi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExtensionUpdatesDotjsonRoute = ExtensionUpdatesDotjsonRouteImport.update({
+  id: '/extension/updates.json',
+  path: '/extension/updates.json',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppCollectionsIndexRoute = AppCollectionsIndexRouteImport.update({
   id: '/collections/',
   path: '/collections/',
@@ -89,6 +107,9 @@ export interface FileRoutesByFullPath {
   '/import': typeof AppImportRoute
   '/let-go': typeof AppLetGoRoute
   '/settings': typeof AppSettingsRoute
+  '/extension/chrome.zip': typeof ExtensionChromeDotzipRoute
+  '/extension/firefox.xpi': typeof ExtensionFirefoxDotxpiRoute
+  '/extension/updates.json': typeof ExtensionUpdatesDotjsonRoute
   '/collections/$id': typeof AppCollectionsIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/extension/collections': typeof ApiExtensionCollectionsRoute
@@ -101,6 +122,9 @@ export interface FileRoutesByTo {
   '/import': typeof AppImportRoute
   '/let-go': typeof AppLetGoRoute
   '/settings': typeof AppSettingsRoute
+  '/extension/chrome.zip': typeof ExtensionChromeDotzipRoute
+  '/extension/firefox.xpi': typeof ExtensionFirefoxDotxpiRoute
+  '/extension/updates.json': typeof ExtensionUpdatesDotjsonRoute
   '/': typeof AppIndexRoute
   '/collections/$id': typeof AppCollectionsIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -116,6 +140,9 @@ export interface FileRoutesById {
   '/_app/import': typeof AppImportRoute
   '/_app/let-go': typeof AppLetGoRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/extension/chrome.zip': typeof ExtensionChromeDotzipRoute
+  '/extension/firefox.xpi': typeof ExtensionFirefoxDotxpiRoute
+  '/extension/updates.json': typeof ExtensionUpdatesDotjsonRoute
   '/_app/': typeof AppIndexRoute
   '/_app/collections/$id': typeof AppCollectionsIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -132,6 +159,9 @@ export interface FileRouteTypes {
     | '/import'
     | '/let-go'
     | '/settings'
+    | '/extension/chrome.zip'
+    | '/extension/firefox.xpi'
+    | '/extension/updates.json'
     | '/collections/$id'
     | '/api/auth/$'
     | '/api/extension/collections'
@@ -144,6 +174,9 @@ export interface FileRouteTypes {
     | '/import'
     | '/let-go'
     | '/settings'
+    | '/extension/chrome.zip'
+    | '/extension/firefox.xpi'
+    | '/extension/updates.json'
     | '/'
     | '/collections/$id'
     | '/api/auth/$'
@@ -158,6 +191,9 @@ export interface FileRouteTypes {
     | '/_app/import'
     | '/_app/let-go'
     | '/_app/settings'
+    | '/extension/chrome.zip'
+    | '/extension/firefox.xpi'
+    | '/extension/updates.json'
     | '/_app/'
     | '/_app/collections/$id'
     | '/api/auth/$'
@@ -169,6 +205,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   SignInRoute: typeof SignInRoute
+  ExtensionChromeDotzipRoute: typeof ExtensionChromeDotzipRoute
+  ExtensionFirefoxDotxpiRoute: typeof ExtensionFirefoxDotxpiRoute
+  ExtensionUpdatesDotjsonRoute: typeof ExtensionUpdatesDotjsonRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiExtensionCollectionsRoute: typeof ApiExtensionCollectionsRoute
   ApiExtensionSaveRoute: typeof ApiExtensionSaveRoute
@@ -224,6 +263,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/extension/chrome.zip': {
+      id: '/extension/chrome.zip'
+      path: '/extension/chrome.zip'
+      fullPath: '/extension/chrome.zip'
+      preLoaderRoute: typeof ExtensionChromeDotzipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extension/firefox.xpi': {
+      id: '/extension/firefox.xpi'
+      path: '/extension/firefox.xpi'
+      fullPath: '/extension/firefox.xpi'
+      preLoaderRoute: typeof ExtensionFirefoxDotxpiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extension/updates.json': {
+      id: '/extension/updates.json'
+      path: '/extension/updates.json'
+      fullPath: '/extension/updates.json'
+      preLoaderRoute: typeof ExtensionUpdatesDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/collections/': {
       id: '/_app/collections/'
@@ -288,6 +348,9 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   SignInRoute: SignInRoute,
+  ExtensionChromeDotzipRoute: ExtensionChromeDotzipRoute,
+  ExtensionFirefoxDotxpiRoute: ExtensionFirefoxDotxpiRoute,
+  ExtensionUpdatesDotjsonRoute: ExtensionUpdatesDotjsonRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiExtensionCollectionsRoute: ApiExtensionCollectionsRoute,
   ApiExtensionSaveRoute: ApiExtensionSaveRoute,

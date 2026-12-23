@@ -43,7 +43,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { CONFIRM_WORD } from "#/lib/confirm-delete";
-import { EXTENSION_FILES, EXTENSION_VERSION } from "#/lib/extension";
+import { EXTENSION_FILES } from "#/lib/extension";
 import { getStoredTheme, saveTheme, type Theme } from "#/lib/theme";
 import {
 	createApiToken,
@@ -53,16 +53,18 @@ import {
 import { deleteAllBookmarks } from "#/server/bookmarks";
 import { getEnrichStats } from "#/server/enrich";
 import { exportBookmarks } from "#/server/export";
+import { getExtensionVersion } from "#/server/extension";
 
 export const Route = createFileRoute("/_app/settings")({
-	// Tokens and enrichment counts are independent, so load them together (and
+	// These are independent, so load them together (and
 	// reload after `router.invalidate()`, like every other loader in the app).
 	loader: async () => {
-		const [tokens, enrich] = await Promise.all([
+		const [tokens, enrich, extensionVersion] = await Promise.all([
 			listApiTokens(),
 			getEnrichStats(),
+			getExtensionVersion(),
 		]);
-		return { tokens, enrich };
+		return { tokens, enrich, extensionVersion };
 	},
 	component: SettingsPage,
 });
@@ -559,6 +561,7 @@ function ThemePicker() {
 // from the link (no `download` attribute, or it would only save it); Chrome and
 // Edge refuse installs from a website, so they get a zip to load by hand.
 function GetExtension() {
+	const { extensionVersion } = Route.useLoaderData();
 	// Read after mounting: the server's HTML can't know the browser.
 	const [firefox, setFirefox] = useState(false);
 	useEffect(() => setFirefox(navigator.userAgent.includes("Firefox")), []);
@@ -596,7 +599,7 @@ function GetExtension() {
 			<p className="text-sm font-semibold">
 				Get the extension{" "}
 				<span className="font-normal text-muted-foreground">
-					v{EXTENSION_VERSION}
+					v{extensionVersion}
 				</span>
 			</p>
 			<div className="flex flex-wrap gap-2">
