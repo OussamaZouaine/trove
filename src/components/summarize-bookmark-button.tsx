@@ -29,8 +29,9 @@ export function useSummarize(id: Bookmark["id"]) {
 		setBusy(true);
 		setError("");
 		try {
-			await run({ data: { id } });
+			const result = await run({ data: { id } });
 			await router.invalidate();
+			return result;
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Could not summarize");
 		} finally {
