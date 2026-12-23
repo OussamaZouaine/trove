@@ -1,7 +1,7 @@
 import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckSquare, FolderInput } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { BookmarkCard } from "#/components/bookmark-card";
 import { BookmarkPreview } from "#/components/bookmark-preview";
 import { BookmarkRow } from "#/components/bookmark-row";
@@ -10,6 +10,7 @@ import { BookmarkSticker, SearchSticker } from "#/components/stickers";
 import { Button } from "#/components/ui/button";
 import { type View, ViewToggle } from "#/components/view-toggle";
 import { Wall } from "#/components/wall";
+import { loadPages, olderThan } from "#/lib/pages";
 import { getBookmarks } from "#/server/bookmarks";
 import { setBookmarksCollection } from "#/server/collections";
 
@@ -77,19 +78,24 @@ export function PagedBookmarks({
 			? collectionNames.get(collectionId)
 			: undefined;
 
-	// Pages fetched after the first one. They are remembered together with the
-	// loader result they were appended to (`base`): when the loader re-runs
-	// (filter change, add, delete, move) it returns a new object, `base` no
-	// longer matches, and we start again from the fresh first page. That avoids
-	// showing stale rows, with no effect needed to "reset" state.
+	// Pages fetched after the first one. They belong to a filter (`key`): change
+	// it and we start again from page one. `base` is the loader result they
+	// follow: an add, delete, move or summary re-runs the loader, and then the
+	// same number of pages is fetched again (see the effect below).
 	const [more, setMore] = useState<{
+		key: string;
 		base: Page;
 		items: Page["items"];
 		nextCursor: number | null;
+		pages: number;
 	} | null>(null);
-	const appended = more?.base === firstPage ? more : null;
+	const filterKey = JSON.stringify(filter);
+	const appended = more?.key === filterKey ? more : null;
+	const stale = appended && appended.base !== firstPage ? appended : null;
+	// While they are being fetched again the old rows stay up, so the page does
+	// not shrink and lose the reader's place.
 	const bookmarks = appended
-		? [...firstPage.items, ...appended.items]
+		? [...firstPage.items, ...olderThan(appended.items, firstPage)]
 		: firstPage.items;
 	const nextCursor = appended ? appended.nextCursor : firstPage.nextCursor;
 
@@ -140,6 +146,28 @@ export function PagedBookmarks({
 	const [loadingMore, setLoadingMore] = useState(false);
 	const [error, setError] = useState("");
 
+	useEffect(() => {
+		if (!stale) return;
+		let cancelled = false;
+		const current = JSON.parse(filterKey);
+		loadPages(firstPage.nextCursor, stale.pages, (cursor) =>
+			loadPage({ data: { ...current, cursor } }),
+		).then(
+			(fresh) => {
+				if (!cancelled) setMore({ ...stale, ...fresh, base: firstPage });
+			},
+			(e) => {
+				if (cancelled) return;
+				// Page one is fresh; "Load more" gets the rest back.
+				setMore(null);
+				setError(e instanceof Error ? e.message : "Something went wrong");
+			},
+		);
+		return () => {
+			cancelled = true;
+		};
+	}, [stale, firstPage, filterKey, loadPage]);
+
 	async function handleLoadMore() {
 		if (nextCursor === null) return;
 		setLoadingMore(true);
@@ -147,9 +175,11 @@ export function PagedBookmarks({
 		try {
 			const page = await loadPage({ data: { ...filter, cursor: nextCursor } });
 			setMore({
+				key: filterKey,
 				base: firstPage,
 				items: [...(appended?.items ?? []), ...page.items],
 				nextCursor: page.nextCursor,
+				pages: (appended?.pages ?? 0) + 1,
 			});
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Something went wrong");
@@ -293,7 +323,7 @@ export function PagedBookmarks({
 						type="button"
 						variant="outline"
 						className="h-10 px-5"
-						disabled={loadingMore}
+						disabled={loadingMore || stale !== null}
 						onClick={handleLoadMore}
 					>
 						{loadingMore ? "Loading..." : "Load more"}
