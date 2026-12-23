@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm";
 import { db } from "#/db/index.server";
 import { bookmarks, collections } from "#/db/schema.server";
+import type { FolderColorId } from "#/lib/folder-colors";
 import { UserError } from "./errors";
 
 // How many thumbnails make up a collection's cover mosaic.
@@ -32,6 +33,7 @@ export async function listCollections(userId: string) {
 		.select({
 			id: collections.id,
 			name: collections.name,
+			color: collections.color,
 			count: sql<number>`count(${bookmarks.id})::int`,
 		})
 		.from(collections)
@@ -81,10 +83,14 @@ export async function listCollections(userId: string) {
 	return rows.map((row) => ({ ...row, covers: covers.get(row.id) ?? [] }));
 }
 
-// Just id + name, A to Z, for pickers.
+// What pickers and the page header draw, A to Z.
 export function listCollectionNames(userId: string) {
 	return db
-		.select({ id: collections.id, name: collections.name })
+		.select({
+			id: collections.id,
+			name: collections.name,
+			color: collections.color,
+		})
 		.from(collections)
 		.where(eq(collections.userId, userId))
 		.orderBy(asc(collections.name));
@@ -92,7 +98,11 @@ export function listCollectionNames(userId: string) {
 
 export async function findCollection(userId: string, id: number) {
 	const [found] = await db
-		.select({ id: collections.id, name: collections.name })
+		.select({
+			id: collections.id,
+			name: collections.name,
+			color: collections.color,
+		})
 		.from(collections)
 		.where(own(userId, id));
 	return found ?? null;
@@ -101,10 +111,14 @@ export async function findCollection(userId: string, id: number) {
 // The unique constraint on (owner, name) is the real guard;
 // `onConflictDoNothing` turns a clash into an empty result so we can answer in
 // plain words.
-export async function insertCollection(userId: string, name: string) {
+export async function insertCollection(
+	userId: string,
+	name: string,
+	color?: FolderColorId,
+) {
 	const [created] = await db
 		.insert(collections)
-		.values({ userId, name })
+		.values({ userId, name, color })
 		.onConflictDoNothing({ target: [collections.userId, collections.name] })
 		.returning();
 	if (!created) {
@@ -123,11 +137,13 @@ export async function updateCollectionName(
 	userId: string,
 	id: number,
 	name: string,
+	color?: FolderColorId,
 ) {
 	try {
 		const [updated] = await db
 			.update(collections)
-			.set({ name })
+			// Drizzle leaves an undefined column alone.
+			.set({ name, color })
 			.where(own(userId, id))
 			.returning({ id: collections.id, name: collections.name });
 		if (!updated) throw new UserError("That collection no longer exists");

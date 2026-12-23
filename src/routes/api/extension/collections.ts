@@ -53,7 +53,11 @@ export const Route = createFileRoute("/api/extension/collections")({
 					return json(
 						{
 							ok: true,
-							collection: { id: collection.id, name: collection.name },
+							collection: {
+								id: collection.id,
+								name: collection.name,
+								color: collection.color,
+							},
 						},
 						201,
 					);

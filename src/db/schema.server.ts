@@ -8,6 +8,7 @@ import {
 	timestamp,
 	uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { FolderColorId } from "../lib/folder-colors";
 
 // Every app table has an owner. Every query must filter on it (the queries live
 // in `server/*.server.ts` and take a `userId`); deleting a user removes their
@@ -29,6 +30,9 @@ export const collections = pgTable(
 	{
 		id: serial("id").primaryKey(),
 		name: text("name").notNull(),
+		// The folder's colour (an id from `lib/folder-colors.ts`). Null on older
+		// rows, which get one from their id.
+		color: text("color").$type<FolderColorId>(),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
 		userId: ownerId(),
 	},

@@ -3,6 +3,7 @@
 // change, every handler body wrapped in `guard`, every input validated here.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { FOLDER_COLOR_IDS } from "#/lib/folder-colors";
 import { authMiddleware } from "./auth";
 import {
 	findCollection,
@@ -39,13 +40,18 @@ const nameField = z
 
 // Exported because the extension's API route (`routes/api/extension/collections.ts`)
 // validates the same way; the two entry points must never drift apart.
-export const createCollectionSchema = z.object({ name: nameField });
+const colorField = z.enum(FOLDER_COLOR_IDS).optional();
+
+export const createCollectionSchema = z.object({
+	name: nameField,
+	color: colorField,
+});
 
 export const createCollection = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(createCollectionSchema, input))
 	.handler(({ data, context }) =>
-		guard(() => insertCollection(context.user.id, data.name)),
+		guard(() => insertCollection(context.user.id, data.name, data.color)),
 	);
 
 const idSchema = z.object({
@@ -65,13 +71,16 @@ export const deleteCollection = createServerFn({ method: "POST" })
 const renameSchema = z.object({
 	id: z.number().int().positive("Invalid collection id"),
 	name: nameField,
+	color: colorField,
 });
 
 export const renameCollection = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(renameSchema, input))
 	.handler(({ data, context }) =>
-		guard(() => updateCollectionName(context.user.id, data.id, data.name)),
+		guard(() =>
+			updateCollectionName(context.user.id, data.id, data.name, data.color),
+		),
 	);
 
 // Move a bookmark into a collection, or out of any (`collectionId: null`).

@@ -2,6 +2,7 @@
 // states, sign-in, covers with no picture). The fills are raw colours on
 // purpose: a sticker is artwork and looks the same in both themes.
 import type { ReactNode, SVGProps } from "react";
+import { folderColor } from "#/lib/folder-colors";
 
 type StickerProps = SVGProps<SVGSVGElement>;
 
@@ -57,20 +58,13 @@ export function SearchSticker(props: StickerProps) {
 	);
 }
 
-const FOLDER_COLORS = [
-	{ front: "#ffc247", back: "#e59a12" },
-	{ front: "#b7a4fb", back: "#8b73e0" },
-	{ front: "#2fc48d", back: "#1f9a6d" },
-	{ front: "#ff8a7a", back: "#e0604f" },
-	{ front: "#4f9dff", back: "#2b74d1" },
-];
-
-// `tone` picks a colour, so each collection keeps its own (pass its id).
+// A collection passes its saved `color`; without one, `tone` (its id) picks.
 export function FolderSticker({
+	color,
 	tone = 0,
 	...props
-}: StickerProps & { tone?: number }) {
-	const { front, back } = FOLDER_COLORS[tone % FOLDER_COLORS.length];
+}: Omit<StickerProps, "color"> & { color?: string | null; tone?: number }) {
+	const { front, back } = folderColor(color, tone);
 	return (
 		<Sticker {...props}>
 			<path
