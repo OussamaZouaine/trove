@@ -3,7 +3,7 @@
 //
 // It is built for one keystroke: the last-used collection is preselected and
 // Save has focus, so opening the popup and pressing Enter saves the page.
-import { CheckIcon, SettingsIcon } from "lucide-react";
+import { SettingsIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
@@ -38,6 +38,37 @@ function openOptions() {
 
 function domainOf(url: string) {
 	return URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : url;
+}
+
+// A die-cut sticker like the app's (the extension can't import app code). The
+// white edge is the stroke drawn under the fill.
+function SavedSticker() {
+	return (
+		<svg
+			viewBox="0 0 64 64"
+			aria-hidden="true"
+			className="size-16 -rotate-6 animate-in zoom-in-50 fade-in duration-300 motion-reduce:animate-none"
+			style={{ filter: "drop-shadow(0 2px 3px rgb(0 0 0 / 0.18))" }}
+		>
+			<circle
+				cx="32"
+				cy="32"
+				r="25"
+				fill="#2fc48d"
+				stroke="#fff"
+				strokeWidth="5"
+				paintOrder="stroke"
+			/>
+			<path
+				d="M21 33l8 8 15-17"
+				fill="none"
+				stroke="#fff"
+				strokeWidth="6"
+				strokeLinecap="round"
+				strokeLinejoin="round"
+			/>
+		</svg>
+	);
 }
 
 function Popup() {
@@ -238,9 +269,8 @@ function Popup() {
 					className="flex flex-col items-center gap-2 py-6 text-center"
 					role="status"
 				>
-					<span className="flex size-12 items-center justify-center rounded-full bg-mint-soft text-mint animate-in zoom-in-75 fade-in duration-200 motion-reduce:animate-none">
-						<CheckIcon className="size-6" />
-					</span>
+					<SavedSticker />
+
 					<p className="text-sm font-semibold">Saved</p>
 					<p className="max-w-full truncate px-4 text-xs text-muted-foreground">
 						{collectionName ? `in ${collectionName}` : "to All saved"}
