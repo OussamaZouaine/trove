@@ -13,6 +13,43 @@ import { UserError } from "./errors";
 import { getMetadata } from "./metadata.server";
 import { assertPublicUrl } from "./ssrf.server";
 
+// Deleted rows kept for the "Undo" toast. Held here so the browser only sends
+// back an id, never row contents (a forged embedUrl would end up in an iframe).
+// In memory, so a redeploy within the window loses the undo; more than one app
+// instance would need a column instead.
+const UNDO_WINDOW_MS = 5 * 60_000;
+const recentlyDeleted = new Map<number, typeof bookmarks.$inferSelect>();
+
+export async function removeBookmark(id: number) {
+	const [row] = await db
+		.delete(bookmarks)
+		.where(eq(bookmarks.id, id))
+		.returning();
+	if (!row) return;
+	recentlyDeleted.set(id, row);
+	setTimeout(() => recentlyDeleted.delete(id), UNDO_WINDOW_MS).unref();
+}
+
+export async function undoRemoveBookmark(id: number) {
+	const row = recentlyDeleted.get(id);
+	if (!row) throw new UserError("It's too late to undo that delete");
+
+	// Its collection may have been deleted in the meantime.
+	const [collection] = row.collectionId
+		? await db
+				.select({ id: collections.id })
+				.from(collections)
+				.where(eq(collections.id, row.collectionId))
+		: [];
+	const [restored] = await db
+		.insert(bookmarks)
+		.values({ ...row, collectionId: collection?.id ?? null })
+		.onConflictDoNothing()
+		.returning({ id: bookmarks.id });
+	recentlyDeleted.delete(id);
+	if (!restored) throw new UserError("You already saved this link again");
+}
+
 export async function saveBookmark(
 	url: string,
 	collectionId?: number,

@@ -13,10 +13,8 @@ import {
 } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
 
-// The trash button + confirmation dialog shared by every "delete this one thing"
-// control (bookmark cards, collection cards). Each caller only says WHAT is
-// being deleted and what to run on confirm; the behaviour is the same everywhere,
-// so it lives here once.
+// The trash button + confirmation dialog for deleting a collection. (Deleting a
+// bookmark has no dialog: it offers Undo in a toast instead.)
 //
 // Behaviour (shadcn AlertDialog, UI SDK underneath):
 //  - the dialog names the item, so the user knows exactly what is about to go;

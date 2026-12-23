@@ -4,6 +4,7 @@ import { AppHeader } from "#/components/app-header";
 import { AppSidebar } from "#/components/app-sidebar";
 import { SearchCommand } from "#/components/search-command";
 import { SidebarInset, SidebarProvider } from "#/components/ui/sidebar";
+import { Toaster } from "#/components/ui/sonner";
 import { getSession } from "#/server/auth";
 import { getCollectionNames } from "#/server/collections";
 
@@ -69,6 +70,7 @@ function AppLayout() {
 				onOpenChange={setSearchOpen}
 				collections={collections}
 			/>
+			<Toaster />
 		</SidebarProvider>
 	);
 }

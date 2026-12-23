@@ -23,7 +23,11 @@ import { db } from "#/db/index.server";
 import { bookmarks } from "#/db/schema.server";
 import { CONFIRM_WORD } from "#/lib/confirm-delete";
 import { authMiddleware } from "./auth";
-import { saveBookmark } from "./bookmarks.server";
+import {
+	removeBookmark,
+	saveBookmark,
+	undoRemoveBookmark,
+} from "./bookmarks.server";
 import { guard, parseInput } from "./errors";
 import { normalizeUrl, withProtocol } from "./url";
 
@@ -318,10 +322,15 @@ export const deleteBookmark = createServerFn({ method: "POST" })
 		guard(async () => {
 			// Deleting an id that no longer exists (say, from a second open tab)
 			// simply matches zero rows, so the call is safe to repeat.
-			await db.delete(bookmarks).where(eq(bookmarks.id, data.id));
+			await removeBookmark(data.id);
 			return { id: data.id };
 		}),
 	);
+
+export const undoDeleteBookmark = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
+	.validator((input: unknown) => parseInput(deleteBookmarkSchema, input))
+	.handler(({ data }) => guard(() => undoRemoveBookmark(data.id)));
 
 // Wipe every bookmark. Collections stay (now empty); only the links go.
 //

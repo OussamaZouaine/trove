@@ -1,13 +1,14 @@
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Trash2 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 import { menuRowClass } from "#/components/bookmark-actions";
-import { ConfirmDeleteDialog } from "#/components/confirm-delete-dialog";
 import { Button } from "#/components/ui/button";
-import { deleteBookmark } from "#/server/bookmarks";
+import { deleteBookmark, undoDeleteBookmark } from "#/server/bookmarks";
 
-// The "Delete" row in a bookmark's menu. The dialog itself (names the
-// bookmark, focuses Cancel, handles errors) is shared: see ConfirmDeleteDialog.
+// The "Delete" row in a bookmark's menu. It deletes right away and offers Undo
+// in a toast instead of asking first.
 export function DeleteBookmarkButton({
 	id,
 	title,
@@ -18,28 +19,47 @@ export function DeleteBookmarkButton({
 }) {
 	const router = useRouter();
 	const remove = useServerFn(deleteBookmark);
+	const undo = useServerFn(undoDeleteBookmark);
+	const [deleting, setDeleting] = useState(false);
+
+	// Runs after this button is gone (the card unmounts with the delete), so it
+	// only touches the router and the toast, never local state.
+	async function handleUndo() {
+		try {
+			await undo({ data: { id } });
+			await router.invalidate();
+		} catch (e) {
+			toast.error(e instanceof Error ? e.message : "Could not undo.");
+		}
+	}
+
+	async function handleDelete() {
+		setDeleting(true);
+		try {
+			await remove({ data: { id } });
+			toast("Bookmark deleted", {
+				description: <span className="line-clamp-1 break-all">{title}</span>,
+				duration: 8000,
+				action: { label: "Undo", onClick: handleUndo },
+			});
+			// Re-run the route loader so the card disappears.
+			await router.invalidate();
+		} catch (e) {
+			toast.error(e instanceof Error ? e.message : "Could not delete.");
+			setDeleting(false);
+		}
+	}
 
 	return (
-		<ConfirmDeleteDialog
-			triggerLabel="Delete bookmark"
-			title="Delete this bookmark?"
-			description="It will be removed from your board and from its collection. This cannot be undone."
-			subject={title}
-			trigger={
-				<Button
-					type="button"
-					variant="ghost"
-					className={`${menuRowClass} text-destructive hover:bg-destructive/10 hover:text-destructive`}
-				>
-					<Trash2 aria-hidden="true" />
-					Delete bookmark
-				</Button>
-			}
-			onConfirm={async () => {
-				await remove({ data: { id } });
-				// Re-run the route loader so the card disappears.
-				await router.invalidate();
-			}}
-		/>
+		<Button
+			type="button"
+			variant="ghost"
+			className={`${menuRowClass} text-destructive hover:bg-destructive/10 hover:text-destructive`}
+			disabled={deleting}
+			onClick={handleDelete}
+		>
+			<Trash2 aria-hidden="true" />
+			Delete bookmark
+		</Button>
 	);
 }

@@ -16,9 +16,9 @@ import type { bookmarks } from "#/db/schema.server";
 
 type Bookmark = typeof bookmarks.$inferSelect;
 
-// The one "more" button on a card or list row. The collection picker and the
-// delete dialog open from INSIDE this popover: UI SDK nests them, so the menu
-// stays mounted (and they stay alive) while they are open.
+// The one "more" button on a card or list row. The collection picker opens from
+// INSIDE this popover: UI SDK nests them, so the menu stays mounted (and the
+// picker stays alive) while it is open.
 export function BookmarkActions({
 	bookmark,
 	className,
