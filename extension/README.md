@@ -79,8 +79,9 @@ Equivalent manual steps are `npm ci` followed by `npm run zip:firefox`.
    mode**, click **Load unpacked** and choose `extension/.output/chrome-mv3`.
 4. Right-click the Trove toolbar icon → **Options**, paste the token and click
    **Test connection**, then **Save**.
-5. Open any page, click the Trove icon, pick a collection (optional), or click
-   **New** to create one and select it, then press **Save to Trove**.
+5. Open any page and click the Trove icon (or press `Alt+Shift+S`). The last
+   collection you used is already chosen, so **Enter** saves. To change it, pick
+   one from the list, or type a new name and choose **Create**.
 
 Reloading after a code change: run `pnpm ext:build` again, then click the reload
 icon on the extension's card in `chrome://extensions`.
@@ -178,7 +179,7 @@ Temporary add-ons disappear when Firefox restarts; the signed copy above stays.
   current tab's URL and title (`activeTab` permission), lets you pick or create
   a collection, then `POST`s them to `/api/extension/save` with
   `Authorization: Bearer <token>`.
-- `POST /api/extension/collections` creates a collection from the popup's **New**
+- `POST /api/extension/collections` creates a collection from the popup's **Create**
   button. It uses the same name rules as the app's dialog and returns `409` when
   the name is taken.
 - `entrypoints/options/` is the settings page (React, `main.tsx`): server URL
