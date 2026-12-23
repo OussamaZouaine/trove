@@ -144,15 +144,9 @@ export async function listBookmarks(
 // The newest few matches for the command palette, with only the fields a result
 // row draws.
 export function quickSearch(userId: string, q: string | undefined) {
+	// Whole rows: the palette's preview draws the same fields as the board's.
 	return db
-		.select({
-			id: bookmarks.id,
-			title: bookmarks.title,
-			url: bookmarks.url,
-			kind: bookmarks.kind,
-			collectionId: bookmarks.collectionId,
-			image: bookmarks.image,
-		})
+		.select()
 		.from(bookmarks)
 		.where(buildFilters(userId, { q }))
 		.orderBy(desc(bookmarks.id))

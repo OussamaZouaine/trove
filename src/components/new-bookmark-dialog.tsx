@@ -21,8 +21,19 @@ export function NewBookmarkDialog() {
 
 	useShortcut("n", () => setOpen(true));
 
+	return <BookmarkDialog open={open} onOpenChange={setOpen} />;
+}
+
+// The dialog on its own, for the command palette.
+export function BookmarkDialog({
+	open,
+	onOpenChange,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+}) {
 	return (
-		<Dialog open={open} onOpenChange={setOpen}>
+		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent className={bannerDialogClass}>
 				<DialogBanner className="bg-brand-soft">
 					<BookmarkSticker className="size-24 -rotate-6" />
@@ -34,7 +45,7 @@ export function NewBookmarkDialog() {
 							Paste any link. Videos get a player, pages get a preview.
 						</DialogDescription>
 					</div>
-					<AddBookmarkForm autoFocus onAdded={() => setOpen(false)} />
+					<AddBookmarkForm autoFocus onAdded={() => onOpenChange(false)} />
 				</div>
 			</DialogContent>
 		</Dialog>

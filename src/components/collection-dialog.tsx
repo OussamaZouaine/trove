@@ -29,8 +29,13 @@ type Existing = { id: number; name: string; color: string | null };
 
 // The header button, the sidebar and the Collections page all open this one, so
 // the rules (60 characters, no duplicate names) are the same everywhere.
-export function NewCollectionDialog({ children }: { children: ReactElement }) {
-	return <CollectionDialog>{children}</CollectionDialog>;
+// Without a button (the command palette) the caller controls `open`.
+export function NewCollectionDialog(props: {
+	children?: ReactElement;
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
+}) {
+	return <CollectionDialog {...props} />;
 }
 
 export function EditCollectionDialog({
@@ -48,9 +53,13 @@ export function EditCollectionDialog({
 function CollectionDialog({
 	collection,
 	children,
+	open: controlled,
+	onOpenChange,
 }: {
 	collection?: Existing;
-	children: ReactElement;
+	children?: ReactElement;
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
 }) {
 	const router = useRouter();
 	// CONCEPT: `useServerFn` wraps a server function so it works inside event
@@ -58,7 +67,12 @@ function CollectionDialog({
 	// would call a Server Action directly.
 	const create = useServerFn(createCollection);
 	const update = useServerFn(renameCollection);
-	const [open, setOpen] = useState(false);
+	const [own, setOwn] = useState(false);
+	const open = controlled ?? own;
+	const setOpen = (next: boolean) => {
+		setOwn(next);
+		onOpenChange?.(next);
+	};
 	const [name, setName] = useState("");
 	const [color, setColor] = useState<FolderColorId>("butter");
 	const [error, setError] = useState("");
@@ -102,7 +116,7 @@ function CollectionDialog({
 				setError("");
 			}}
 		>
-			<DialogTrigger render={children} />
+			{children && <DialogTrigger render={children} />}
 			<DialogContent className={bannerDialogClass}>
 				<form onSubmit={handleSubmit} className="flex flex-col">
 					{/* The folder being made, in the picked colour. */}
