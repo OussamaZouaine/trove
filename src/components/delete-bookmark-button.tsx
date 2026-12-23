@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { menuRowClass } from "#/components/bookmark-actions";
+import { TrashSticker } from "#/components/stickers";
 import { Button } from "#/components/ui/button";
 import { deleteBookmark, undoDeleteBookmark } from "#/server/bookmarks";
 
@@ -38,6 +39,7 @@ export function DeleteBookmarkButton({
 		try {
 			await remove({ data: { id } });
 			toast("Bookmark deleted", {
+				icon: <TrashSticker className="size-8 -rotate-6" />,
 				description: <span className="line-clamp-1 break-all">{title}</span>,
 				duration: 8000,
 				action: { label: "Undo", onClick: handleUndo },
