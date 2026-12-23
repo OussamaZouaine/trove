@@ -270,7 +270,10 @@ export async function saveBookmark(
 	userId: string,
 	url: string,
 	collectionId?: number,
-): Promise<typeof bookmarks.$inferSelect> {
+	// Off for the extension: its right-click save picks the last-used collection
+	// by itself, so it must not refile a link you already have.
+	{ moveExisting = false } = {},
+): Promise<typeof bookmarks.$inferSelect & { moved?: boolean }> {
 	// Refuse localhost and private-network addresses up front (SSRF, see
 	// ssrf.server.ts). The error message is safe to show: it names no internals.
 	await assertPublicUrl(new URL(url));
@@ -291,7 +294,11 @@ export async function saveBookmark(
 	// Check for a duplicate BEFORE fetching metadata: the fetch can take up
 	// to ~8s, and there is no point downloading a page we already have.
 	const [duplicate] = await db
-		.select({ id: bookmarks.id, archivedAt: bookmarks.archivedAt })
+		.select({
+			id: bookmarks.id,
+			archivedAt: bookmarks.archivedAt,
+			collectionId: bookmarks.collectionId,
+		})
 		.from(bookmarks)
 		.where(and(eq(bookmarks.userId, userId), eq(bookmarks.url, url)))
 		.limit(1);
@@ -305,7 +312,18 @@ export async function saveBookmark(
 		return restored;
 	}
 	if (duplicate) {
-		throw new UserError("You already saved this link");
+		if (!moveExisting || collectionId === undefined) {
+			throw new UserError("You already saved this link");
+		}
+		if (duplicate.collectionId === collectionId) {
+			throw new UserError("This link is already in this collection");
+		}
+		const [moved] = await db
+			.update(bookmarks)
+			.set({ collectionId })
+			.where(and(eq(bookmarks.id, duplicate.id), eq(bookmarks.userId, userId)))
+			.returning();
+		return { ...moved, moved: true };
 	}
 
 	// Fetch the preview data BEFORE inserting so the row is written once,

@@ -126,6 +126,22 @@ test("B cannot use A's collection", async () => {
 	await assert.rejects(moveBookmarks(B, [own.id], collectionA.id), NOPE);
 });
 
+test("pasting a saved link into a collection moves it, only when asked", async () => {
+	const url = `https://move-${run}.invalid/`;
+	const row = await saveBookmark(B, url);
+	const folder = await insertCollection(B, "move target");
+	await assert.rejects(saveBookmark(B, url, folder.id), /already saved/);
+	const moved = await saveBookmark(B, url, folder.id, { moveExisting: true });
+	assert.deepEqual(
+		[moved.id, moved.collectionId, moved.moved],
+		[row.id, folder.id, true],
+	);
+	await assert.rejects(
+		saveBookmark(B, url, folder.id, { moveExisting: true }),
+		/already in this collection/,
+	);
+});
+
 test("the same URL, collection name and day are separate", async () => {
 	const own = await saveBookmark(B, URL_A);
 	assert.notEqual(own.id, saved.id);

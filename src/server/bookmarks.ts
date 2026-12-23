@@ -143,7 +143,11 @@ export const addBookmark = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(addBookmarkSchema, input))
 	.handler(({ data, context }) =>
-		guard(() => saveBookmark(context.user.id, data.url, data.collectionId)),
+		guard(() =>
+			saveBookmark(context.user.id, data.url, data.collectionId, {
+				moveExisting: true,
+			}),
+		),
 	);
 
 // POST function again: deleting changes data. The id comes from the client, so

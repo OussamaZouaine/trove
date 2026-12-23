@@ -2,6 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { X } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "#/components/ui/button";
 import { useSearchText } from "#/hooks/use-search-text";
 import { useShortcut } from "#/hooks/use-shortcut";
@@ -37,7 +38,8 @@ export function AskBar({
 		setError("");
 		setSaving(true);
 		try {
-			await add({ data: { url: text, collectionId } });
+			const { moved } = await add({ data: { url: text, collectionId } });
+			if (moved) toast.success("Already saved, so I moved it into here.");
 			clear();
 			await router.invalidate();
 		} catch (e) {
