@@ -80,6 +80,8 @@ Equivalent manual steps are `npm ci` followed by `npm run zip:firefox`.
 4. Right-click the Trove toolbar icon → **Options**, paste the token and click
    **Connect**.
 5. Open any page and click the Trove icon (or press `Alt+Shift+K`).
+
+Right-click a page or a link and pick **Save to Trove** to save it straight into the last collection you used; a mark on the toolbar icon says how it went.
    - Click a collection, or press its number (`0` for none), to save there.
    - **Enter** saves to the one used last; **Ctrl+Enter** (or Ctrl+click) also
      closes the tab.

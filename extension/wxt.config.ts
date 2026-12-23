@@ -20,7 +20,8 @@ export default defineConfig({
 	manifest: ({ browser }) => ({
 		name: "Trove",
 		description: "Save the page you are on to Trove, with its preview.",
-		permissions: ["storage", "activeTab"],
+		// `contextMenus` adds the right-click item and shows no install warning.
+		permissions: ["storage", "activeTab", "contextMenus"],
 		// Opens the popup from the keyboard; Enter then saves.
 		commands: {
 			_execute_action: { suggested_key: { default: "Alt+Shift+K" } },
