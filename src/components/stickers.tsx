@@ -118,3 +118,12 @@ export function StickerCover({
 		</div>
 	);
 }
+
+export function GemSticker(props: StickerProps) {
+	return (
+		<Sticker {...props}>
+			<path fill="#4f9dff" d="M18 11h28l12 16-26 28L6 27z" />
+			<path fill="#a9d0ff" stroke="none" d="M22 15h20l8 11H14z" />
+		</Sticker>
+	);
+}

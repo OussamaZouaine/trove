@@ -12,7 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppDigRouteImport } from './routes/_app/dig'
 import { Route as AppImportRouteImport } from './routes/_app/import'
+import { Route as AppLetGoRouteImport } from './routes/_app/let-go'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppCollectionsIndexRouteImport } from './routes/_app/collections.index'
 import { Route as AppCollectionsIdRouteImport } from './routes/_app/collections.$id'
@@ -34,9 +36,19 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDigRoute = AppDigRouteImport.update({
+  id: '/dig',
+  path: '/dig',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppImportRoute = AppImportRouteImport.update({
   id: '/import',
   path: '/import',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLetGoRoute = AppLetGoRouteImport.update({
+  id: '/let-go',
+  path: '/let-go',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -73,7 +85,9 @@ const ApiExtensionSaveRoute = ApiExtensionSaveRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/sign-in': typeof SignInRoute
+  '/dig': typeof AppDigRoute
   '/import': typeof AppImportRoute
+  '/let-go': typeof AppLetGoRoute
   '/settings': typeof AppSettingsRoute
   '/collections/$id': typeof AppCollectionsIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -83,7 +97,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
+  '/dig': typeof AppDigRoute
   '/import': typeof AppImportRoute
+  '/let-go': typeof AppLetGoRoute
   '/settings': typeof AppSettingsRoute
   '/': typeof AppIndexRoute
   '/collections/$id': typeof AppCollectionsIdRoute
@@ -96,7 +112,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/sign-in': typeof SignInRoute
+  '/_app/dig': typeof AppDigRoute
   '/_app/import': typeof AppImportRoute
+  '/_app/let-go': typeof AppLetGoRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/': typeof AppIndexRoute
   '/_app/collections/$id': typeof AppCollectionsIdRoute
@@ -110,7 +128,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/sign-in'
+    | '/dig'
     | '/import'
+    | '/let-go'
     | '/settings'
     | '/collections/$id'
     | '/api/auth/$'
@@ -120,7 +140,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sign-in'
+    | '/dig'
     | '/import'
+    | '/let-go'
     | '/settings'
     | '/'
     | '/collections/$id'
@@ -132,7 +154,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/sign-in'
+    | '/_app/dig'
     | '/_app/import'
+    | '/_app/let-go'
     | '/_app/settings'
     | '/_app/'
     | '/_app/collections/$id'
@@ -173,11 +197,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/dig': {
+      id: '/_app/dig'
+      path: '/dig'
+      fullPath: '/dig'
+      preLoaderRoute: typeof AppDigRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/import': {
       id: '/_app/import'
       path: '/import'
       fullPath: '/import'
       preLoaderRoute: typeof AppImportRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/let-go': {
+      id: '/_app/let-go'
+      path: '/let-go'
+      fullPath: '/let-go'
+      preLoaderRoute: typeof AppLetGoRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings': {
@@ -226,7 +264,9 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppDigRoute: typeof AppDigRoute
   AppImportRoute: typeof AppImportRoute
+  AppLetGoRoute: typeof AppLetGoRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppCollectionsIdRoute: typeof AppCollectionsIdRoute
@@ -234,7 +274,9 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppDigRoute: AppDigRoute,
   AppImportRoute: AppImportRoute,
+  AppLetGoRoute: AppLetGoRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
   AppCollectionsIdRoute: AppCollectionsIdRoute,
