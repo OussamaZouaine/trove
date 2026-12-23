@@ -60,7 +60,7 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 
 - Every app table has `userId`. Queries live in `server/*.server.ts`, take `userId` first and filter on it; server functions and extension routes only pass `context.user.id` / `token.userId`. A new query gets a line in `server/isolation.test.ts`.
 - `pnpm test:isolation` needs a throwaway Postgres on 5433 with the schema pushed (`DATABASE_URL` set).
-- In `schema.server.ts` keep `userId: ownerId()` last in each table and in composite keys, or `drizzle-kit push` offers to truncate.
+- Production is Postgres 18. Multi-column uniqueness is a `uniqueIndex` (never `unique()` or a composite primary key): drizzle-kit reads those in random order there and `push` offers to truncate.
 
 ## Deployment
 

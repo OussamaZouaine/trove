@@ -13,7 +13,7 @@ ALTER TABLE dig_days ALTER COLUMN user_id DROP DEFAULT;
 ALTER TABLE collections DROP CONSTRAINT collections_name_unique;
 ALTER TABLE bookmarks DROP CONSTRAINT bookmarks_url_unique;
 
+-- `day` alone was unique; the (user_id, day) index from step 1 replaces it.
 ALTER TABLE dig_days DROP CONSTRAINT dig_days_pkey;
-ALTER TABLE dig_days ADD CONSTRAINT dig_days_user_id_day_pk PRIMARY KEY (user_id, day);
 
 COMMIT;

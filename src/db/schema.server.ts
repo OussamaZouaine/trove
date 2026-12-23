@@ -3,21 +3,20 @@ import {
 	index,
 	integer,
 	pgTable,
-	primaryKey,
 	serial,
 	text,
 	timestamp,
-	unique,
+	uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 // Every app table has an owner. Every query must filter on it (the queries live
 // in `server/*.server.ts` and take a `userId`); deleting a user removes their
 // rows. A function, because each table needs its own column object.
 //
-// Keep `userId: ownerId()` LAST in each table, and last in composite unique and
-// primary keys: the live tables got the column by `ALTER TABLE`, which appends
-// it, and drizzle-kit reads a constraint's columns in table order. Declared any
-// other way, every `push` offers to re-add them (and truncate the table).
+// Multi-column uniqueness here is always a `uniqueIndex`, never `unique()` or a
+// composite `primaryKey()`: on Postgres 18 drizzle-kit reads a constraint's
+// columns in random order, so every `push` offers to re-add it (and truncate
+// the table). Indexes keep their order.
 const ownerId = () =>
 	text("user_id")
 		.notNull()
@@ -36,7 +35,7 @@ export const collections = pgTable(
 	// Per owner, so two collections of one person can't share a name (the UI
 	// would show twins) while two people can both have "articles".
 	(table) => [
-		unique("collections_user_id_name_unique").on(table.name, table.userId),
+		uniqueIndex("collections_user_id_name_unique").on(table.userId, table.name),
 	],
 );
 
@@ -92,7 +91,7 @@ export const bookmarks = pgTable(
 		// Postgres itself refuses a second row with the same URL for one person.
 		// The app also checks first (to give a friendly message), but only the
 		// database can guarantee it when two requests race each other.
-		unique("bookmarks_user_id_url_unique").on(table.url, table.userId),
+		uniqueIndex("bookmarks_user_id_url_unique").on(table.userId, table.url),
 		index("bookmarks_user_id_id_idx").on(table.userId, table.id),
 		index("bookmarks_user_id_collection_id_idx").on(
 			table.userId,
@@ -114,10 +113,7 @@ export const digDays = pgTable(
 		userId: ownerId(),
 	},
 	(table) => [
-		primaryKey({
-			name: "dig_days_user_id_day_pk",
-			columns: [table.day, table.userId],
-		}),
+		uniqueIndex("dig_days_user_id_day_unique").on(table.userId, table.day),
 	],
 );
 

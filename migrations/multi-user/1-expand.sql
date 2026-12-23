@@ -27,8 +27,9 @@ BEGIN
 END $$;
 
 -- The new code's `ON CONFLICT (user_id, ...)` needs these before it deploys.
-ALTER TABLE collections ADD CONSTRAINT collections_user_id_name_unique UNIQUE (user_id, name);
-ALTER TABLE bookmarks ADD CONSTRAINT bookmarks_user_id_url_unique UNIQUE (user_id, url);
+CREATE UNIQUE INDEX collections_user_id_name_unique ON collections (user_id, name);
+CREATE UNIQUE INDEX bookmarks_user_id_url_unique ON bookmarks (user_id, url);
+CREATE UNIQUE INDEX dig_days_user_id_day_unique ON dig_days (user_id, day);
 CREATE INDEX bookmarks_user_id_id_idx ON bookmarks (user_id, id);
 CREATE INDEX bookmarks_user_id_collection_id_idx ON bookmarks (user_id, collection_id);
 CREATE INDEX api_tokens_user_id_idx ON api_tokens (user_id);
