@@ -94,7 +94,7 @@ export function BookmarkCard({
 					<span
 						className={`absolute top-4 left-4 flex size-6 items-center justify-center rounded-full border-2 ${
 							selection.selected
-								? "border-brand bg-brand text-white"
+								? "border-brand bg-brand text-white dark:text-background"
 								: "border-white bg-black/30"
 						}`}
 					>
@@ -106,7 +106,7 @@ export function BookmarkCard({
 			) : (
 				// Hidden at rest with a mouse; always there on touch screens, on
 				// keyboard focus and while its menu is open.
-				<div className="absolute top-3.5 right-3.5 opacity-0 transition-opacity group-hover/item:opacity-100 has-focus-visible:opacity-100 has-data-popup-open:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none">
+				<div className="absolute top-3.5 right-3.5 opacity-0 transition-opacity group-hover/item:opacity-100 has-focus-visible:opacity-100 has-data-open:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none">
 					<BookmarkActions
 						bookmark={bookmark}
 						className="bg-background/90 shadow-sm"
@@ -162,6 +162,7 @@ function YoutubeCard({
 	collectionName?: string;
 }) {
 	const title = bookmark.title ?? "YouTube video";
+	const { broken, imageProps } = useBrokenImage();
 
 	return (
 		<article className={cardClass}>
@@ -181,13 +182,16 @@ function YoutubeCard({
 					aria-label={`Play video: ${title}`}
 					className="card-media group relative block aspect-video w-full bg-muted"
 				>
-					{bookmark.image && (
+					{bookmark.image && !broken ? (
 						<img
 							src={bookmark.image}
 							alt=""
 							className={`size-full rounded-[19px] object-cover ${imageOutline}`}
 							loading="lazy"
+							{...imageProps}
 						/>
+					) : (
+						<StickerCover seed={title} className="size-full" />
 					)}
 					{/* Dark overlay + play icon. `group-hover` styles this child when
 					    the parent button (marked `group`) is hovered. */}

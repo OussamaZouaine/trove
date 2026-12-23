@@ -76,7 +76,7 @@ function CollectionPage() {
 						replace: true,
 					})
 				}
-				empty="Nothing here yet. Use the folder button on any bookmark to add it."
+				empty="Nothing here yet. Open any bookmark's ⋯ menu to move it here."
 			/>
 		</div>
 	);

@@ -86,7 +86,7 @@ export function BookmarkRow({
 				<span
 					className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${
 						selection.selected
-							? "border-brand bg-brand text-white"
+							? "border-brand bg-brand text-white dark:text-background"
 							: "border-muted-foreground/50"
 					}`}
 				>

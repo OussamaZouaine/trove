@@ -1,7 +1,11 @@
 import { Ellipsis } from "lucide-react";
+import { createPortal } from "react-dom";
 import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
 import { MoveToCollection } from "#/components/move-to-collection";
-import { SummarizeBookmarkButton } from "#/components/summarize-bookmark-button";
+import {
+	SummarizeBookmarkButton,
+	useSummarize,
+} from "#/components/summarize-bookmark-button";
 import { Button } from "#/components/ui/button";
 import {
 	Popover,
@@ -23,31 +27,50 @@ export function BookmarkActions({
 	className?: string;
 }) {
 	const title = bookmark.title ?? bookmark.url;
+	const { busy, error, summarize } = useSummarize(bookmark.id);
 	return (
-		<Popover>
-			<PopoverTrigger
-				render={
-					<Button
-						type="button"
-						variant="secondary"
-						size="icon-lg"
-						className={className}
-						aria-label={`Actions for ${title}`}
-						title="Actions"
+		<>
+			{/* Portaled: the card hides this component's wrapper at rest, which
+			    would hide the message with it. */}
+			{error &&
+				createPortal(
+					<span
+						role="alert"
+						className="fixed bottom-4 left-1/2 z-50 w-max max-w-xs -translate-x-1/2 rounded-lg bg-destructive px-4 py-2 text-center text-sm text-white shadow-lg"
+					>
+						{error}
+					</span>,
+					document.body,
+				)}
+			<Popover>
+				<PopoverTrigger
+					render={
+						<Button
+							type="button"
+							variant="secondary"
+							size="icon-lg"
+							className={className}
+							aria-label={`Actions for ${title}`}
+							title="Actions"
+						/>
+					}
+				>
+					<Ellipsis aria-hidden="true" />
+				</PopoverTrigger>
+				<PopoverContent align="end" className="w-60 gap-0.5 rounded-2xl p-1.5">
+					<SummarizeBookmarkButton
+						done={bookmark.enrichStatus === "done"}
+						busy={busy}
+						onClick={summarize}
 					/>
-				}
-			>
-				<Ellipsis aria-hidden="true" />
-			</PopoverTrigger>
-			<PopoverContent align="end" className="w-60 gap-0.5 rounded-2xl p-1.5">
-				<SummarizeBookmarkButton bookmark={bookmark} />
-				<MoveToCollection
-					bookmarkId={bookmark.id}
-					collectionId={bookmark.collectionId}
-				/>
-				<DeleteBookmarkButton id={bookmark.id} title={title} />
-			</PopoverContent>
-		</Popover>
+					<MoveToCollection
+						bookmarkId={bookmark.id}
+						collectionId={bookmark.collectionId}
+					/>
+					<DeleteBookmarkButton id={bookmark.id} title={title} />
+				</PopoverContent>
+			</Popover>
+		</>
 	);
 }
 

@@ -9,19 +9,14 @@ import { enrichBookmark } from "#/server/enrich";
 
 type Bookmark = typeof bookmarks.$inferSelect;
 
-// The "Summarize" row in a bookmark's menu: summarizes and tags this one item
-// with Gemini. It calls the auth-gated `enrichBookmark` server function
-// (not the batch one), then invalidates the route loaders so the new summary,
-// tags and tag filter appear without a manual refresh.
-//
-// A failure is shown under the row: the server's messages are written to be
-// read ("Add GEMINI_API_KEY...", "rate limit reached").
-export function SummarizeBookmarkButton({ bookmark }: { bookmark: Bookmark }) {
+// Summarizes and tags one bookmark with Gemini. The state lives in this hook,
+// called by the menu's owner, because the menu content unmounts on close: a
+// request still running would lose its error and allow a duplicate.
+export function useSummarize(id: Bookmark["id"]) {
 	const router = useRouter();
 	const run = useServerFn(enrichBookmark);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
-	const done = bookmark.enrichStatus === "done";
 
 	// Clear the error after a few seconds; clicking again replaces it anyway.
 	useEffect(() => {
@@ -30,11 +25,11 @@ export function SummarizeBookmarkButton({ bookmark }: { bookmark: Bookmark }) {
 		return () => clearTimeout(timer);
 	}, [error]);
 
-	async function handleClick() {
+	async function summarize() {
 		setBusy(true);
 		setError("");
 		try {
-			await run({ data: { id: bookmark.id } });
+			await run({ data: { id } });
 			await router.invalidate();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Could not summarize");
@@ -43,31 +38,37 @@ export function SummarizeBookmarkButton({ bookmark }: { bookmark: Bookmark }) {
 		}
 	}
 
+	return { busy, error, summarize };
+}
+
+// The "Summarize" row in a bookmark's menu.
+export function SummarizeBookmarkButton({
+	done,
+	busy,
+	onClick,
+}: {
+	done: boolean;
+	busy: boolean;
+	onClick: () => void;
+}) {
 	return (
-		<>
-			<Button
-				type="button"
-				variant="ghost"
-				disabled={busy}
-				onClick={handleClick}
-				aria-busy={busy}
-				className={menuRowClass}
-			>
-				{busy ? (
-					<Loader2
-						className="animate-spin motion-reduce:animate-none"
-						aria-hidden="true"
-					/>
-				) : (
-					<Sparkles aria-hidden="true" />
-				)}
-				{busy ? "Summarizing..." : done ? "Redo summary" : "Summarize"}
-			</Button>
-			{error && (
-				<p role="alert" className="px-3 pb-1 text-xs text-destructive">
-					{error}
-				</p>
+		<Button
+			type="button"
+			variant="ghost"
+			disabled={busy}
+			onClick={onClick}
+			aria-busy={busy}
+			className={menuRowClass}
+		>
+			{busy ? (
+				<Loader2
+					className="animate-spin motion-reduce:animate-none"
+					aria-hidden="true"
+				/>
+			) : (
+				<Sparkles aria-hidden="true" />
 			)}
-		</>
+			{busy ? "Summarizing..." : done ? "Redo summary" : "Summarize"}
+		</Button>
 	);
 }
