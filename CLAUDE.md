@@ -46,6 +46,14 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 - Tailwind: never write a literal bracketed class (arbitrary value/variant) in comments or text outside a real `className`; Tailwind scans all source and it breaks the build.
 - Git commits: plain messages, no mention of Claude or co-author trailers.
 
+## Daily Dig
+
+`/dig` deals 3 old saves a day (Open / Keep / Let go), `/let-go` restores. Server in `server/dig.ts`, streak and date helpers in `lib/dig.ts` (`node --test src/lib/dig.test.ts`), hand stored in `dig_days`.
+
+- Let go sets `bookmarks.archivedAt`, never deletes. **Every query that lists or counts bookmarks must skip archived rows.** Saving an archived URL restores it. "Delete all bookmarks" still deletes archived ones too.
+- The day comes from the browser (`ssr: false` route). Only Dig opens set `lastOpenedAt`; opens from the board aren't recorded, so don't claim "never opened".
+- Deferred: the extension's "Stash my tabs" (needs the `tabs` permission and a new signed version).
+
 ## Multi-user plan
 
 Not built yet. The plan for multiple accounts, Google sign-in, strict per-user data isolation and the production migration lives in `MULTI_USER_PLAN.md`.
