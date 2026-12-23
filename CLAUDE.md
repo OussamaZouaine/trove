@@ -74,4 +74,6 @@ Logo: custom gem-bookmark mark (`public/trove-mark.svg` for the favicon, `public
 
 Home page, sticky header and full-width main use the wide screen (library stat strip, tinted add panel, 4-column grid) with the `N` new-bookmark shortcut and the `Cmd/Ctrl+K` quick-search palette. Toolbar controls share a pill shape, favicon-only link cards use a compact masthead, preview images get a 1px hairline outline, and base buttons scale to 0.96 on press. Still compare spacing against Paper when it is reachable.
 
+Restyle (not started, awaiting the owner's go): the target look is `taste/familyui/index.html` (`:root` values and header rules). UI audit of 2026-12-23, all open: (1) phones overflow sideways, probably the bookmark grid in `paged-bookmarks.tsx` lacking `grid-cols-1`; (2) first card starts too low (stats strip, add panel and a second add button); (3) three action buttons sit on every card, move them behind one menu; (4) no-image cards and empty collection mosaics look broken, use tinted covers; (5) adopt the taste's card radius, soft ring and pill controls.
+
 Work step by step, one small commit per piece, and check each change in Chrome.
