@@ -127,7 +127,11 @@ function HeaderActions() {
 				name={collection.name}
 				leaveAfterDelete
 				trigger={
-					<Button type="button" variant="outline" className="h-9 px-3">
+					<Button
+						type="button"
+						variant="destructive"
+						className="h-10 px-4 font-bold"
+					>
 						<Trash2 aria-hidden="true" />
 						<span className="hidden sm:inline">Delete</span>
 						<span className="sr-only sm:hidden">Delete collection</span>
@@ -140,7 +144,7 @@ function HeaderActions() {
 		return (
 			<>
 				<NewCollectionDialog>
-					<Button type="button" size="sm" className="h-9 px-3">
+					<Button type="button" className="h-10 px-4 font-bold">
 						<Plus aria-hidden="true" />
 						<span className="hidden sm:inline">New collection</span>
 						<span className="sr-only sm:hidden">New collection</span>

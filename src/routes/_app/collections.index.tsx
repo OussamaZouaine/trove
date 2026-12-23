@@ -102,7 +102,7 @@ function FolderCard({ collection }: { collection: Collection }) {
 					<Button
 						type="button"
 						variant="secondary"
-						size="icon-sm"
+						size="icon"
 						className="bg-background/90 shadow-sm"
 						aria-label={`Edit ${collection.name}`}
 						title="Edit name and colour"
