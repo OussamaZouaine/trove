@@ -1,7 +1,7 @@
 # Multi-user plan
 
-Status: **Now** is live: steps 1–3 of the migration done on 2026-12-23. Step 4
-(`2-contract.sql`) and step 5 are pending the owner's check of the live app.
+Status: **Now** is done and live (2026-12-23): both migration steps are applied
+to production and `drizzle-kit push` shows no drift. **Later** is not started.
 Backup taken before step 1: `Desktop/trove-backup-2026-12-23.dump`.
 Last updated: 2026-12-23.
 
