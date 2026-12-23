@@ -80,8 +80,6 @@ export async function dealHand(userId: string, day: string) {
 	await db
 		.insert(digDays)
 		.values({ userId, day, bookmarkIds: [] })
-		// No target on purpose: it then works both before and after the live
-		// database swaps the primary key from (day) to (user_id, day).
 		.onConflictDoNothing();
 	const hand = await readHand(userId, day);
 
@@ -128,18 +126,36 @@ export async function dealHand(userId: string, day: string) {
 	};
 }
 
-// How many cards wait today. Never writes.
+// How many cards wait today: what `dealHand` would show. Never writes.
 export async function countWaiting(userId: string, day: string) {
 	const hand = await readHand(userId, day);
-	if (hand?.bookmarkIds.length) {
-		return hand.bookmarkIds.filter((id) => !hand.doneIds.includes(id)).length;
-	}
-	const some = await db
-		.select({ id: bookmarks.id })
-		.from(bookmarks)
-		.where(eligible(userId, []))
-		.limit(HAND_SIZE);
-	return some.length;
+	const dealt = hand?.bookmarkIds ?? [];
+	const done = dealt.filter((id) => hand.doneIds.includes(id));
+	const undecided = dealt.filter((id) => !done.includes(id));
+	// Cards deleted or let go since the deal don't count...
+	const alive = undecided.length
+		? await db
+				.select({ id: bookmarks.id })
+				.from(bookmarks)
+				.where(
+					and(
+						eq(bookmarks.userId, userId),
+						isNull(bookmarks.archivedAt),
+						inArray(bookmarks.id, undecided),
+					),
+				)
+		: [];
+	// ...but their slots are refilled when the Dig is opened.
+	const open = HAND_SIZE - done.length - alive.length;
+	const refill =
+		open > 0
+			? await db
+					.select({ id: bookmarks.id })
+					.from(bookmarks)
+					.where(eligible(userId, dealt))
+					.limit(open)
+			: [];
+	return alive.length + refill.length;
 }
 
 // One random old save outside today's hand.
