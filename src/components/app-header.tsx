@@ -137,7 +137,6 @@ function HeaderActions() {
 			</>
 		);
 	}
-	if (pathname === "/") return <NewBookmarkDialog />;
 	if (pathname === "/collections") {
 		return (
 			<>
@@ -154,5 +153,6 @@ function HeaderActions() {
 			</>
 		);
 	}
+	// The board has its own paste box, so only the "N" shortcut is needed there.
 	return <NewBookmarkDialog showTrigger={false} />;
 }

@@ -55,7 +55,7 @@ export function TagFilter({
 						variant="outline"
 						// Matches the type filter pills next to it; the active state uses
 						// the same filled look so the toolbar reads as one control group.
-						className={`h-9 rounded-full px-4 font-medium ${
+						className={`h-11 rounded-full px-4 font-semibold ${
 							value
 								? "border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background"
 								: "text-muted-foreground"

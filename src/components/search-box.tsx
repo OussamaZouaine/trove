@@ -72,14 +72,14 @@ export function SearchBox({
 				onKeyDown={(e) => {
 					if (e.key === "Escape" && text) clear();
 				}}
-				placeholder="Search title or site..."
+				placeholder="Search..."
 				aria-label="Search bookmarks by title or site"
 				maxLength={100}
 				autoComplete="off"
 				// `pl-9` makes room for the icon, `pr-9` for the clear button. The
 				// `appearance-none` classes hide the browser's own "x" in search inputs
 				// so only ours shows.
-				className="h-9 [appearance:none] rounded-full pr-9 pl-9 [&::-webkit-search-cancel-button]:appearance-none"
+				className="h-11 [appearance:none] rounded-full pr-9 pl-9 [&::-webkit-search-cancel-button]:appearance-none"
 			/>
 			{text && (
 				<button

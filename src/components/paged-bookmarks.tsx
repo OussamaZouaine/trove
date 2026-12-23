@@ -5,6 +5,7 @@ import { type ReactNode, useState } from "react";
 import { BookmarkCard } from "#/components/bookmark-card";
 import { BookmarkRow } from "#/components/bookmark-row";
 import { CollectionPicker } from "#/components/collection-picker";
+import { BookmarkSticker, SearchSticker } from "#/components/stickers";
 import { Button } from "#/components/ui/button";
 import { type View, ViewToggle } from "#/components/view-toggle";
 import { getBookmarks } from "#/server/bookmarks";
@@ -26,16 +27,15 @@ type Page = Awaited<ReturnType<typeof getBookmarks>>;
 // the first.
 //
 // The toolbar lives here (not in the routes) because Select mode is state of
-// this component: keeping its button in the same row as the route's `title`
-// and `filters` means they share one line, with the Select button and the
-// layout switch pushed to the right.
+// this component: keeping its button in the same row as the route's `filters`
+// means they share one line, with the Select button and the layout switch
+// pushed to the right.
 export function PagedBookmarks({
 	firstPage,
 	filter,
 	empty,
 	view,
 	onViewChange,
-	title,
 	filters,
 	search,
 }: {
@@ -50,8 +50,7 @@ export function PagedBookmarks({
 	// Grid or list layout. It comes from the route's `?view=` search param.
 	view: View;
 	onViewChange: (next: View) => void;
-	// Optional left side of the toolbar (the board's heading and type filter).
-	title?: ReactNode;
+	// Optional left side of the toolbar (the board's type and tag filters).
 	filters?: ReactNode;
 	// Optional search box, placed on the right of the toolbar (a row of its own
 	// on phones).
@@ -147,17 +146,14 @@ export function PagedBookmarks({
 		}
 	}
 
-	// One row on desktop: title, filters, then Select and the layout switch
-	// pushed right with `ml-auto`. `flex-wrap` plus a full-width title on phones
-	// gives two rows there: the title, then filters next to the controls.
+	// One row on desktop: filters, then Select and the layout switch pushed right
+	// with `ml-auto`. On phones the filters take a row of their own, and the
+	// search box shares the next one with the buttons.
 	const toolbar = (
-		<div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-			{title && <div className="w-full sm:w-auto">{title}</div>}
-			{filters && <div className="min-w-0 flex-1 sm:flex-none">{filters}</div>}
+		<div className="flex flex-wrap items-center gap-x-2 gap-y-3 sm:gap-x-4">
+			{filters && <div className="w-full sm:w-auto">{filters}</div>}
 			{search && (
-				// Desktop: pushed right, before the buttons. Phone: `order-last` +
-				// full width drops it onto a row of its own under the filters.
-				<div className="order-last w-full sm:order-none sm:ml-auto sm:w-60 xl:w-72">
+				<div className="min-w-0 flex-1 sm:ml-auto sm:w-60 sm:flex-none xl:w-72">
 					{search}
 				</div>
 			)}
@@ -168,7 +164,7 @@ export function PagedBookmarks({
 					<Button
 						type="button"
 						variant={selecting ? "secondary" : "outline"}
-						className="h-9 rounded-full px-3"
+						className="h-11 rounded-full px-4"
 						// Icon-only on phones, so the toolbar fits one row.
 						aria-label={selecting ? "Cancel selection" : "Select bookmarks"}
 						onClick={() => {
@@ -191,7 +187,14 @@ export function PagedBookmarks({
 		return (
 			<>
 				{toolbar}
-				<p className="py-12 text-center text-muted-foreground">{empty}</p>
+				<div className="flex flex-col items-center gap-4 py-12 text-center">
+					{filter.q || filter.tag || filter.kind ? (
+						<SearchSticker className="size-16 rotate-6" />
+					) : (
+						<BookmarkSticker className="size-16 -rotate-6" />
+					)}
+					<p className="text-muted-foreground">{empty}</p>
+				</div>
 			</>
 		);
 	}
@@ -200,10 +203,10 @@ export function PagedBookmarks({
 		<>
 			{toolbar}
 			{view === "list" ? (
-				// List layout: one bordered box with hairlines between the rows.
+				// List layout: one rounded box with hairlines between the rows.
 				// `divide-y` draws the lines, `overflow-hidden` clips the select
 				// highlight to the rounded corners.
-				<ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+				<ul className="card-surface divide-y overflow-hidden">
 					{bookmarks.map((bookmark) => (
 						<li key={bookmark.id}>
 							<BookmarkRow

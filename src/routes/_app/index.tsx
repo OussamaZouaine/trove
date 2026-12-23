@@ -75,42 +75,24 @@ function Home() {
 	// route, so this component only renders the page's own content.
 	return (
 		<div className="flex flex-col gap-6 lg:gap-8">
-			<header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-				<div className="flex flex-col gap-1.5">
-					<h1 className="text-3xl font-semibold tracking-tight text-balance">
+			{/* Title and paste box share one short row on desktop, so the first card
+			    is high up: this page is opened to find things. */}
+			<header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+				<div className="flex flex-col gap-1">
+					<h1 className="font-display text-3xl font-black tracking-tight text-balance">
 						Everything you saved
 					</h1>
-					<p className="text-sm text-muted-foreground text-pretty">
-						{filtered
-							? `Showing ${firstPage.total.toLocaleString("en-US")} of ${stats.total.toLocaleString("en-US")} bookmarks`
-							: "Close the tab, keep the find."}
-					</p>
-				</div>
-				{/* Library totals at a glance: a compact card on desktop, a full-width
-				    three-column strip on phones. */}
-				<dl className="flex w-full divide-x divide-border overflow-hidden rounded-2xl border bg-card sm:w-auto">
-					<Stat label="Saved" value={stats.total} />
-					<Stat label="Videos" value={stats.videos} />
-					<Stat label="Links" value={stats.links} />
-				</dl>
-			</header>
-
-			{/* Add panel: a tinted surface instead of a bare form, so the main
-			    action of the app is the first thing the eye lands on. On desktop
-			    the heading sits beside the form, so the panel fills its width. */}
-			<section className="rounded-2xl bg-brand-soft p-5 sm:p-6">
-				<div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.8fr)] lg:items-center lg:gap-10">
-					<div className="flex flex-col gap-1">
-						<h2 className="text-base font-semibold tracking-tight">
-							Save something new
-						</h2>
-						<p className="text-sm text-muted-foreground text-balance">
-							Videos get a player, pages get a preview.
+					{filtered && (
+						<p className="text-sm text-muted-foreground">
+							Showing {firstPage.total.toLocaleString("en-US")} of{" "}
+							{stats.total.toLocaleString("en-US")} bookmarks
 						</p>
-					</div>
-					<AddBookmarkForm />
+					)}
 				</div>
-			</section>
+				<div className="w-full lg:max-w-xl">
+					<AddBookmarkForm inputClassName="bg-card shadow-(--card-shadow)" />
+				</div>
+			</header>
 
 			{isEmpty ? (
 				<EmptyBoard />
@@ -139,17 +121,18 @@ function Home() {
 								}
 							/>
 						}
-						title={
-							<h2 className="text-xl font-semibold tracking-tight">
-								Recently saved
-							</h2>
-						}
 						filters={
 							<div className="flex flex-wrap items-center gap-2">
-								<nav aria-label="Filter by type" className="flex gap-2">
-									<FilterPill kind={undefined}>All</FilterPill>
-									<FilterPill kind="video">Videos</FilterPill>
-									<FilterPill kind="link">Links</FilterPill>
+								<nav aria-label="Filter by type" className="flex gap-1">
+									<FilterPill kind={undefined} count={stats.total}>
+										All
+									</FilterPill>
+									<FilterPill kind="video" count={stats.videos}>
+										Videos
+									</FilterPill>
+									<FilterPill kind="link" count={stats.links}>
+										Links
+									</FilterPill>
 								</nav>
 								{tags.length > 0 && (
 									<TagFilter
@@ -186,18 +169,6 @@ function Home() {
 	);
 }
 
-// One number in the home header's library summary strip.
-function Stat({ label, value }: { label: string; value: number }) {
-	return (
-		<div className="flex flex-1 flex-col gap-0.5 px-4 py-2.5 sm:flex-none sm:px-5">
-			<dt className="text-xs font-medium text-muted-foreground">{label}</dt>
-			<dd className="text-lg font-semibold tracking-tight tabular-nums">
-				{value.toLocaleString("en-US")}
-			</dd>
-		</div>
-	);
-}
-
 // One filter button. It is a real link to a URL with a `kind` search param, so
 // it works with the back button, can be opened in a new tab, and needs no click
 // handler. The `search` updater keeps the other params (the `view` layout), and
@@ -212,9 +183,12 @@ function Stat({ label, value }: { label: string; value: number }) {
 // CSS wins, not the one written later in the string.
 function FilterPill({
 	kind,
+	count,
 	children,
 }: {
 	kind: "video" | "link" | undefined;
+	// Library total for this kind (ignores search and tag).
+	count: number;
 	children: React.ReactNode;
 }) {
 	return (
@@ -226,9 +200,12 @@ function FilterPill({
 			}}
 			replace
 			activeOptions={{ exact: true }}
-			className="inline-flex h-9 items-center rounded-full border px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground aria-[current=page]:border-foreground aria-[current=page]:bg-foreground aria-[current=page]:text-background"
+			className="inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold text-muted-foreground transition-[color,background-color,scale] duration-210 ease-release hover:bg-accent hover:text-accent-foreground active:scale-[0.96] aria-[current=page]:bg-foreground aria-[current=page]:text-background"
 		>
 			{children}
+			<span className="text-xs font-medium tabular-nums opacity-70">
+				{count.toLocaleString("en-US")}
+			</span>
 		</Link>
 	);
 }

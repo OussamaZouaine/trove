@@ -18,11 +18,11 @@ export function ViewToggle({
 	onChange: (next: View) => void;
 }) {
 	return (
-		// Muted track with a white "thumb" on the active option, 36px tall to
+		// Muted track with a white "thumb" on the active option, 44px tall to
 		// match the filter pills and the Select button next to it.
 		// A <fieldset> is the semantic "group of related controls"; its (hidden)
 		// <legend> gives the group its accessible name.
-		<fieldset className="inline-flex h-9 items-center gap-0.5 rounded-full bg-muted p-[3px]">
+		<fieldset className="inline-flex h-11 items-center gap-0.5 rounded-full bg-muted p-[3px]">
 			<legend className="sr-only">Layout</legend>
 			<ToggleButton
 				label="Grid view"
@@ -59,7 +59,7 @@ function ToggleButton({
 			aria-label={label}
 			aria-pressed={active}
 			onClick={onClick}
-			className="flex size-[30px] items-center justify-center rounded-full border border-transparent text-muted-foreground transition-colors hover:text-foreground aria-pressed:border-border aria-pressed:bg-background aria-pressed:text-foreground [&_svg]:size-4"
+			className="flex size-[38px] items-center justify-center rounded-full border border-transparent text-muted-foreground transition-colors hover:text-foreground aria-pressed:border-border aria-pressed:bg-background aria-pressed:text-foreground [&_svg]:size-4"
 		>
 			{children}
 		</button>

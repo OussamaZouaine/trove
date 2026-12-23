@@ -5,8 +5,8 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { addBookmark } from "#/server/bookmarks";
 
-// The "paste a link and save it" form, used in two places: the tinted panel on
-// the board and the header's "New bookmark" dialog. One component means one set
+// The "paste a link and save it" form, used in two places: the top of the
+// board and the header's "New bookmark" dialog. One component means one set
 // of rules (validation messages, duplicate handling, refreshing the list).
 export function AddBookmarkForm({
 	collectionId,
@@ -60,7 +60,7 @@ export function AddBookmarkForm({
 					placeholder="Paste a link to save..."
 					aria-label="URL to save"
 					autoFocus={autoFocus}
-					className={`h-11 min-w-0 flex-1 bg-background ${inputClassName ?? ""}`}
+					className={`h-11 min-w-0 flex-1 ${inputClassName ?? ""}`}
 				/>
 				<Button type="submit" disabled={saving} className="h-11 shrink-0 px-6">
 					{saving ? "Saving..." : "Add"}
