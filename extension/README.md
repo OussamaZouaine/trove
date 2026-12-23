@@ -9,7 +9,7 @@ needs a signed copy so it stays installed across restarts (see below).
 The extension is a package built with [WXT](https://wxt.dev) (Vite/Rolldown +
 TypeScript). The popup and options pages are React 19 components styled with
 Tailwind CSS v4 and shadcn/ui components on the UI SDK base (the same design
-tokens and Instrument Sans font as the app). WXT bundles the entrypoints,
+tokens and Inter and Nunito fonts as the app). WXT bundles the entrypoints,
 minifies the production output, and generates `manifest.json` from
 `wxt.config.ts` plus the entrypoint folders.
 
@@ -47,8 +47,8 @@ access to the npm registry is needed to download the locked build dependencies.
 - npm 11.x, included with Node.js 24 (`npm -v`). No global npm packages.
 - Build dependencies: WXT 0.21.5, `@wxt-dev/module-react`, React 19,
   TypeScript 6.0.3 (with Vite/Rolldown), Tailwind CSS v4 (`@tailwindcss/vite`),
-  shadcn/ui on the UI SDK base (`@ui-sdk/react`, `@ui-sdk/core`) and
-  `lucide-react`, installed into `node_modules` from `package.json` /
+  shadcn/ui on the UI SDK base (`@ui-sdk/react`, `@ui-sdk/core`) and the
+  `@fontsource-variable` fonts, installed into `node_modules` from `package.json` /
   `package-lock.json`.
 
 **Step-by-step build:**
@@ -64,7 +64,7 @@ dependency versions from `package-lock.json`.
 
 The output is an exact copy of the uploaded add-on:
 
-- `.output/trove-extension-0.4.0-firefox.zip` — rebuilt upload package
+- `.output/trove-extension-0.5.0-firefox.zip` — rebuilt upload package
 - `.output/firefox-mv3/` — unpacked build including generated `manifest.json`
 
 Equivalent manual steps are `npm ci` followed by `npm run zip:firefox`.
@@ -78,10 +78,13 @@ Equivalent manual steps are `npm ci` followed by `npm run zip:firefox`.
 3. Open `chrome://extensions` (or `edge://extensions`), turn on **Developer
    mode**, click **Load unpacked** and choose `extension/.output/chrome-mv3`.
 4. Right-click the Trove toolbar icon → **Options**, paste the token and click
-   **Test connection**, then **Save**.
-5. Open any page and click the Trove icon (or press `Alt+Shift+S`). The last
-   collection you used is already chosen, so **Enter** saves. To change it, pick
-   one from the list, or type a new name and choose **Create**.
+   **Connect**.
+5. Open any page and click the Trove icon (or press `Alt+Shift+S`).
+   - Click a collection, or press its number (`0` for none), to save there.
+   - **Enter** saves to the one used last; **Ctrl+Enter** (or Ctrl+click) also
+     closes the tab.
+   - Type to filter, then **Enter** saves to the first match, or creates the
+     collection and saves into it.
 
 Reloading after a code change: run `pnpm ext:build` again, then click the reload
 icon on the extension's card in `chrome://extensions`.
@@ -108,15 +111,15 @@ built-in data-collection consent prompt.
    ```
 
    This writes to `extension/.output/`:
-   - `trove-extension-0.4.0-firefox.zip` — the add-on to upload
-   - `trove-extension-0.4.0-sources.zip` — source code, if AMO asks for it
+   - `trove-extension-0.5.0-firefox.zip` — the add-on to upload
+   - `trove-extension-0.5.0-sources.zip` — source code, if AMO asks for it
 
 2. Go to [addons.mozilla.org/developers](https://addons.mozilla.org/developers/),
    sign in with a free Mozilla account and click **Submit a New Add-on**.
 3. Choose **On your own** (unlisted / self-distributed — not shown publicly),
-   then upload `trove-extension-0.4.0-firefox.zip`.
+   then upload `trove-extension-0.5.0-firefox.zip`.
 4. AMO asks whether to submit source code because the output is minified —
-   choose **Yes**. Upload `trove-extension-0.4.0-sources.zip` and paste:
+   choose **Yes**. Upload `trove-extension-0.5.0-sources.zip` and paste:
 
    > The extension is built with WXT 0.21.5 (Vite/Rolldown + TypeScript 6.0.3)
    > and React 19, Tailwind CSS v4 and shadcn/ui on the UI SDK base. The output
@@ -125,7 +128,7 @@ built-in data-collection consent prompt.
    > 1. `npm install` (Node.js 24, npm 11)
    > 2. `npm run zip:firefox`
    >
-   > This rebuilds `trove-extension-0.4.0-firefox.zip` in `.output/`. The unpacked
+   > This rebuilds `trove-extension-0.5.0-firefox.zip` in `.output/`. The unpacked
    > build is in `.output/firefox-mv3/`. `npm run build:firefox` builds only the
    > unpacked copy. WXT bundles/minifies `entrypoints/*` and generates
    > `manifest.json` from `wxt.config.ts`. The two "Unsafe assignment to
@@ -180,16 +183,15 @@ Temporary add-ons disappear when Firefox restarts; the signed copy above stays.
   a collection, then `POST`s them to `/api/extension/save` with
   `Authorization: Bearer <token>`.
 - `POST /api/extension/collections` creates a collection from the popup's **Create**
-  button. It uses the same name rules as the app's dialog and returns `409` when
+  tile. It uses the same name rules as the app's dialog and returns `409` when
   the name is taken.
 - `entrypoints/options/` is the settings page (React, `main.tsx`): server URL
-  and token, validated with `GET /api/extension/collections` via
-  **Test connection**.
+  and token, validated with `GET /api/extension/collections`
+  before **Connect** stores them.
 - `lib/api.ts` holds the storage and API calls both pages share.
 - `lib/theme.ts` applies the OS light/dark preference by toggling `.dark` on
   `<html>`; `lib/utils.ts` is the `cn` class helper.
-- `components/ui/` holds the shadcn/ui wrappers (`button`, `input`, `label`,
-  `select`) copied from the app's `src/components/ui/` and built on the UI SDK
+- `components/ui/` holds the shadcn/ui wrappers (`button`, `input`, `label`) copied from the app's `src/components/ui/` and built on the UI SDK
   base. The extension is self-contained, so update these copies when the app's
   wrappers change.
 - The token is stored in the extension's local storage (this browser, not
@@ -205,9 +207,8 @@ Temporary add-ons disappear when Firefox restarts; the signed copy above stays.
   entrypoints. It mirrors the app's design tokens from `src/styles.css` (shadcn
   variables plus `brand`, `butter`, `mint`) and the light/dark blocks; keep the
   two in sync when tokens change.
-- `public/fonts/instrument-sans-*.woff2` bundles Instrument Sans locally so the
-  extension pages match the app without a network request (loaded via
-  `@font-face` in `assets/styles.css`).
+- Inter and Nunito come from the `@fontsource-variable` packages, so the popup
+  never waits on the network for a font.
 - `public/trove-mark.svg` is the Trove logo shown in the popup and options
   header. `public/icon/{16,32,48,128}.png` are the toolbar and extension-page
   icons rasterized from the app's `public/trove-mark.svg`; WXT discovers PNGs
