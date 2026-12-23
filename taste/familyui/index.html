@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · toy-box library</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Nunito:wght@800;900&display=swap">
+<style>
+  :root { --canvas: #e9e9ec; --canvas-ink: #6e6e73; }
+  /* Dark values as measured. Light values are the source's own light theme variables. */
+  :root {
+    --taste-ground: #141518;
+    --taste-surface: #222429;
+    --taste-tint: #292c32;
+    --taste-ink: #fcfbf9;
+    --taste-ink-soft: #b2b7c1;
+    --taste-accent: #57aaff;
+    --taste-sans: Inter, system-ui, sans-serif;
+    --taste-display: Nunito, Inter, system-ui, sans-serif;
+    --taste-ease: cubic-bezier(.19,1,.22,1);
+    --taste-press: cubic-bezier(.25,.46,.45,.94);
+    --taste-ring: 0 0 0 1px rgb(255 255 255 / .07), 0 1px 4px rgb(0 0 0 / .13);
+    --taste-radius: 26px;
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · toy-box library
+Source:   https://familyui.com/ · captured 2026-12-23 · source.png is the reference: not committed, remove it before sharing
+Feels:    calm neutral shell, soft fat pills, big rounded cards where the picture is the content, a little toy-like joy up top
+Rules:    - Cards: 26px radius, 7px inset, media radius 18px: the two corners stay concentric
+          - Controls are 44px tall pills; no visible border, a 1px 7% white ring instead
+          - Selected tab is an inverted pill (#fcfbf9 fill, #1c1e23 text); unselected tabs have no fill
+          - Press: scale .96 in 110ms, release 210ms cubic-bezier(.19,1,.22,1); hover only changes fill
+          - Display 62/68 at 850-900, -0.025em; UI text 13-14.5px at 540-670, never 400 for labels
+          - Colour lives in media and stickers; chrome stays neutral with 1 blue for focus and links
+Light:    ground #fcfbf9, surface #ffffff, tint #f4f3ef, hover #eceae5, ink #1c1e23, soft #535964, link #0561c4
+          card shadow 0 0 0 1px #1118270a, 0 1px 3px #11182709, 0 6px 16px -6px #11182709
+Swaps:    Allo Archive → Inter; Allo Headings → Nunito 900 (both source faces are private)
+Avoid:    hairline-bordered boxes, sidebars heavy with rules, square controls, a second chrome accent
+-->
+
+<template id="source" data-name="Source · familyui.com first screen" data-w="720">
+  <style>:host{display:block;background:#141518;color:#b2b7c1;font:12px/18px var(--taste-sans)} img{display:block;width:100%} p{margin:0;padding:10px 16px}</style>
+  <img src="source.png" alt="The source's first screen"><p>familyui.com at 1440 × 900, 2026-12-23. Reference only.</p>
+</template>
+
+<template id="palette" data-name="Palette · charcoal steps and one blue" data-w="640">
+  <style>
+    :host{display:block;background:var(--taste-ground);color:var(--taste-ink);font:12px/17px var(--taste-sans)}
+    .w{padding:24px}.s{display:flex;height:96px;border-radius:18px;overflow:hidden;box-shadow:var(--taste-ring)}
+    .k{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+    i{display:block;width:16px;height:16px;border-radius:50%;margin-bottom:6px;box-shadow:var(--taste-ring)} span{color:var(--taste-ink-soft)}
+  </style>
+  <div class="w">
+    <div class="s"><b style="flex:48;background:#141518"></b><b style="flex:30;background:#222429"></b><b style="flex:12;background:#292c32"></b><b style="flex:6;background:#b2b7c1"></b><b style="flex:3;background:#fcfbf9"></b><b style="flex:1;background:#57aaff"></b></div>
+    <div class="k">
+      <div><i style="background:#141518"></i>#141518<br><span>page ground</span></div>
+      <div><i style="background:#222429"></i>#222429<br><span>cards, search, pills</span></div>
+      <div><i style="background:#292c32"></i>#292c32<br><span>hover, media well</span></div>
+      <div><i style="background:#3e424b"></i>#3e424b<br><span>pill hover, rules</span></div>
+      <div><i style="background:#b2b7c1"></i>#b2b7c1<br><span>meta text, icons</span></div>
+      <div><i style="background:#fcfbf9"></i>#fcfbf9<br><span>names, selected pill</span></div>
+      <div><i style="background:#57aaff"></i>#57aaff<br><span>focus, links</span></div>
+      <div><i style="background:#ffce69"></i>#ffce69<br><span>stickers only</span></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · rounded display over a tight sans" data-w="560">
+  <style>
+    :host{display:block;background:var(--taste-ground);color:var(--taste-ink);font-family:var(--taste-sans)}
+    .c{padding:26px;display:grid;gap:22px}.row{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center}
+    .aa{font-size:84px;line-height:1}.set{font-size:15px;line-height:23px;color:var(--taste-ink-soft);word-break:break-all}
+    .r{display:flex;justify-content:space-between;align-items:baseline;font-size:20px;padding:6px 0}.r span{font-size:12px;color:var(--taste-ink-soft)}
+  </style>
+  <div class="c">
+    <div class="row"><div class="aa" style="font:900 84px/1 var(--taste-display)">Aa</div><div class="set" style="font-family:var(--taste-display);font-weight:800">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 · Nunito</div></div>
+    <div class="row"><div class="aa" style="font-weight:600">Aa</div><div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 · Inter</div></div>
+    <div><div class="r" style="font-weight:670">Saved yesterday <span>670 · names, emphasis</span></div><div class="r" style="font-weight:600">Saved yesterday <span>600 · controls</span></div><div class="r" style="font-weight:550">Saved yesterday <span>550 · counts, meta</span></div><div class="r" style="font-weight:475">Saved yesterday <span>475 · sentences</span></div></div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · display to count" data-w="720">
+  <style>
+    :host{display:block;background:var(--taste-ground);color:var(--taste-ink);font-family:var(--taste-sans)}
+    .w{padding:16px 26px}.r{display:grid;grid-template-columns:1fr 210px;align-items:baseline;gap:20px;padding:10px 0}
+    small{font-size:12px;color:var(--taste-ink-soft);font-variant-numeric:tabular-nums}
+  </style>
+  <div class="w">
+    <div class="r"><span style="font:900 62px/68px var(--taste-display);letter-spacing:-.025em">Keep it all</span><small>display · 850 · 62/68 · −0.025em</small></div>
+    <div class="r"><span style="font:475 17px/26px var(--taste-sans);color:var(--taste-ink-soft)">Links and videos, one tab fewer at a time.</span><small>lead · 475 · 17/26</small></div>
+    <div class="r"><span style="font:600 14.5px/18px var(--taste-sans)">Recently saved</span><small>control · 600 · 14.5/18</small></div>
+    <div class="r"><span style="font:670 14.4px/20px var(--taste-sans)">Grid systems, explained</span><small>card name · 670 · 14.4/20</small></div>
+    <div class="r"><span style="font:550 13px/20px var(--taste-sans);color:var(--taste-ink-soft)">youtube.com · 2 days ago</span><small>meta · 550 · 13/20</small></div>
+    <div class="r"><span style="font:540 12.5px/16px var(--taste-sans);color:var(--taste-ink-soft)">128</span><small>count · 540 · 12.5/16</small></div>
+  </div>
+</template>
+
+<template id="signature" data-name="Signature · folder, stickers and headline" data-w="960">
+  <style>
+    :host{display:block;background:var(--taste-ground);color:var(--taste-ink);font-family:var(--taste-sans);text-align:center}
+    .h{position:relative;height:440px;overflow:hidden}
+    svg{position:absolute;overflow:visible}
+    .bob{animation:bob 4s ease-in-out infinite alternate}
+    @keyframes bob{to{translate:0 -8px}}
+    .folder{left:420px;top:44px}
+    h2{position:absolute;inset:196px 0 auto;margin:0;font:900 62px/68px var(--taste-display);letter-spacing:-.025em}
+    p{position:absolute;inset:274px 0 auto;margin:0;font:475 17px/26px var(--taste-sans);color:var(--taste-ink-soft)}
+    a{position:absolute;top:326px;left:50%;translate:-50% 0;display:flex;gap:8px;align-items:center;white-space:nowrap;height:44px;padding:0 16px;border-radius:999px;background:var(--taste-tint);color:var(--taste-ink);font-size:14.5px;text-decoration:none;transition:background-color .14s var(--taste-ease)}
+    a:hover{background:#3e424b}a:focus-visible{outline:2px solid var(--taste-accent);outline-offset:3px}
+    button{position:absolute;right:12px;bottom:12px;background:none;border:0;color:var(--taste-ink-soft);font:12px var(--taste-sans);cursor:pointer}
+    button:focus-visible{outline:2px solid var(--taste-accent)}
+    .off .bob{animation-play-state:paused}
+    @media (prefers-reduced-motion:reduce){.bob{animation:none}button{display:none}}
+  </style>
+  <div class="h">
+    <svg class="folder bob" width="130" height="130" viewBox="0 0 130 130" role="img" aria-label="A blue folder full of coloured cards">
+      <defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7cc4ff"/><stop offset="1" stop-color="#1f86f5"/></linearGradient></defs>
+      <ellipse cx="66" cy="126" rx="46" ry="5" fill="#000" opacity=".5"/>
+      <rect x="14" y="14" width="86" height="80" rx="14" fill="#6bbcf5" transform="rotate(-7 57 54)"/>
+      <rect x="54" y="6" width="62" height="70" rx="10" fill="#ffd84d" transform="rotate(10 85 41)"/>
+      <rect x="24" y="18" width="80" height="60" rx="9" fill="#d9b8ff" transform="rotate(-3 64 48)"/>
+      <rect x="32" y="25" width="68" height="50" rx="7" fill="#fcfbf9"/>
+      <rect x="4" y="36" width="122" height="80" rx="18" fill="url(#f)" transform="rotate(-4 65 76)"/>
+      <path d="M52 62h26v36l-13-10-13 10z" fill="#fff"/>
+    </svg>
+    <svg class="bob" style="left:110px;top:118px;animation-delay:-1s" width="68" height="60" viewBox="0 0 68 60" aria-hidden="true"><path d="M14 5q-9-2-8 10l3 34q2 11 13 8l38-17q11-6 0-12z" fill="#60c6ff"/><circle cx="24" cy="24" r="3" fill="#14324a"/><circle cx="38" cy="26" r="3" fill="#14324a"/><path d="M24 34q6 7 13 1" stroke="#14324a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    <svg class="bob" style="left:258px;top:72px;animation-delay:-2s" width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><path d="M21 3l5 11 12 2-9 8 3 13-11-7-11 7 3-13-9-8 12-2z" fill="#ffce69" stroke="#ffce69" stroke-width="5" stroke-linejoin="round"/></svg>
+    <svg class="bob" style="left:770px;top:104px;animation-delay:-3s" width="66" height="66" viewBox="0 0 66 66" aria-hidden="true"><g fill="#b39bff"><circle cx="33" cy="17" r="15"/><circle cx="49" cy="30" r="15"/><circle cx="43" cy="49" r="15"/><circle cx="23" cy="49" r="15"/><circle cx="17" cy="30" r="15"/><circle cx="33" cy="34" r="18"/></g><circle cx="25" cy="31" r="3" fill="#2b1f4d"/><circle cx="41" cy="31" r="3" fill="#2b1f4d"/><path d="M27 39q6 7 12 0" stroke="#2b1f4d" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    <svg class="bob" style="left:686px;top:216px;animation-delay:-.5s" width="40" height="36" viewBox="0 0 40 36" aria-hidden="true"><path d="M20 34C8 26 2 19 2 11S14-1 20 8c6-9 18-5 18 3s-6 15-18 23z" fill="#ff5436"/></svg>
+    <svg style="left:220px;top:232px" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="7" fill="#05ca86"/></svg>
+    <svg style="left:716px;top:80px" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="7" fill="#60c6ff"/></svg>
+    <h2>Loose Ends</h2>
+    <p>Every tab you meant to read, kept somewhere nicer.</p>
+    <a href="#">📒 <b>Start here</b> a short tour ↗</a>
+    <button type="button">Pause</button>
+  </div>
+</template>
+<script>taste.setup('signature', (root) => { const b = root.querySelector('button'); b.onclick = () => { const off = root.querySelector('.h').classList.toggle('off'); b.textContent = off ? 'Play' : 'Pause' } })</script>
+
+<template id="pills" data-name="Button · pills, rest hover press focus" data-w="640">
+  <style>
+    :host{display:block;background:var(--taste-ground);font-family:var(--taste-sans)}
+    .g{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;align-items:center;gap:16px 22px;padding:24px}
+    small{font-size:12px;color:var(--taste-ink-soft)}
+    button{height:44px;border:0;border-radius:999px;padding:0 16px;font:600 14.5px var(--taste-sans);cursor:pointer;background:var(--taste-surface);color:var(--taste-ink);box-shadow:var(--taste-ring);transition:background-color .14s var(--taste-ease),scale .15s var(--taste-ease)}
+    button.i{width:44px;padding:0;font-size:17px}
+    button.p{background:var(--taste-ink);color:#1c1e23}
+    button:hover,.h{background:var(--taste-tint)} button.p:hover,.p.h{background:#eceae5}
+    button:active,.a{scale:.96;transition-timing-function:var(--taste-press)}
+    button:focus-visible,.f{outline:2px solid var(--taste-accent);outline-offset:3px}
+    @media (prefers-reduced-motion:reduce){button{transition:none}}
+  </style>
+  <div class="g">
+    <small>rest</small><small>hover</small><small>press</small><small>focus</small>
+    <button>Most recent ⌄</button><button class="h">Most recent ⌄</button><button class="a">Most recent ⌄</button><button class="f">Most recent ⌄</button>
+    <button class="i" aria-label="Theme">☼</button><button class="i h" aria-label="Theme">☼</button><button class="i a" aria-label="Theme">☼</button><button class="i f" aria-label="Theme">☼</button>
+    <button class="p">Save link</button><button class="p h">Save link</button><button class="p a">Save link</button><button class="p f">Save link</button>
+  </div>
+</template>
+
+<template id="tabs" data-name="Tabs · inverted pill with counts" data-w="520">
+  <style>
+    :host{display:block;background:var(--taste-ground);font-family:var(--taste-sans)}
+    .t{display:flex;gap:8px;padding:24px}
+    button{height:44px;padding:0 14px;border:0;border-radius:999px;background:none;color:#d7dbe2;font:600 14.5px var(--taste-sans);cursor:pointer;transition:background-color .14s var(--taste-ease),color .14s var(--taste-ease),scale .15s var(--taste-ease)}
+    small{font-size:12.5px;font-weight:540;margin-left:4px;color:var(--taste-ink-soft)}
+    button:hover{background:var(--taste-surface)} button:active{scale:.96}
+    button[aria-pressed=true]{background:var(--taste-ink);color:#1c1e23} button[aria-pressed=true] small{color:#535964}
+    button:focus-visible{outline:2px solid var(--taste-accent);outline-offset:3px}
+    @media (prefers-reduced-motion:reduce){button{transition:none}}
+  </style>
+  <div class="t"><button aria-pressed="true">All<small>128</small></button><button aria-pressed="false">Videos<small>41</small></button><button aria-pressed="false">Links<small>87</small></button></div>
+</template>
+<script>taste.setup('tabs', (root) => root.querySelectorAll('button').forEach((b) => b.onclick = () => root.querySelectorAll('button').forEach((o) => o.setAttribute('aria-pressed', o === b))))</script>
+
+<template id="search" data-name="Input · search pill with shortcut key" data-w="520">
+  <style>
+    :host{display:block;background:var(--taste-ground);font-family:var(--taste-sans)}
+    .g{display:grid;gap:14px;padding:24px;justify-items:start}
+    label{display:flex;align-items:center;gap:9px;width:220px;height:44px;padding:0 8px 0 14px;border-radius:999px;background:var(--taste-surface);box-shadow:var(--taste-ring);color:var(--taste-ink-soft);cursor:text}
+    label:focus-within,.f{outline:2px solid var(--taste-accent);outline-offset:3px} input:focus-visible{outline:0}
+    input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--taste-ink);font:500 14.4px var(--taste-sans)}
+    input::placeholder{color:var(--taste-ink-soft)}
+    kbd{font:600 13px var(--taste-sans);background:var(--taste-tint);border-radius:7px;padding:3px 6px}
+  </style>
+  <div class="g">
+    <label>⌕<input placeholder="Search links" aria-label="Search links"><kbd>Ctrl K</kbd></label>
+    <label class="f">⌕<input value="grid sys" aria-label="Search links"><kbd>esc</kbd></label>
+  </div>
+</template>
+
+<template id="card" data-name="Card · media first, one quiet footer" data-w="420">
+  <style>
+    :host{display:block;background:var(--taste-ground);color:var(--taste-ink);font-family:var(--taste-sans)}
+    .p{padding:20px}
+    article{padding:7px;border-radius:26px;background:var(--taste-surface);box-shadow:var(--taste-ring);transition:scale .21s var(--taste-ease),box-shadow .14s var(--taste-ease)}
+    article:hover{box-shadow:0 0 0 1px rgb(255 255 255 / .09),0 16px 48px -8px #0008}
+    article:active{scale:.98;transition-duration:.11s}
+    canvas{display:block;width:100%;height:214px;border-radius:18px}
+    footer{display:flex;align-items:center;gap:9px;padding:9px 11px 3px;font-size:13px;font-weight:550;color:var(--taste-ink-soft)}
+    i{width:26px;height:26px;border-radius:50%;background:#ff5436;display:grid;place-items:center;color:#fff;font-style:normal;font-size:10px}
+    b{color:var(--taste-ink);font-weight:670;font-size:14.4px;margin-right:auto}
+    button{width:44px;height:44px;margin:-4px -11px -4px 0;border:0;border-radius:50%;background:none;color:inherit;font-size:16px;cursor:pointer}
+    button:hover{background:var(--taste-tint);color:var(--taste-ink)} button:focus-visible{outline:2px solid var(--taste-accent)}
+    @media (prefers-reduced-motion:reduce){article{transition:none}}
+  </style>
+  <div class="p"><article><canvas aria-label="Video preview"></canvas><footer><i>▶</i><b>Colour in motion</b><span>2d</span><button type="button" aria-label="Open">↗</button></footer></article></div>
+</template>
+<script>
+  taste.setup('card', (root) => {
+    const c = root.querySelector('canvas')
+    const draw = () => {
+      const w = c.width = c.clientWidth * 2, h = c.height = c.clientHeight * 2, x = c.getContext('2d')
+      const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#f3edff'); g.addColorStop(1, '#dfd7f8'); x.fillStyle = g; x.fillRect(0, 0, w, h)
+      const cols = ['#57aaff', '#ffce69', '#ff5436', '#05ca86', '#b39bff', '#1c1e23']
+      cols.forEach((k, i) => { x.fillStyle = k; x.beginPath(); x.roundRect(w / 2 - 190 + (i % 3) * 132, h / 2 - 130 + Math.floor(i / 3) * 132, 116, 116, 30); x.fill() })
+    }
+    const o = new ResizeObserver(draw); o.observe(c); return () => o.disconnect()
+  })
+</script>
+
+<template id="menu" data-name="Menu · popover grown from its button" data-w="300" data-h="240">
+  <style>
+    :host{display:block;height:100%;background:var(--taste-ground);font-family:var(--taste-sans)}
+    .w{padding:20px;display:grid;justify-items:end;gap:8px}
+    button{border:0;font:600 14px var(--taste-sans);color:var(--taste-ink);cursor:pointer;background:none}
+    .t{height:44px;padding:0 16px;border-radius:999px;background:var(--taste-surface);box-shadow:var(--taste-ring)}
+    ul{margin:0;padding:6px;list-style:none;width:190px;border-radius:20px;background:var(--taste-surface);box-shadow:0 0 0 1px #ffffff16,0 16px 48px -8px #0008}
+    li button{display:flex;justify-content:space-between;width:100%;height:40px;align-items:center;padding:0 12px;border-radius:14px}
+    li button:hover{background:var(--taste-tint)} button:focus-visible{outline:2px solid var(--taste-accent)}
+    li [aria-pressed=true]{color:var(--taste-accent)}
+  </style>
+  <div class="w"><button class="t" type="button">Most recent ⌃</button><ul><li><button aria-pressed="true">Most recent <span>✓</span></button></li><li><button aria-pressed="false">Oldest first</button></li><li><button aria-pressed="false">A to Z</button></li></ul></div>
+</template>
+
+<template id="motion" data-name="Motion · press, 110 down and 210 back" data-w="360" data-h="180">
+  <style>
+    :host{display:block;position:relative;height:100%;background:var(--taste-ground);font-family:var(--taste-sans)}
+    .d{display:grid;place-items:center;height:100%}
+    .c{width:220px;height:96px;border-radius:26px;background:var(--taste-surface);box-shadow:var(--taste-ring);display:grid;place-items:center;color:var(--taste-ink);font:600 14.5px var(--taste-sans);transition:scale .21s var(--taste-ease)}
+    .c.on{scale:.96;transition:scale .11s var(--taste-press)}
+    button{position:absolute;right:10px;bottom:8px;background:none;border:0;color:var(--taste-ink-soft);font:12px var(--taste-sans);cursor:pointer}
+    button:focus-visible{outline:2px solid var(--taste-accent)}
+    @media (prefers-reduced-motion:reduce){.c{transition:none}button{display:none}}
+  </style>
+  <div class="d"><div class="c">Held, then let go</div></div><button type="button">Pause</button>
+</template>
+<script>
+  taste.setup('motion', (root) => {
+    const c = root.querySelector('.c'), b = root.querySelector('button')
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let paused = false
+    const id = setInterval(() => { if (paused) return; c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 320) }, 1600)
+    b.onclick = () => { paused = !paused; b.textContent = paused ? 'Play' : 'Pause' }
+    return () => clearInterval(id)
+  })
+</script>
+
+<template id="application" data-name="Application · a light link library" data-w="640">
+  <style>
+    :host{display:block;background:#fcfbf9;color:#1c1e23;font-family:var(--taste-sans)}
+    .w{padding:24px;display:grid;gap:16px}
+    h3{margin:0;text-align:center;font:900 38px/44px var(--taste-display);letter-spacing:-.025em}
+    form{display:flex;gap:8px;padding:6px 6px 6px 18px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px #1118270a,0 4px 12px -4px #11182712,0 14px 36px -8px #11182720}
+    input{flex:1;min-width:0;border:0;outline:0;background:none;font:500 14.5px var(--taste-sans)}
+    button{height:44px;border:0;border-radius:999px;padding:0 16px;font:600 14.5px var(--taste-sans);cursor:pointer;background:none;color:#1c1e23;transition:scale .15s var(--taste-ease)}
+    button:active{scale:.96} button:focus-visible,form:focus-within{outline:2px solid #0561c4;outline-offset:3px}
+    .go,[aria-pressed=true]{background:#1c1e23;color:#fff}
+    nav{display:flex;gap:6px}
+    .g{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    article{padding:7px;border-radius:26px;background:#fff;box-shadow:0 0 0 1px #1118270a,0 1px 3px #11182709,0 6px 16px -6px #11182709}
+    article>div{height:150px;border-radius:18px;display:grid;place-items:center;font:900 44px var(--taste-display)}
+    p{margin:0;padding:8px 11px 3px;font:670 14.4px/20px var(--taste-sans)} p span{display:block;font:550 13px/18px var(--taste-sans);color:#535964}
+    @media (prefers-reduced-motion:reduce){button{transition:none}}
+  </style>
+  <div class="w">
+    <h3>Your shelf</h3>
+    <form onsubmit="return false"><input placeholder="Paste a link to keep it" aria-label="Paste a link"><button class="go">Save</button></form>
+    <nav><button aria-pressed="true">All 128</button><button aria-pressed="false">Videos 41</button><button aria-pressed="false">Links 87</button></nav>
+    <div class="g">
+      <article><div style="background:linear-gradient(135deg,#fff4e0,#ffe2bd);color:#e58c0a">▶</div><p>Sourdough, slowly<span>youtube.com · today</span></p></article>
+      <article><div style="background:radial-gradient(at 68% 12%,#e6edff,#bfdbff);color:#0561c4">Aa</div><p>Notes on type pairing<span>example.org · 3 days ago</span></p></article>
+    </div>
+  </div>
+</template>
+</body>
+</html>
