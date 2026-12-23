@@ -1,6 +1,7 @@
 # Multi-user plan
 
-Status: planned, not implemented. Last updated: 2026-12-23.
+Status: **Now** is built and rehearsed on branch `feat/data-ownership`; the live
+database is not migrated. Last updated: 2026-12-23.
 
 Nobody is waiting to join yet. So **Now** is only the data foundation, because it
 gets more expensive with every feature added. Sign-up, admin and AI switches are
@@ -60,21 +61,17 @@ users A and B inserted by the test. No new dependency.
 
 ### Migration (production has real data)
 
-Hand-written SQL, not `drizzle-kit push`: push cannot backfill and may offer to
-truncate. Rehearse on a local copy of production first.
+Hand-written SQL in `migrations/multi-user/`, not `drizzle-kit push`: push cannot
+backfill. Rehearse on a restored copy of production first.
 
-1. `pg_dump` the Railway database.
-2. Expand: add `user_id` with `DEFAULT '<owner id>'` and `NOT NULL` (fills
-   existing rows), and add the new unique constraints beside the old ones.
-3. Deploy the new code. The old deployment keeps working until it is replaced.
-4. Contract: drop the defaults and the old unique constraints, and swap the
-   `dig_days` primary key (the old code's upsert needs the old one until then).
-5. Compare row counts, then check board, search, Dig, import, export and the
-   extension. `drizzle-kit push` should report no changes, so name constraints
-   in SQL as Drizzle does.
-
-Keep the `dig_days` insert's `onConflictDoNothing()` without a target, so it
-works with both the old and the new primary key.
+1. `pg_dump` the Railway database (match its Postgres version).
+2. `1-expand.sql`: adds `user_id` defaulting to the one account, plus the new
+   unique constraints beside the old ones.
+3. Merge to `master` (auto-deploys). The old deployment keeps working meanwhile.
+4. `2-contract.sql`: drops the defaults and old constraints, swaps the
+   `dig_days` primary key.
+5. Compare row counts, check board, search, Dig, import, export and extension,
+   and confirm `drizzle-kit push --strict` reports no changes.
 
 ### Done when
 
@@ -97,6 +94,8 @@ Assumes a few friends, invite-only. Revisit if strangers could sign up.
 - Behind Railway's proxy, configure trusted proxy headers or the rate limiter
   treats every visitor as one IP.
 - Settings: hide the password section for Google-only accounts.
+- Check that signing out and in as someone else leaves no cached data from the
+  previous account in the browser.
 
 ### Admin page (`/admin`, owner only)
 

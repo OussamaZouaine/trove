@@ -56,7 +56,11 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 
 ## Multi-user plan
 
-Not built yet; `MULTI_USER_PLAN.md`. Next is only the data foundation (every row and query scoped by owner); Google invites, the admin page and per-user AI switches wait until someone wants in. Until then, write new queries so they can take a `userId`. `AI_KEYS_PLAN.md` is shelved.
+`MULTI_USER_PLAN.md`. The data foundation is built on branch `feat/data-ownership`; the live database is not migrated yet, so don't merge or push it without following the plan's migration steps. Google invites, the admin page and per-user AI switches wait until someone wants in. `AI_KEYS_PLAN.md` is shelved.
+
+- Every app table has `userId`. Queries live in `server/*.server.ts`, take `userId` first and filter on it; server functions and extension routes only pass `context.user.id` / `token.userId`. A new query gets a line in `server/isolation.test.ts`.
+- `pnpm test:isolation` needs a throwaway Postgres on 5433 with the schema pushed (`DATABASE_URL` set).
+- In `schema.server.ts` keep `userId: ownerId()` last in each table and in composite keys, or `drizzle-kit push` offers to truncate.
 
 ## Deployment
 
