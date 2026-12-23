@@ -2,7 +2,7 @@
 // "Netscape bookmark" HTML that Chrome, Firefox, Edge and Safari export and
 // import, and that Trove's own Import page reads). Collections become folders,
 // so export -> import gives the same board back.
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "#/db/index.server";
 import { bookmarks, collections } from "#/db/schema.server";
 
@@ -64,7 +64,8 @@ export async function buildExport(userId: string) {
 				collectionId: bookmarks.collectionId,
 			})
 			.from(bookmarks)
-			.where(eq(bookmarks.userId, userId))
+			// Let-go links stay out: the file would bring them back.
+			.where(and(eq(bookmarks.userId, userId), isNull(bookmarks.archivedAt)))
 			// Oldest first: re-importing keeps the original order.
 			.orderBy(asc(bookmarks.id)),
 	]);
