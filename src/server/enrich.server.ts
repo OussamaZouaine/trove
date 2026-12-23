@@ -370,7 +370,10 @@ function cleanTags(value: unknown): string[] {
 			.replace(/^#+/, "")
 			.toLowerCase()
 			.replace(/\s+/g, " ")
-			.slice(0, 30);
+			.slice(0, 30)
+			// The cut can leave a trailing space, which the tag filter would trim
+			// off and then never match.
+			.trimEnd();
 		if (!tag || seen.has(tag)) continue;
 		seen.add(tag);
 		tags.push(tag);
