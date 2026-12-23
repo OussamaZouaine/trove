@@ -1,9 +1,9 @@
 import { Link, useMatch, useRouterState } from "@tanstack/react-router";
 import { Gem, Plus, Trash2 } from "lucide-react";
 import { Fragment } from "react";
+import { NewCollectionDialog } from "#/components/collection-dialog";
 import { DeleteCollectionButton } from "#/components/delete-collection-button";
 import { NewBookmarkDialog } from "#/components/new-bookmark-dialog";
-import { NewCollectionDialog } from "#/components/new-collection-dialog";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -122,22 +122,18 @@ function HeaderActions() {
 
 	if (collection) {
 		return (
-			<>
-				{/* Saves straight into this collection. */}
-				<NewBookmarkDialog collectionId={collection.id} />
-				<DeleteCollectionButton
-					id={collection.id}
-					name={collection.name}
-					leaveAfterDelete
-					trigger={
-						<Button type="button" variant="outline" className="h-9 px-3">
-							<Trash2 aria-hidden="true" />
-							<span className="hidden sm:inline">Delete</span>
-							<span className="sr-only sm:hidden">Delete collection</span>
-						</Button>
-					}
-				/>
-			</>
+			<DeleteCollectionButton
+				id={collection.id}
+				name={collection.name}
+				leaveAfterDelete
+				trigger={
+					<Button type="button" variant="outline" className="h-9 px-3">
+						<Trash2 aria-hidden="true" />
+						<span className="hidden sm:inline">Delete</span>
+						<span className="sr-only sm:hidden">Delete collection</span>
+					</Button>
+				}
+			/>
 		);
 	}
 	if (pathname === "/collections") {

@@ -14,11 +14,11 @@ import { getDomain } from "#/lib/domain";
 type Bookmark = typeof bookmarks.$inferSelect;
 
 // One bookmark as a compact row (the board's "List" view): small thumbnail,
-// title and details, a kind tag and the same actions menu as the card.
+// title and details, a kind tag and the same actions menu as a wall tile.
 //
 // Layout idea: the thumbnail + text are ONE link, and the tag and buttons are
 // SIBLINGS of it in a flex row. A <button> inside an <a> is invalid HTML (the
-// same reason BookmarkCard keeps its controls outside the link). The tag column
+// same reason wall tiles keep their controls outside the link). The tag column
 // has a fixed width, so it lines up from row to row.
 export function BookmarkRow({
 	bookmark,
@@ -28,7 +28,7 @@ export function BookmarkRow({
 	bookmark: Bookmark;
 	// Present only while the board is in select mode (see PagedBookmarks).
 	selection?: Selection;
-	// Collection to show next to the site name (see BookmarkCard).
+	// Collection to show next to the site name.
 	collectionName?: string;
 }) {
 	const isVideo = bookmark.kind === "youtube";

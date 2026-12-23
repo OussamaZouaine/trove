@@ -38,13 +38,13 @@ const filterSchema = z.object({
 	q: z.string().trim().max(100).optional(),
 	// A bookmark must carry ALL of these. Stored tags are lowercase.
 	tags: z.array(z.string().trim().toLowerCase().max(30)).max(10).optional(),
+	// Only the bookmarks of one collection (its page).
+	collectionId: z.number().int().positive().optional(),
 });
 
 // `kind` filters in SQL (not in the browser) because the browser only ever
 // holds one page. `cursor` is the id of the last bookmark already shown.
 const listSchema = filterSchema.extend({
-	// Only the bookmarks of one collection (the collection detail page).
-	collectionId: z.number().int().positive().optional(),
 	cursor: z.number().int().positive().optional(),
 });
 

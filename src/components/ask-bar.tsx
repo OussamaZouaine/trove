@@ -12,10 +12,13 @@ import { addBookmark } from "#/server/bookmarks";
 export function AskBar({
 	value,
 	onSearch,
+	collectionId,
 }: {
 	// The current `?q=` of the URL.
 	value: string;
 	onSearch: (query: string) => void;
+	// On a collection's page: searches it, and saves pasted links into it.
+	collectionId?: number;
 }) {
 	const router = useRouter();
 	const add = useServerFn(addBookmark);
@@ -34,7 +37,7 @@ export function AskBar({
 		setError("");
 		setSaving(true);
 		try {
-			await add({ data: { url: text } });
+			await add({ data: { url: text, collectionId } });
 			clear();
 			await router.invalidate();
 		} catch (e) {
@@ -68,7 +71,11 @@ export function AskBar({
 						else e.currentTarget.blur();
 					}}
 					placeholder="Find it, or paste it…"
-					aria-label="Search your bookmarks, or paste a link to save"
+					aria-label={
+						collectionId === undefined
+							? "Search your bookmarks, or paste a link to save"
+							: "Search this collection, or paste a link to save into it"
+					}
 					aria-keyshortcuts="/"
 					autoComplete="off"
 					className="h-12 min-w-0 flex-1 bg-transparent font-display text-2xl font-black tracking-tight outline-none placeholder:text-muted-foreground/70 sm:h-14 sm:text-4xl lg:text-5xl"

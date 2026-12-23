@@ -37,6 +37,7 @@ export type BookmarkFilters = {
 	kind?: "video" | "link";
 	q?: string;
 	tags?: string[];
+	collectionId?: number;
 };
 
 // LIKE treats `%` and `_` as wildcards and `\` as the escape character. Search
@@ -68,7 +69,10 @@ function buildSearchFilter(q: string | undefined) {
 
 // The WHERE conditions for one owner and one set of filters. Unset ones are
 // `undefined`, which `and()` ignores.
-function buildFilters(userId: string, { kind, q, tags }: BookmarkFilters) {
+function buildFilters(
+	userId: string,
+	{ kind, q, tags, collectionId }: BookmarkFilters,
+) {
 	// Rows with no `kind` (saved before the column existed) count as links,
 	// and `ne` alone would drop them because `NULL <> 'youtube'` is unknown.
 	const kindFilter =
@@ -86,6 +90,9 @@ function buildFilters(userId: string, { kind, q, tags }: BookmarkFilters) {
 	return and(
 		eq(bookmarks.userId, userId),
 		isNull(bookmarks.archivedAt),
+		collectionId === undefined
+			? undefined
+			: eq(bookmarks.collectionId, collectionId),
 		kindFilter,
 		buildSearchFilter(q),
 		tagFilter,
@@ -102,14 +109,9 @@ function buildFilters(userId: string, { kind, q, tags }: BookmarkFilters) {
 // ties: an import inserts thousands of rows with the same `createdAt`).
 export async function listBookmarks(
 	userId: string,
-	data: BookmarkFilters & { collectionId?: number; cursor?: number },
+	data: BookmarkFilters & { cursor?: number },
 ) {
-	const filters = and(
-		buildFilters(userId, data),
-		data.collectionId === undefined
-			? undefined
-			: eq(bookmarks.collectionId, data.collectionId),
-	);
+	const filters = buildFilters(userId, data);
 
 	// `and()` ignores undefined parts, so no filter / no cursor just works.
 	const [rows, [{ total }]] = await Promise.all([
@@ -173,7 +175,8 @@ export async function listTags(userId: string, filters: BookmarkFilters) {
 	}));
 }
 
-// The numbers on the All / Videos / Links pills, plus the whole library's size.
+// The numbers on the All / Videos / Links pills, plus the size of the whole
+// library (or of the collection being filtered).
 export async function bookmarkStats(userId: string, filters: BookmarkFilters) {
 	// One grouped count instead of three full scans: null kinds count as
 	// links, matching the `kind=link` filter above.
@@ -189,7 +192,7 @@ export async function bookmarkStats(userId: string, filters: BookmarkFilters) {
 		db
 			.select({ library: sql<number>`count(*)::int` })
 			.from(bookmarks)
-			.where(buildFilters(userId, {})),
+			.where(buildFilters(userId, { collectionId: filters.collectionId })),
 	]);
 	let videos = 0;
 	let links = 0;

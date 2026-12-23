@@ -2,7 +2,6 @@ import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckSquare, FolderInput } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { BookmarkCard } from "#/components/bookmark-card";
 import { BookmarkPreview } from "#/components/bookmark-preview";
 import { BookmarkRow } from "#/components/bookmark-row";
 import { CollectionPicker } from "#/components/collection-picker";
@@ -40,9 +39,7 @@ export function PagedBookmarks({
 	view,
 	onViewChange,
 	filters,
-	search,
 	below,
-	wall,
 }: {
 	firstPage: Page;
 	filter: {
@@ -57,13 +54,8 @@ export function PagedBookmarks({
 	onViewChange: (next: View) => void;
 	// Optional left side of the toolbar (the board's type pills).
 	filters?: ReactNode;
-	// Optional search box, placed on the right of the toolbar (a row of its own
-	// on phones).
-	search?: ReactNode;
 	// Optional full-width rows under the toolbar (tag chips, active filters).
 	below?: ReactNode;
-	// Draw the grid view as the home page's wall instead of cards.
-	wall?: boolean;
 }) {
 	const loadPage = useServerFn(getBookmarks);
 
@@ -189,19 +181,11 @@ export function PagedBookmarks({
 	}
 
 	// One row on desktop: filters, then Select and the layout switch pushed right
-	// with `ml-auto`. On phones the filters take a row of their own, and the
-	// search box shares the next one with the buttons.
+	// with `ml-auto`. On phones the filters take a row of their own.
 	const controls = (
 		<div className="flex flex-wrap items-center gap-x-2 gap-y-3 sm:gap-x-4">
 			{filters && <div className="w-full sm:w-auto">{filters}</div>}
-			{search && (
-				<div className="min-w-0 flex-1 sm:ml-auto sm:w-60 sm:flex-none xl:w-72">
-					{search}
-				</div>
-			)}
-			<div
-				className={`ml-auto flex items-center gap-2 ${search ? "sm:ml-0" : ""}`}
-			>
+			<div className="ml-auto flex items-center gap-2">
 				{bookmarks.length > 0 && (
 					<Button
 						type="button"
@@ -272,7 +256,7 @@ export function PagedBookmarks({
 						</li>
 					))}
 				</ul>
-			) : wall ? (
+			) : (
 				<Wall
 					bookmarks={bookmarks}
 					onPreview={setPreviewing}
@@ -285,30 +269,6 @@ export function PagedBookmarks({
 							: undefined
 					}
 				/>
-			) : (
-				// Responsive grid: the column count is chosen by viewport width using
-				// Tailwind's mobile-first breakpoints (1 column by default, 2 from
-				// `sm`, 3 from `lg`).
-				<ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-					{bookmarks.map((bookmark) => (
-						// `key` lets React match list items between renders (needed
-						// because the list changes when bookmarks are added/removed).
-						<li key={bookmark.id}>
-							<BookmarkCard
-								bookmark={bookmark}
-								collectionName={nameOf(bookmark.collectionId)}
-								selection={
-									selecting
-										? {
-												selected: selected.has(bookmark.id),
-												onToggle: () => toggle(bookmark.id),
-											}
-										: undefined
-								}
-							/>
-						</li>
-					))}
-				</ul>
 			)}
 			<BookmarkPreview
 				bookmark={previewing}

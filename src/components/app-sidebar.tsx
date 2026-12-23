@@ -2,7 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import { NewCollectionDialog } from "#/components/new-collection-dialog";
+import { NewCollectionDialog } from "#/components/collection-dialog";
 import {
 	BalloonSticker,
 	BoxSticker,
@@ -32,7 +32,11 @@ import {
 } from "#/components/ui/sidebar";
 import { useDigWaiting } from "#/hooks/use-dig-waiting";
 
-export type SidebarCollection = { id: number; name: string };
+export type SidebarCollection = {
+	id: number;
+	name: string;
+	color: string | null;
+};
 export type SidebarUser = { name: string; email: string };
 
 // Shared by every row: a big sticker that tilts on hover and stays tilted on a
@@ -230,7 +234,10 @@ export function AppSidebar({
 													/>
 												}
 											>
-												<FolderSticker tone={collection.id} />
+												<FolderSticker
+													color={collection.color}
+													tone={collection.id}
+												/>
 												<span>{collection.name}</span>
 											</SidebarMenuButton>
 										</SidebarMenuItem>

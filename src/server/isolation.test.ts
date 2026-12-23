@@ -84,7 +84,9 @@ const rowA = async () => {
 test("B reads nothing of A's", async () => {
 	assert.equal((await listBookmarks(B, {})).total, 0);
 	assert.equal(
-		(await listBookmarks(B, { collectionId: collectionA.id })).items.length,
+		(await listBookmarks(B, { collectionId: collectionA.id })).items.length +
+			(await listTags(B, { collectionId: collectionA.id })).length +
+			(await bookmarkStats(B, { collectionId: collectionA.id })).library,
 		0,
 	);
 	assert.equal((await quickSearch(B, "secret")).length, 0);
