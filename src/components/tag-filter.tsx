@@ -145,7 +145,7 @@ export function ActiveFilters({
 					type="button"
 					onClick={filter.onRemove}
 					aria-label={`Remove filter: ${filter.name}`}
-					className="inline-flex h-9 max-w-full items-center gap-1.5 rounded-full bg-muted pr-2.5 pl-3.5 font-semibold transition-colors hover:bg-accent"
+					className="inline-flex h-11 max-w-full items-center gap-1.5 rounded-full bg-muted pr-2.5 pl-3.5 font-semibold transition-colors hover:bg-accent"
 				>
 					<span className="max-w-48 truncate">{filter.label}</span>
 					<X className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -154,7 +154,7 @@ export function ActiveFilters({
 			<button
 				type="button"
 				onClick={onClear}
-				className="ml-auto h-9 rounded-full px-3 font-semibold text-brand hover:bg-accent"
+				className="ml-auto h-11 rounded-full px-3 font-semibold text-brand hover:bg-accent"
 			>
 				Clear all
 			</button>

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { z } from "zod";
 import { AddBookmarkForm } from "#/components/add-bookmark-form";
 import { EmptyBoard } from "#/components/empty-board";
@@ -80,20 +81,28 @@ function Home() {
 	const filtered = Boolean(kind || q || selected.length);
 	const isEmpty = !filtered && firstPage.total === 0;
 
-	function setTags(next: string[]) {
+	function toggleTag(tag: string) {
 		navigate({
-			// `undefined` removes the param, so no tags leaves a clean URL.
-			search: (prev) => ({ ...prev, tags: next.length ? next : undefined }),
+			// Built from `prev`, not `selected`: the rendered value lags until the
+			// loader finishes, so a second quick click would drop the first.
+			search: (prev) => {
+				const tags = prev.tags ?? [];
+				const next = tags.includes(tag)
+					? tags.filter((t) => t !== tag)
+					: // Keeps within the schema's limit of 10.
+						[...tags, tag].slice(-10);
+				// `undefined` removes the param, so no tags leaves a clean URL.
+				return { ...prev, tags: next.length ? next : undefined };
+			},
 			replace: true,
 		});
 	}
-	function toggleTag(tag: string) {
-		setTags(
-			selected.includes(tag)
-				? selected.filter((t) => t !== tag)
-				: // Keeps within the schema's limit of 10.
-					[...selected, tag].slice(-10),
-		);
+	// Remounts the search box on "Clear all": text still waiting on its debounce
+	// would otherwise be applied right after clearing.
+	const [searchKey, setSearchKey] = useState(0);
+	function clearFilters() {
+		setSearchKey((key) => key + 1);
+		navigate({ search: (prev) => ({ view: prev.view }), replace: true });
 	}
 	function setQuery(next: string) {
 		navigate({
@@ -163,7 +172,7 @@ function Home() {
 								replace: true,
 							})
 						}
-						search={<SearchBox value={q} onSearch={setQuery} />}
+						search={<SearchBox key={searchKey} value={q} onSearch={setQuery} />}
 						filters={
 							<nav aria-label="Filter by type" className="flex gap-1">
 								<FilterPill kind={undefined} count={stats.total}>
@@ -191,9 +200,7 @@ function Home() {
 										shown={firstPage.total}
 										total={stats.library}
 										filters={active}
-										onClear={() =>
-											navigate({ search: { view }, replace: true })
-										}
+										onClear={clearFilters}
 									/>
 								)}
 							</>

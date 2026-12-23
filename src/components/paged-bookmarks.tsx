@@ -51,7 +51,7 @@ export function PagedBookmarks({
 	// Grid or list layout. It comes from the route's `?view=` search param.
 	view: View;
 	onViewChange: (next: View) => void;
-	// Optional left side of the toolbar (the board's type and tag filters).
+	// Optional left side of the toolbar (the board's type pills).
 	filters?: ReactNode;
 	// Optional search box, placed on the right of the toolbar (a row of its own
 	// on phones).

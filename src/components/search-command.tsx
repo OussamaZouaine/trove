@@ -192,7 +192,7 @@ export function SearchCommand({
 					className="gap-1 p-2"
 				>
 					<CommandInput
-						placeholder="Search bookmarks by title or site..."
+						placeholder="Search title, site, summary or tag..."
 						aria-label="Search bookmarks"
 						autoFocus
 					/>
