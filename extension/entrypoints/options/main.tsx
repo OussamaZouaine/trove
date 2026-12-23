@@ -2,11 +2,16 @@
 // points the manifest at it (`options_ui.page` in Chrome, `options_ui` with
 // `open_in_tab` in Firefox).
 //
-// "Test connection" is the quick way to find out whether the token works before
-// going back to the popup.
-import { type FormEvent, useEffect, useState } from "react";
+// Three steps and one button: Connect tries the token against the server and
+// stores it only if that works, so a saved setup is always a working one.
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../../assets/styles.css";
+import {
+	HomeSticker,
+	KeySticker,
+	SparkSticker,
+} from "../../components/stickers";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
@@ -35,7 +40,8 @@ function Options() {
 	const [baseUrl, setBaseUrl] = useState("");
 	const [token, setToken] = useState("");
 	const [status, setStatus] = useState<Status>({ text: "", kind: "" });
-	const [testing, setTesting] = useState(false);
+	const [busy, setBusy] = useState(false);
+	const [advanced, setAdvanced] = useState(false);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -43,17 +49,39 @@ function Options() {
 			if (cancelled) return;
 			setBaseUrl(config.baseUrl || DEFAULT_BASE_URL);
 			setToken(config.token);
+			setAdvanced(config.baseUrl !== DEFAULT_BASE_URL);
 		});
 		return () => {
 			cancelled = true;
 		};
 	}, []);
 
-	async function testConnection(server: string, value: string) {
-		setTesting(true);
-		setStatus({ text: "Checking...", kind: "" });
+	async function connect(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
 
+		let server: string;
+		try {
+			server = normalizeBaseUrl(baseUrl);
+		} catch {
+			setAdvanced(true);
+			setStatus({ text: "Enter a valid http(s) server URL.", kind: "error" });
+			return;
+		}
+
+		const value = token.trim();
+		if (!value.startsWith("trove_")) {
+			setStatus({
+				text: "That does not look like a Trove token.",
+				kind: "error",
+			});
+			return;
+		}
+
+		setBusy(true);
+		setStatus({ text: "Checking...", kind: "" });
 		const result = await fetchCollections(server, value);
+		setBusy(false);
+
 		if (!result.ok) {
 			setStatus({
 				text:
@@ -62,147 +90,107 @@ function Options() {
 						: result.error,
 				kind: "error",
 			});
-			setTesting(false);
 			return;
 		}
 
+		await saveConfig(server, value);
+		setBaseUrl(server);
+		setToken(value);
 		const count = result.data.collections.length;
 		setStatus({
-			text: `Connected. ${count} collection${count === 1 ? "" : "s"} found.`,
+			text: `Connected! ${count} collection${count === 1 ? "" : "s"} found. Press Alt+Shift+S on any page to save it.`,
 			kind: "success",
 		});
-		setTesting(false);
-	}
-
-	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		setStatus({ text: "", kind: "" });
-
-		let normalized: string;
-		try {
-			normalized = normalizeBaseUrl(baseUrl);
-		} catch {
-			setStatus({
-				text: "Enter a valid http(s) server URL.",
-				kind: "error",
-			});
-			return;
-		}
-
-		const trimmedToken = token.trim();
-		if (!trimmedToken.startsWith("trove_")) {
-			setStatus({
-				text: "That does not look like a Trove token.",
-				kind: "error",
-			});
-			return;
-		}
-
-		await saveConfig(normalized, trimmedToken);
-		setBaseUrl(normalized);
-		setToken(trimmedToken);
-		setStatus({ text: "Saved.", kind: "success" });
-	}
-
-	function handleTest() {
-		setStatus({ text: "", kind: "" });
-
-		let normalized: string;
-		try {
-			normalized = normalizeBaseUrl(baseUrl);
-		} catch {
-			setStatus({
-				text: "Enter a valid http(s) server URL.",
-				kind: "error",
-			});
-			return;
-		}
-
-		const trimmedToken = token.trim();
-		if (!trimmedToken) {
-			setStatus({ text: "Paste a token first.", kind: "error" });
-			return;
-		}
-
-		void testConnection(normalized, trimmedToken);
 	}
 
 	return (
-		<main className="mx-auto flex w-full max-w-lg flex-col px-5 py-10">
-			<header className="mb-8 flex items-center gap-2.5">
+		<main className="mx-auto flex w-full max-w-lg flex-col gap-3 px-5 py-10">
+			<header className="mb-4 flex items-center gap-3">
 				<img
-					className="size-7 shrink-0"
+					className="size-14 shrink-0 -rotate-8"
 					src="/trove-mark.svg"
 					alt=""
-					width={28}
-					height={28}
+					width={56}
+					height={56}
 				/>
-				<h1 className="text-xl font-semibold tracking-tight">Trove</h1>
+				<h1 className="font-display text-4xl font-black tracking-tight">
+					trove
+				</h1>
 			</header>
 
-			<p className="mb-1.5 text-base font-medium">
-				Connect this browser to your Trove.
-			</p>
-			<p className="mb-6 text-sm leading-relaxed text-muted-foreground">
-				In Trove, open <strong>Settings → Browser extension</strong>, create a
-				token and paste it below. A token can save links and manage collections;
-				treat it like a password.
-			</p>
+			<Step art={<HomeSticker className="size-12" />} title="1. Open Trove">
+				<p className="text-sm text-muted-foreground">
+					Go to Settings → Browser extension and create a token.
+				</p>
+				<a
+					className="w-fit text-sm font-semibold text-brand hover:underline"
+					href={`${baseUrl || DEFAULT_BASE_URL}/settings`}
+					target="_blank"
+					rel="noreferrer"
+				>
+					Open Trove settings
+				</a>
+			</Step>
 
-			<form
-				id="form"
-				className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5"
-				onSubmit={handleSubmit}
-			>
-				<div className="flex flex-col gap-2">
-					<Label htmlFor="base-url">Server URL</Label>
-					<Input
-						id="base-url"
-						type="url"
-						required
-						value={baseUrl}
-						onChange={(event) => setBaseUrl(event.target.value)}
-						placeholder="https://trove.up.railway.app"
-						autoComplete="off"
-						spellCheck={false}
-					/>
-				</div>
-
-				<div className="flex flex-col gap-2">
-					<Label htmlFor="token">Token</Label>
+			<form className="flex flex-col gap-3" noValidate onSubmit={connect}>
+				<Step
+					art={<KeySticker className="size-12" />}
+					title="2. Paste your token"
+				>
+					<Label htmlFor="token" className="sr-only">
+						Token
+					</Label>
 					<Input
 						id="token"
 						type="password"
-						required
+						className="h-11"
 						value={token}
 						onChange={(event) => setToken(event.target.value)}
 						placeholder="trove_..."
 						autoComplete="off"
 						spellCheck={false}
 					/>
-				</div>
+					<p className="text-xs text-muted-foreground">
+						It can save links and manage collections. Treat it like a password.
+					</p>
+				</Step>
 
-				<div className="flex items-center gap-2">
-					<Button id="save" type="submit">
-						Save
-					</Button>
-					<Button
-						id="test"
-						type="button"
-						variant="outline"
-						disabled={testing}
-						onClick={handleTest}
+				<Step art={<SparkSticker className="size-12" />} title="3. Connect">
+					<p className="text-sm text-muted-foreground">
+						We check the token first, then keep it in this browser.
+					</p>
+					<details
+						open={advanced}
+						onToggle={(event) => setAdvanced(event.currentTarget.open)}
 					>
-						Test connection
-					</Button>
-				</div>
+						<summary className="cursor-pointer text-xs font-semibold text-muted-foreground">
+							Advanced
+						</summary>
+						<div className="mt-2 flex flex-col gap-1.5">
+							<Label htmlFor="base-url">Server URL</Label>
+							<Input
+								id="base-url"
+								type="url"
+								className="h-11"
+								value={baseUrl}
+								onChange={(event) => setBaseUrl(event.target.value)}
+								placeholder={DEFAULT_BASE_URL}
+								autoComplete="off"
+								spellCheck={false}
+							/>
+						</div>
+					</details>
+				</Step>
+
+				<Button type="submit" className="h-12 w-full font-bold" disabled={busy}>
+					{busy ? "Connecting..." : "Connect"}
+				</Button>
 				<p
-					id="status"
 					role="status"
 					aria-live="polite"
 					className={cn(
-						"-mt-2 min-h-[18px] text-xs",
-						status.kind === "success" && "font-medium text-mint",
+						"min-h-5 text-center text-sm",
+						status.kind === "success" && "font-semibold text-mint",
 						status.kind === "error" && "text-destructive",
 					)}
 				>
@@ -210,6 +198,28 @@ function Options() {
 				</p>
 			</form>
 		</main>
+	);
+}
+
+function Step({
+	art,
+	title,
+	children,
+}: {
+	art: ReactNode;
+	title: string;
+	children: ReactNode;
+}) {
+	return (
+		<section className="flex gap-4 rounded-[26px] bg-card p-5 shadow-sm ring-1 ring-border">
+			<div className="shrink-0 -rotate-8">{art}</div>
+			<div className="flex min-w-0 flex-1 flex-col gap-2">
+				<h2 className="font-display text-lg font-black tracking-tight">
+					{title}
+				</h2>
+				{children}
+			</div>
+		</section>
 	);
 }
 
