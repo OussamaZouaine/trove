@@ -4,7 +4,7 @@
 //
 // A new query function in a `*.server.ts` file needs a line here.
 import assert from "node:assert/strict";
-import { after, test } from "node:test";
+import { after, mock, test } from "node:test";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "#/db/index.server";
 import { bookmarks, digDays, user } from "#/db/schema.server";
@@ -194,4 +194,66 @@ test("tokens act as their owner only", async () => {
 	assert.equal((await authenticateToken(request))?.userId, A);
 	await revokeToken(B, tokenA.id);
 	assert.equal((await authenticateToken(request))?.userId, A);
+});
+
+// The rest is not about two accounts; it lives here to share the setup.
+const addUser = async (name: string) => {
+	const id = `test-${name}-${run}`;
+	await db.insert(user).values({ id, name: id, email: `${id}@test.invalid` });
+	return id;
+};
+const dropUser = (id: string) => db.delete(user).where(eq(user.id, id));
+
+test("a second delete gets the full undo window", async () => {
+	const id = await addUser("undo");
+	mock.timers.enable({ apis: ["setTimeout"] });
+	try {
+		const row = await saveBookmark(id, URL_A);
+		await removeBookmark(id, row.id);
+		await undoRemoveBookmark(id, row.id);
+		mock.timers.tick(4 * 60_000);
+		await removeBookmark(id, row.id);
+		// Past the first delete's deadline, inside the second's.
+		mock.timers.tick(2 * 60_000);
+		await undoRemoveBookmark(id, row.id);
+	} finally {
+		mock.timers.reset();
+		await dropUser(id);
+	}
+});
+
+test("let-go links: left out of export, taken back by import", async () => {
+	const id = await addUser("letgo");
+	try {
+		const row = await saveBookmark(id, URL_A);
+		await decideCard(id, DAY, row.id, "letgo");
+		assert.equal((await buildExport(id)).count, 0);
+		const html = `<DL><DT><H3>back</H3><DL><DT><A HREF="${URL_A}">x</A></DL></DL>`;
+		assert.equal((await previewBookmarksFile(id, html)).fresh, 1);
+		const data = { html, useFolders: true, excludedFolders: [] };
+		assert.equal((await importBookmarksFile(id, data)).imported, 1);
+		const [back] = (await listBookmarks(id, {})).items;
+		assert.equal(back.id, row.id);
+		assert.ok(back.collectionId);
+		assert.equal((await importBookmarksFile(id, data)).imported, 0);
+	} finally {
+		await dropUser(id);
+	}
+});
+
+test("the Dig badge skips deleted cards", async () => {
+	const id = await addUser("badge");
+	try {
+		const first = await saveBookmark(id, URL_A);
+		await saveBookmark(id, `${URL_A}-2`);
+		assert.equal((await dealHand(id, DAY)).total, 2);
+		await removeBookmark(id, first.id);
+		assert.equal(await countWaiting(id, DAY), 1);
+		// A new save fills the empty slot.
+		await saveBookmark(id, `${URL_A}-3`);
+		assert.equal(await countWaiting(id, DAY), 2);
+		assert.equal((await dealHand(id, DAY)).cards.length, 2);
+	} finally {
+		await dropUser(id);
+	}
 });
