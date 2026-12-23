@@ -27,7 +27,7 @@ import {
 	AlertDialogTitle,
 	AlertDialogTrigger,
 } from "#/components/ui/alert-dialog";
-import { Button } from "#/components/ui/button";
+import { Button, buttonVariants } from "#/components/ui/button";
 import {
 	Dialog,
 	DialogClose,
@@ -39,6 +39,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { CONFIRM_WORD } from "#/lib/confirm-delete";
+import { EXTENSION_FILES, EXTENSION_VERSION } from "#/lib/extension";
 import { getStoredTheme, saveTheme, type Theme } from "#/lib/theme";
 import {
 	createApiToken,
@@ -233,6 +234,7 @@ function SettingsSection({
 					title="Browser extension"
 					description="Save the page you are on without opening Trove."
 				>
+					<GetExtension />
 					<ApiTokens />
 				</SettingsGroup>
 			);
@@ -510,6 +512,69 @@ function ThemePicker() {
 				</label>
 			))}
 		</fieldset>
+	);
+}
+
+// Download links for the extension. Firefox installs its signed file straight
+// from the link (no `download` attribute, or it would only save it); Chrome and
+// Edge refuse installs from a website, so they get a zip to load by hand.
+function GetExtension() {
+	// Read after mounting: the server's HTML can't know the browser.
+	const [firefox, setFirefox] = useState(false);
+	useEffect(() => setFirefox(navigator.userAgent.includes("Firefox")), []);
+
+	const firefoxLink = (
+		<a
+			key="firefox"
+			href={EXTENSION_FILES.firefox}
+			className={buttonVariants({
+				variant: firefox ? "default" : "outline",
+				className: "h-11 w-fit px-5",
+			})}
+		>
+			<Puzzle aria-hidden="true" />
+			Install for Firefox
+		</a>
+	);
+	const chromeLink = (
+		<a
+			key="chrome"
+			href={EXTENSION_FILES.chrome}
+			download
+			className={buttonVariants({
+				variant: firefox ? "outline" : "default",
+				className: "h-11 w-fit px-5",
+			})}
+		>
+			<Download aria-hidden="true" />
+			Download for Chrome or Edge
+		</a>
+	);
+
+	return (
+		<div className="flex flex-col gap-3">
+			<p className="text-sm font-semibold">
+				Get the extension{" "}
+				<span className="font-normal text-muted-foreground">
+					v{EXTENSION_VERSION}
+				</span>
+			</p>
+			<div className="flex flex-wrap gap-2">
+				{firefox ? [firefoxLink, chromeLink] : [chromeLink, firefoxLink]}
+			</div>
+			<div className="text-xs text-muted-foreground">
+				<p>In Chrome or Edge, after downloading:</p>
+				<ol className="list-decimal pl-4">
+					<li>Unzip the file into a folder you will keep.</li>
+					<li>Open chrome://extensions (or edge://extensions).</li>
+					<li>Turn on Developer mode.</li>
+					<li>Choose Load unpacked and pick that folder.</li>
+				</ol>
+			</div>
+			<p className="text-xs text-muted-foreground">
+				Then create a token below and paste it into the extension's options.
+			</p>
+		</div>
 	);
 }
 
