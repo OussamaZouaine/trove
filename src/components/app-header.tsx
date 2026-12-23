@@ -146,16 +146,15 @@ function HeaderActions() {
 						<span className="sr-only sm:hidden">New collection</span>
 					</Button>
 				</NewCollectionDialog>
-				{/* No visible trigger here; this instance only listens for the global
-				    "N" shortcut so a bookmark can still be saved from this page. */}
-				<NewBookmarkDialog showTrigger={false} />
+				{/* Only listens for the global "N" shortcut. */}
+				<NewBookmarkDialog />
 			</>
 		);
 	}
 	// The board saves from its own field, so it only has the quiet door to
 	// today's dig.
 	if (pathname === "/") return <DigEntry />;
-	return <NewBookmarkDialog showTrigger={false} />;
+	return <NewBookmarkDialog />;
 }
 
 // Shown on the board only while cards are waiting, so it disappears once done.

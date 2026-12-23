@@ -5,21 +5,14 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { addBookmark } from "#/server/bookmarks";
 
-// The "paste a link and save it" form, used in two places: the top of the
-// board and the header's "New bookmark" dialog. One component means one set
-// of rules (validation messages, duplicate handling, refreshing the list).
+// The "paste a link and save it" form inside the "New bookmark" dialog.
 export function AddBookmarkForm({
-	collectionId,
 	onAdded,
 	autoFocus,
-	inputClassName,
 }: {
-	// Save into this collection (the dialog opened from a collection page).
-	collectionId?: number;
 	// Called after a successful save; the dialog uses it to close itself.
 	onAdded?: () => void;
 	autoFocus?: boolean;
-	inputClassName?: string;
 }) {
 	const router = useRouter();
 	// CONCEPT: `useServerFn` wraps a server function so it plays well with the
@@ -36,7 +29,7 @@ export function AddBookmarkForm({
 		setError("");
 		setSaving(true);
 		try {
-			await add({ data: { url, collectionId } });
+			await add({ data: { url } });
 			setUrl("");
 			// CONCEPT: `invalidate()` marks loader data stale and re-runs the
 			// loaders, so the list refreshes. Same idea as `router.refresh()` or
@@ -60,7 +53,7 @@ export function AddBookmarkForm({
 					placeholder="Paste a link to save..."
 					aria-label="URL to save"
 					autoFocus={autoFocus}
-					className={`h-11 min-w-0 flex-1 ${inputClassName ?? ""}`}
+					className="h-11 min-w-0 flex-1"
 				/>
 				<Button type="submit" disabled={saving} className="h-11 shrink-0 px-6">
 					{saving ? "Saving..." : "Add"}
