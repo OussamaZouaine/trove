@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Upload } from "lucide-react";
 import { useState } from "react";
+import { FolderSticker } from "#/components/stickers";
 import { Button } from "#/components/ui/button";
 import { importBookmarks, previewImport } from "#/server/import";
 
@@ -100,7 +100,7 @@ function ImportPage() {
 	}
 
 	return (
-		<div className="flex flex-col gap-8">
+		<div className="mx-auto flex w-full max-w-xl flex-col gap-6">
 			<header className="flex flex-col gap-1.5">
 				<h1 className="font-display text-3xl font-black tracking-tight">
 					Import bookmarks
@@ -111,61 +111,72 @@ function ImportPage() {
 				</p>
 			</header>
 
-			{/* The whole drop zone is a <label>, so clicking anywhere on it opens
-			    the file picker of the (visually hidden) input inside. `sr-only`
-			    hides the input but keeps it reachable by keyboard and screen readers. */}
-			<label className="flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-brand/40 bg-brand-soft px-6 py-14 text-center transition-colors hover:border-brand">
-				<span className="flex size-12 items-center justify-center rounded-full bg-background text-brand">
-					<Upload className="size-5" aria-hidden="true" />
-				</span>
-				<span className="text-base font-semibold tracking-tight">
-					{file?.name ?? "Choose your bookmarks file"}
-				</span>
-				<span className="text-sm text-muted-foreground">
-					An HTML file exported from Chrome, Firefox, Edge or Safari.
-				</span>
-				<input
-					type="file"
-					// Browsers export bookmarks as .html (the "Netscape bookmark" format).
-					accept=".html,.htm,text/html"
-					className="sr-only"
-					onChange={(e) => {
-						setFile(e.target.files?.[0] ?? null);
-						// A new file makes the previous result misleading.
-						setSummary(null);
-						setError("");
-					}}
-				/>
-			</label>
-
-			<div className="flex flex-col items-start gap-3">
-				<Button
-					type="button"
-					onClick={handleReview}
-					disabled={!file || busy}
-					className="h-11 px-5"
-				>
-					{busy ? "Reading file..." : "Review"}
-				</Button>
-				{/* role="alert" makes screen readers announce the error. */}
-				{error && (
-					<p role="alert" className="text-sm font-medium text-destructive">
-						{error}
-					</p>
-				)}
-				{summary && <ImportSummary summary={summary} />}
+			<div className="card-surface">
+				{/* A <label>, so clicking it opens the file picker. The input is
+				    `sr-only` (still keyboard reachable), so the label draws its focus
+				    ring. */}
+				<label className="card-media group flex cursor-pointer flex-col items-center text-center has-focus-visible:ring-2 has-focus-visible:ring-ring">
+					<span className="flex w-full items-center justify-center rounded-[19px] bg-butter-soft py-10 transition-[filter] group-hover:brightness-95">
+						<FolderSticker className="size-20 -rotate-6" />
+					</span>
+					<span className="max-w-full truncate px-3 pt-4 text-base font-semibold tracking-tight">
+						{file?.name ?? "Choose your bookmarks file"}
+					</span>
+					<span className="px-3 pt-1 text-sm text-muted-foreground">
+						An HTML file from Chrome, Firefox, Edge or Safari.
+					</span>
+					<input
+						type="file"
+						// Browsers export bookmarks as .html (the "Netscape bookmark" format).
+						accept=".html,.htm,text/html"
+						className="sr-only"
+						onChange={(e) => {
+							setFile(e.target.files?.[0] ?? null);
+							// A new file makes the previous result misleading.
+							setSummary(null);
+							setError("");
+						}}
+					/>
+				</label>
+				<div className="flex flex-wrap items-center justify-end gap-3 px-2 pt-4 pb-1.5">
+					{error && (
+						<p
+							role="alert"
+							className="mr-auto text-sm font-medium text-destructive"
+						>
+							{error}
+						</p>
+					)}
+					<Button
+						type="button"
+						onClick={handleReview}
+						disabled={!file || busy}
+						className="h-11 px-5"
+					>
+						{busy ? "Reading file..." : "Review"}
+					</Button>
+				</div>
 			</div>
 
-			<section className="flex max-w-2xl flex-col gap-3 rounded-2xl border bg-card p-6">
-				<h2 className="text-base font-semibold tracking-tight">
-					How to export
-				</h2>
-				<ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm text-muted-foreground">
-					<li>Open your browser's bookmark manager.</li>
-					<li>Choose "Export bookmarks" from its menu.</li>
-					<li>Save the HTML file, then pick it above.</li>
-				</ol>
-			</section>
+			{summary && <ImportSummary summary={summary} />}
+
+			<ol
+				aria-label="How to export"
+				className="flex flex-col gap-2 text-sm text-muted-foreground"
+			>
+				{[
+					"Open your browser's bookmark manager.",
+					'Choose "Export bookmarks" from its menu.',
+					"Save the HTML file, then pick it above.",
+				].map((step, index) => (
+					<li key={step} className="flex items-center gap-3">
+						<span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">
+							{index + 1}
+						</span>
+						{step}
+					</li>
+				))}
+			</ol>
 		</div>
 	);
 }
@@ -212,29 +223,25 @@ function ReviewStep({
 			label: "Found",
 			value: preview.found,
 			note: "links in the file",
-			box: "bg-brand-soft",
-			text: "text-brand",
+			tone: "bg-brand-soft text-brand",
 		},
 		{
 			label: "New",
 			value: preview.fresh,
 			note: "will be saved",
-			box: "bg-mint-soft",
-			text: "text-mint",
+			tone: "bg-mint-soft text-mint",
 		},
 		{
 			label: "Duplicates",
 			value: preview.duplicates,
 			note: "already saved or repeated",
-			box: "bg-butter-soft",
-			text: "text-butter",
+			tone: "bg-butter-soft text-butter",
 		},
 		{
 			label: "Skipped",
 			value: preview.invalid,
 			note: "not web links",
-			box: "bg-muted",
-			text: "text-muted-foreground",
+			tone: "bg-muted text-muted-foreground",
 		},
 	];
 
@@ -254,6 +261,7 @@ function ReviewStep({
 					variant="outline"
 					onClick={onCancel}
 					disabled={busy}
+					className="h-11 px-5"
 				>
 					Choose another file
 				</Button>
@@ -261,11 +269,12 @@ function ReviewStep({
 
 			<dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
 				{counts.map((c) => (
-					<div
-						key={c.label}
-						className={`flex flex-col gap-1 rounded-2xl p-5 ${c.box}`}
-					>
-						<dt className={`text-xs font-semibold ${c.text}`}>{c.label}</dt>
+					<div key={c.label} className="card-surface flex flex-col gap-1 p-4">
+						<dt
+							className={`w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold ${c.tone}`}
+						>
+							{c.label}
+						</dt>
 						<dd className="text-4xl font-semibold tracking-tight">
 							{fmt(c.value)}
 						</dd>
@@ -286,10 +295,10 @@ function ReviewStep({
 					</div>
 					{/* Big exports can have hundreds of folders, so the list scrolls in
 					    its own box instead of pushing the confirm bar off screen. */}
-					<ul className="max-h-96 divide-y overflow-y-auto rounded-2xl border">
+					<ul className="card-surface max-h-96 divide-y overflow-y-auto">
 						{preview.folders.map((f) => (
 							<li key={f.name}>
-								<label className="flex cursor-pointer items-center gap-4 px-5 py-4 text-sm">
+								<label className="flex cursor-pointer items-center gap-3 px-3 py-4 text-sm sm:gap-4 sm:px-5">
 									<input
 										type="checkbox"
 										checked={!excluded.has(f.name)}
@@ -300,7 +309,7 @@ function ReviewStep({
 										{f.name}
 									</span>
 									{/* Fixed widths make every row's numbers line up in columns. */}
-									<span className="w-24 shrink-0 text-right tabular-nums">
+									<span className="w-14 shrink-0 text-right tabular-nums sm:w-24">
 										{fmt(f.fresh)} new
 									</span>
 									<span className="hidden w-36 shrink-0 text-right text-muted-foreground tabular-nums sm:block">
@@ -318,7 +327,7 @@ function ReviewStep({
 				</section>
 			)}
 
-			<div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-muted p-5">
+			<div className="card-surface flex flex-wrap items-center justify-between gap-4 p-4">
 				<div className="flex max-w-2xl flex-col gap-0.5">
 					<p className="text-base font-semibold">
 						Ready to save {fmt(preview.fresh)} bookmarks
@@ -344,6 +353,7 @@ function ReviewStep({
 						variant="ghost"
 						onClick={onCancel}
 						disabled={busy}
+						className="h-11 px-4"
 					>
 						Cancel
 					</Button>
@@ -366,7 +376,7 @@ function ReviewStep({
 function ImportSummary({ summary }: { summary: Summary }) {
 	return (
 		// <output> has an implicit "status" role, so screen readers announce it.
-		<output className="flex max-w-2xl flex-col gap-1 rounded-2xl bg-mint-soft p-4 text-sm">
+		<output className="flex flex-col gap-1 rounded-[26px] bg-mint-soft p-5 text-sm">
 			<p className="font-semibold">
 				Imported {summary.imported} of {summary.found} bookmarks.
 			</p>
