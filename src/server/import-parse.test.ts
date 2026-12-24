@@ -36,6 +36,29 @@ test("reads links, folders and junk from a browser export", () => {
 	});
 });
 
+// A file made to be slow or enormous must cost a moment, not the server.
+test("stays fast on hostile files and caps their size", () => {
+	const started = Date.now();
+	parseBookmarksHtml(
+		`${"<div>".repeat(1_000_000)}<a href="https://a.example/">x`,
+	);
+	parseBookmarksHtml("<dl>".repeat(500_000));
+	parseBookmarksHtml(`<a ${'x="'.repeat(100_000)}`);
+	assert.ok(Date.now() - started < 5000);
+
+	const links = (n: number) =>
+		Array.from({ length: n }, (_, i) => `<A HREF="https://e.example/${i}">t`);
+	assert.throws(() => parseBookmarksHtml(links(50_001).join("")), /50,000/);
+
+	const many = Array.from(
+		{ length: 501 },
+		(_, i) => `<H3>F${i}</H3><DL><A HREF="https://f.example/${i}">t</A></DL>`,
+	);
+	const { bookmarks } = parseBookmarksHtml(many.join(""));
+	assert.equal(bookmarks[499].folder, "F499");
+	assert.equal(bookmarks[500].folder, null);
+});
+
 // The selectors the link preview and the summary excerpt use.
 test("reads preview tags and page text", () => {
 	const $ = cheerio.load(
