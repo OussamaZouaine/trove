@@ -4,15 +4,15 @@ import {
 	redirect,
 	useRouter,
 } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { z } from "zod";
+import { SignInShow } from "#/components/sign-in-show";
 import {
 	BookmarkSticker,
 	FolderSticker,
 	SearchSticker,
 	StarSticker,
 } from "#/components/stickers";
-import { Wordmark } from "#/components/trove-logo";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -65,6 +65,16 @@ function SignInPage() {
 	);
 	const [busy, setBusy] = useState(false);
 
+	// Pressing Back on Google's page can restore this one from the browser's
+	// back/forward cache, buttons still disabled.
+	useEffect(() => {
+		const revive = (event: PageTransitionEvent) => {
+			if (event.persisted) setBusy(false);
+		};
+		window.addEventListener("pageshow", revive);
+		return () => window.removeEventListener("pageshow", revive);
+	}, []);
+
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		setError("");
@@ -110,9 +120,9 @@ function SignInPage() {
 	}
 
 	return (
-		<main className="flex min-h-screen bg-background">
-			<BrandPanel />
-			<div className="relative flex flex-1 items-center justify-center overflow-hidden p-6">
+		<main className="flex min-h-screen flex-col bg-background lg:flex-row">
+			<SignInShow />
+			<div className="relative flex flex-1 items-center justify-center overflow-hidden px-6 py-6 lg:py-10">
 				{/* Scattered in the corners, clear of the form. Hidden on short or
 				    narrow screens, where they would sit behind it. */}
 				<div className="pointer-events-none hidden [@media(min-height:700px)]:sm:block">
@@ -121,31 +131,31 @@ function SignInPage() {
 					<FolderSticker className="absolute bottom-16 left-16 size-16 -rotate-6" />
 					<SearchSticker className="absolute right-10 bottom-24 size-14 rotate-6" />
 				</div>
-				<div className="relative flex w-full max-w-sm flex-col gap-8">
-					{/* The brand panel is hidden on small screens, so the logo moves here. */}
-					<div className="-ml-2 lg:hidden">
-						<Wordmark />
-					</div>
+				<div className="relative flex w-full max-w-sm flex-col gap-5 lg:gap-7">
 					<div className="flex flex-col gap-2">
 						<h1 className="font-display text-3xl font-black tracking-tight">
 							Welcome back
 						</h1>
-						<p className="text-muted-foreground">
-							Sign in to see everything you saved.
-						</p>
+						<p className="text-muted-foreground">Your finds are waiting.</p>
 					</div>
 					{google && (
 						<div className="flex flex-col gap-4">
+							{/* White in both themes, as Google's mark is drawn for it. */}
 							<Button
 								type="button"
 								variant="outline"
 								disabled={busy}
 								onClick={signInWithGoogle}
-								className="h-11"
+								className="h-12 gap-2.5 bg-white font-semibold text-poster-ink hover:bg-white/90 hover:text-poster-ink dark:bg-white dark:hover:bg-white/90"
 							>
+								<GoogleIcon />
 								Continue with Google
 							</Button>
-							<p className="text-center text-sm text-muted-foreground">or</p>
+							<div className="flex items-center gap-3 text-sm text-muted-foreground">
+								<span className="h-px flex-1 bg-border" />
+								or
+								<span className="h-px flex-1 bg-border" />
+							</div>
 						</div>
 					)}
 					<form onSubmit={handleSubmit} className="flex flex-col gap-5">
@@ -161,7 +171,7 @@ function SignInPage() {
 								autoFocus
 								value={email}
 								onChange={(e) => setEmail(e.target.value)}
-								className="h-11"
+								className="h-12 px-5"
 							/>
 						</div>
 						<div className="flex flex-col gap-2">
@@ -173,7 +183,7 @@ function SignInPage() {
 								required
 								value={password}
 								onChange={(e) => setPassword(e.target.value)}
-								className="h-11"
+								className="h-12 px-5"
 							/>
 						</div>
 						{/* role="alert" makes screen readers announce the error. */}
@@ -182,7 +192,11 @@ function SignInPage() {
 								{error}
 							</p>
 						)}
-						<Button type="submit" disabled={busy} className="mt-1 h-11">
+						<Button
+							type="submit"
+							disabled={busy}
+							className="mt-1 h-12 bg-brand font-semibold text-background hover:bg-brand/90"
+						>
 							{busy ? "Signing in..." : "Sign in"}
 						</Button>
 					</form>
@@ -198,50 +212,26 @@ function SignInPage() {
 	);
 }
 
-// The left half of the sign-in screen: logo, an illustration of two saved
-// cards, and the tagline. Purely decorative, so it is hidden from screen
-// readers and from small screens (`hidden lg:flex`).
-function BrandPanel() {
+// Google's "G", in its own colours (their branding rules don't allow others).
+function GoogleIcon() {
 	return (
-		<aside
-			aria-hidden="true"
-			className="hidden basis-[44%] flex-col justify-between gap-10 bg-brand-soft p-12 lg:flex"
-		>
-			<div className="-ml-2">
-				<Wordmark />
-			</div>
-
-			{/* Two cards drawn with divs, tilted with rotate utilities. The back one
-			    is positioned absolutely so the front one can overlap it. */}
-			<div className="relative mx-auto h-80 w-full max-w-lg">
-				<div className="absolute top-0 right-0 h-56 w-80 rotate-3 overflow-hidden rounded-2xl bg-card shadow-sm">
-					{/* Dark slab with a muted purple circle, like a video thumbnail. */}
-					<div className="relative h-32 overflow-hidden bg-foreground">
-						<div className="absolute -top-10 -right-10 size-40 rounded-full bg-brand/40" />
-					</div>
-					<div className="flex flex-col gap-2 p-4">
-						<div className="h-2.5 w-24 rounded-full bg-muted" />
-					</div>
-				</div>
-				<div className="absolute bottom-0 left-0 h-60 w-80 -rotate-4 overflow-hidden rounded-2xl bg-card shadow-sm">
-					<div className="h-32 bg-mint-soft" />
-					<div className="flex flex-col gap-3 p-4">
-						<div className="h-4 w-14 rounded-full bg-brand-soft" />
-						<div className="h-2.5 w-48 rounded-full bg-muted" />
-					</div>
-				</div>
-			</div>
-
-			<div className="flex flex-col gap-4">
-				<p className="font-display text-5xl leading-[1.05] font-black tracking-tight">
-					Close the tab.
-					<br />
-					Keep the find.
-				</p>
-				<p className="max-w-md text-lg text-muted-foreground">
-					Save links and videos with a preview, and let your browser breathe.
-				</p>
-			</div>
-		</aside>
+		<svg viewBox="0 0 48 48" aria-hidden="true" className="size-5">
+			<path
+				fill="#EA4335"
+				d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+			/>
+			<path
+				fill="#4285F4"
+				d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+			/>
+			<path
+				fill="#FBBC05"
+				d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+			/>
+			<path
+				fill="#34A853"
+				d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+			/>
+		</svg>
 	);
 }
