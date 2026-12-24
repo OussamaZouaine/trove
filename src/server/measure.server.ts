@@ -1,6 +1,6 @@
 // How long one saved link takes, measured when it is first queued. Never
 // throws: an unknown length must not stop anything.
-import { readingSeconds, videoSeconds } from "#/lib/duration";
+import { readingSeconds, videoSeconds, wordCount } from "#/lib/duration";
 import { fetchPageText } from "./enrich.server";
 import { BROWSER_UA } from "./metadata.server";
 import { readTextLimited, safeFetch } from "./ssrf.server";
@@ -29,9 +29,7 @@ export async function measure(bookmark: {
 		// An X post is already stored whole, and its page holds nothing.
 		if (xPostId(url)) return readingSeconds(bookmark.description ?? "");
 		const text = await fetchPageText(bookmark.url);
-		return text.split(" ").length < MIN_PAGE_WORDS
-			? null
-			: readingSeconds(text);
+		return wordCount(text) < MIN_PAGE_WORDS ? null : readingSeconds(text);
 	} catch {
 		return null;
 	}

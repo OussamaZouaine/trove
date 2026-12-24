@@ -3,8 +3,18 @@
 
 const WORDS_PER_MINUTE = 220;
 
+// `Intl.Segmenter`, not spaces: Chinese, Japanese and Thai don't put any
+// between words.
+const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
+
+export function wordCount(text: string): number {
+	let words = 0;
+	for (const part of segmenter.segment(text)) if (part.isWordLike) words++;
+	return words;
+}
+
 export function readingSeconds(text: string): number | null {
-	const words = text.split(/\s+/).filter(Boolean).length;
+	const words = wordCount(text);
 	return words ? Math.ceil((words / WORDS_PER_MINUTE) * 60) : null;
 }
 
