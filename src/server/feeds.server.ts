@@ -1,6 +1,17 @@
 // Following channels and blogs, and reading their feeds. Server-only; the
 // server functions are in `edition.ts`. Every query filters on `userId`.
-import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import {
+	and,
+	asc,
+	desc,
+	eq,
+	inArray,
+	isNull,
+	like,
+	lt,
+	or,
+	sql,
+} from "drizzle-orm";
 import { db } from "#/db/index.server";
 import { feedItems, follows } from "#/db/schema.server";
 import { UserError } from "./errors";
@@ -19,8 +30,11 @@ const MAX_FOLLOWS = 50;
 const STALE_MS = 60 * 60_000;
 // Older posts are not news.
 const FRESH_MS = 30 * 86_400_000;
-// Video lengths looked up per refresh without an API key (one page each).
+// Video lengths looked up per refresh without an API key (one page each), and
+// how long the page waits for them; the rest land by the next opening.
 const MAX_MEASURED = 12;
+const MEASURE_WAIT_MS = 6000;
+const PARALLEL_FEEDS = 8;
 
 const YOUTUBE_FEED = "https://www.youtube.com/feeds/videos.xml?channel_id=";
 
@@ -121,6 +135,7 @@ export async function findFeed(
 	const base = first?.url ?? start.toString();
 	for (const candidate of [advertised, "/feed"]) {
 		if (!candidate) continue;
+		if (!URL.canParse(candidate, base)) continue;
 		const address = new URL(candidate, base).toString();
 		const found = await read(address);
 		if (found?.feed) return { url: address, feed: found.feed };
@@ -161,7 +176,7 @@ async function videoLengths(urls: string[]) {
 	}
 	// A few at a time: each page is over a megabyte, and asking for them all at
 	// once made some time out.
-	const pages = [...ids.values()].slice(0, MAX_MEASURED);
+	const pages = [...ids.values()];
 	for (let i = 0; i < pages.length; i += 4) {
 		await Promise.all(
 			pages.slice(i, i + 4).map(async (url) => {
@@ -190,22 +205,38 @@ async function storeItems(userId: string, followId: number, feed: Feed) {
 		.filter((item) => item.publishedAt.getTime() > since);
 	if (rows.length === 0) return;
 	await db.insert(feedItems).values(rows).onConflictDoNothing();
+}
 
-	// Every video still without a length, so a failed lookup is tried again.
-	const unmeasured = await db
+// The newest videos still without a length, so a failed lookup is tried again.
+// Capped for the person, not per feed: fifty channels must not mean hundreds of
+// page fetches.
+async function measureMissing(userId: string) {
+	const rows = await db
 		.select({ url: feedItems.url })
 		.from(feedItems)
 		.where(
-			and(eq(feedItems.followId, followId), isNull(feedItems.durationSeconds)),
+			and(
+				eq(feedItems.userId, userId),
+				isNull(feedItems.durationSeconds),
+				like(feedItems.url, "%youtube.com/watch%"),
+			),
 		)
-		.orderBy(desc(feedItems.publishedAt));
-	const lengths = await videoLengths(unmeasured.map((row) => row.url));
+		.orderBy(desc(feedItems.publishedAt))
+		.limit(MAX_MEASURED);
+	const lengths = await videoLengths(rows.map((row) => row.url));
 	for (const [url, durationSeconds] of lengths) {
 		await db
 			.update(feedItems)
 			.set({ durationSeconds })
-			.where(and(eq(feedItems.followId, followId), eq(feedItems.url, url)));
+			.where(and(eq(feedItems.userId, userId), eq(feedItems.url, url)));
 	}
+}
+
+async function measureForAWhile(userId: string) {
+	await Promise.race([
+		measureMissing(userId).catch(() => {}),
+		new Promise((resolve) => setTimeout(resolve, MEASURE_WAIT_MS)),
+	]);
 }
 
 export function listFollows(userId: string) {
@@ -251,6 +282,7 @@ export async function addFollow(userId: string, input: string) {
 		.returning();
 	if (!row) throw new UserError(`You already follow ${title}`);
 	await storeItems(userId, row.id, found.feed);
+	await measureForAWhile(userId);
 	return { id: row.id, title };
 }
 
@@ -260,9 +292,22 @@ export async function removeFollow(userId: string, id: number) {
 		.where(and(eq(follows.id, id), eq(follows.userId, userId)));
 }
 
-// Reads this person's stale feeds. A feed that fails is marked and left for the
-// next hour; it never breaks the page.
-export async function refreshFeeds(userId: string) {
+const refreshing = new Map<string, Promise<void>>();
+
+// Reads this person's stale feeds. A second tab waits for the same read, or it
+// would compose the day without the new posts.
+export function refreshFeeds(userId: string) {
+	let running = refreshing.get(userId);
+	if (!running) {
+		running = readStaleFeeds(userId).finally(() => refreshing.delete(userId));
+		refreshing.set(userId, running);
+	}
+	return running;
+}
+
+// A feed that fails is marked and left for the next hour; it never breaks the
+// page.
+async function readStaleFeeds(userId: string) {
 	const now = new Date();
 	// Claimed before fetching, so two tabs don't read the same feed twice.
 	const stale = await db
@@ -279,19 +324,23 @@ export async function refreshFeeds(userId: string) {
 		)
 		.returning();
 
-	const results = await Promise.all(
-		stale.map(async (follow) => {
-			try {
-				const { text, url } = await fetchText(follow.url);
-				const feed = parseFeed(text, url);
-				if (!feed) return { id: follow.id, failed: true };
-				await storeItems(userId, follow.id, feed);
-				return { id: follow.id, failed: false };
-			} catch {
-				return { id: follow.id, failed: true };
-			}
-		}),
-	);
+	const read = async (follow: (typeof stale)[number]) => {
+		try {
+			const { text, url } = await fetchText(follow.url);
+			const feed = parseFeed(text, url);
+			if (!feed) return { id: follow.id, failed: true };
+			await storeItems(userId, follow.id, feed);
+			return { id: follow.id, failed: false };
+		} catch {
+			return { id: follow.id, failed: true };
+		}
+	};
+	const results: { id: number; failed: boolean }[] = [];
+	for (let i = 0; i < stale.length; i += PARALLEL_FEEDS) {
+		const batch = stale.slice(i, i + PARALLEL_FEEDS);
+		results.push(...(await Promise.all(batch.map(read))));
+	}
+	if (stale.length > 0) await measureForAWhile(userId);
 	for (const failed of [true, false]) {
 		const ids = results.filter((r) => r.failed === failed).map((r) => r.id);
 		if (ids.length === 0) continue;
