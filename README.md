@@ -42,7 +42,7 @@ It is a single-user app protected by a sign-in, so a deployed copy shows nothing
 ### Settings and security
 
 - Every page redirects to `/sign-in` when logged out, and every server function checks the session, because server functions are public HTTP endpoints.
-- There is exactly one account; public sign-up is disabled, and the account is created with a script (`pnpm create-user`). `/settings` has change password and sign out, with rate limiting on the password endpoints.
+- One owner account, created with a script (`pnpm create-user`), plus friends the owner invites on `/admin`, who sign in with Google (needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`). There is no public sign-up. Everyone has a private library; the admin page shows counts only.
 - Choose Light, Dark or System theme in Settings; the choice is remembered per device.
 - Delete all bookmarks from Settings behind a typed `DELETE` confirmation (checked on the server too). Collections are kept, empty.
 
@@ -65,7 +65,7 @@ pnpm install
 cp .env.example .env        # set POSTGRES_PASSWORD and a random BETTER_AUTH_SECRET
 docker compose up -d        # starts Postgres 16 in container trove-db
 pnpm drizzle-kit push       # creates the tables from src/db/schema.server.ts
-pnpm create-user            # creates the one account (asks for email + password)
+pnpm create-user            # creates the owner account (asks for email + password)
 pnpm dev                    # http://localhost:3000
 ```
 
@@ -81,6 +81,7 @@ On Windows PowerShell, copy the env file with `Copy-Item .env.example .env`. The
 | `BETTER_AUTH_URL` | Public address of the app; `http://localhost:3000` locally |
 | `GEMINI_API_KEY` | Optional; free Google AI Studio key for smart summaries and tags. Leave empty to keep the feature off |
 | `GEMINI_MODEL` | Optional; overrides the Gemini model (defaults to `gemini-3.5-flash-lite`) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional; Google sign-in for invited friends. Redirect URI: `<BETTER_AUTH_URL>/api/auth/callback/google` |
 
 ## Scripts
 
@@ -90,7 +91,7 @@ On Windows PowerShell, copy the env file with `Copy-Item .env.example .env`. The
 | `pnpm build` / `pnpm start` | Production build / run the built server (`.output/server/index.mjs`) |
 | `pnpm check` | Biome lint + format check |
 | `pnpm drizzle-kit push` | Sync the database with `src/db/schema.server.ts` |
-| `pnpm create-user` | Create the one account, or reset its password (run it in a real terminal so the password is not echoed) |
+| `pnpm create-user` | Create the owner account, or reset its password (run it in a real terminal so the password is not echoed) |
 | `pnpm enrich` | Summarize and tag pending bookmarks with Gemini (`--all`, `--limit=20`, `--retry-failed`, `--delay=4500`) |
 | `pnpm generate-routes` | Regenerate `src/routeTree.gen.ts` from `src/routes` |
 | `pnpm ext:build` / `pnpm ext:build:firefox` | Build the browser extension into `extension/.output/chrome-mv3` / `firefox-mv3` |
@@ -141,7 +142,7 @@ src/
     ui/              shadcn/ui components
   styles.css         design tokens and Tailwind entry
 scripts/
-  create-user.ts     creates the one account or resets its password
+  create-user.ts     creates the owner account or resets its password
   enrich.ts          backfills summaries and tags for pending bookmarks
 extension/           Chrome/Edge/Firefox extension (WXT, workspace package), see its README
 ```

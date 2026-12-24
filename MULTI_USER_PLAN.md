@@ -1,7 +1,8 @@
 # Multi-user plan
 
 Status: **Now** is done and live (2026-12-23): both migration steps are applied
-to production and `drizzle-kit push` shows no drift. **Later** is not started.
+to production and `drizzle-kit push` shows no drift. **Later** is built on
+branch `feat/invites-admin` and not deployed (see "Going live").
 Backup taken before step 1: `Desktop/trove-backup-2026-12-23.dump`.
 Last updated: 2026-12-23.
 
@@ -81,6 +82,19 @@ backfill. Rehearse on a restored copy of production first.
 The two-account tests pass, `tsc`, `pnpm check` and `pnpm build` are clean, the
 app behaves as before in Chrome, and production counts match.
 
+## Going live (Later)
+
+1. Google Cloud: create an OAuth client (web), redirect URIs
+   `https://trove.up.railway.app/api/auth/callback/google` and
+   `http://localhost:3000/api/auth/callback/google`, then publish the consent
+   screen (basic email/profile scopes need no review).
+2. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on Railway.
+3. Run `migrations/multi-user/3-access.sql` on production BEFORE merging (not
+   `push`: it also makes the existing account the owner). Rehearsed locally.
+4. Merge to `master`, then check: owner password sign-in, `/admin`, a real Google
+   sign-in (invited and not), the extension, and that the sign-in rate limit
+   counts per visitor (`x-real-ip`).
+
 ## Later: when someone wants in
 
 Assumes a few friends, invite-only. Revisit if strangers could sign up.
@@ -102,8 +116,8 @@ Assumes a few friends, invite-only. Revisit if strangers could sign up.
 
 ### Admin page (`/admin`, owner only)
 
-- Use the Better Auth `admin` plugin (roles, list, ban, remove). Leave out
-  impersonation: it would show the user's bookmarks.
+- No Better Auth `admin` plugin: it adds public endpoints (set any password,
+  impersonate). Our own columns and owner-only server functions instead.
 - Totals: users, active in 7 days, bookmarks, AI summaries.
 - People table: name/email, joined, last seen, save count, AI switch,
   Block / Delete, pending invites. Counts only, never titles, URLs, tags or
@@ -119,10 +133,12 @@ Assumes a few friends, invite-only. Revisit if strangers could sign up.
   on the server in `enrichBookmark`, not only by hiding the button.
 - Friends use the owner's `GEMINI_API_KEY`, so `AI_KEYS_PLAN.md` is shelved.
 
-### Suggested, not yet confirmed
+### Confirmed additions
 
-- A daily summary limit per user (about 30).
-- "Delete my account" in Settings.
+- 30 summaries a day per friend (UTC day, failed attempts count; no limit for
+  the owner).
+- "Delete my account" in Settings for friends.
+- One owner account for both daily use and admin.
 
 ## Out of scope
 
