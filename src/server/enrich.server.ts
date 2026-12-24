@@ -8,7 +8,6 @@
 // (`scripts/enrich.ts`) calls `enrichBatch` directly. That batch is an operator
 // tool for the owner's own backlog; everything a signed-in user can reach takes
 // a `userId`.
-import * as cheerio from "cheerio";
 import { and, asc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import { db } from "#/db/index.server";
 import { bookmarks, user } from "#/db/schema.server";
@@ -16,6 +15,7 @@ import { AI_DAILY_LIMIT } from "#/lib/access";
 import { getAccess, takeAiCredit } from "./access.server";
 import { UserError } from "./errors";
 import { BROWSER_UA } from "./metadata.server";
+import { loadPage } from "./page-parse.server";
 import { readTextLimited, safeFetch } from "./ssrf.server";
 
 type Bookmark = typeof bookmarks.$inferSelect;
@@ -383,7 +383,8 @@ async function fetchPageExcerpt(url: string): Promise<string> {
 			return "";
 		}
 		const html = await readTextLimited(res, MAX_HTML_BYTES);
-		const $ = cheerio.load(html);
+		const $ = loadPage(html);
+		if (!$) return "";
 		// Chrome around the article is noise for the model and eats tokens.
 		$(
 			"script, style, noscript, nav, header, footer, aside, form, svg, iframe",

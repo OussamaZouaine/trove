@@ -3,7 +3,7 @@
 // This is a plain server-side module, not a server function: it is only called
 // from other server code (`addBookmark`), never from the browser, so it needs
 // no endpoint. Keeping it separate keeps `bookmarks.ts` focused on the database.
-import * as cheerio from "cheerio";
+import { loadPage } from "./page-parse.server";
 import { readTextLimited, safeFetch } from "./ssrf.server";
 
 export type Metadata = {
@@ -129,7 +129,8 @@ async function getLinkMetadata(url: URL): Promise<Metadata> {
 			return fallbackMetadata(url);
 		}
 
-		const $ = cheerio.load(await readTextLimited(res, MAX_HTML_BYTES));
+		const $ = loadPage(await readTextLimited(res, MAX_HTML_BYTES));
+		if (!$) return fallbackMetadata(url);
 		// Prefer the og: tags, fall back to the plain HTML equivalents.
 		const meta = (selector: string) => clean($(selector).attr("content"));
 
