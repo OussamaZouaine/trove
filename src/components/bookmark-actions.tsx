@@ -27,7 +27,7 @@ export function BookmarkActions({
 	className?: string;
 }) {
 	const title = bookmark.title ?? bookmark.url;
-	const { busy, error, summarize } = useSummarize(bookmark.id);
+	const { allowed, busy, error, summarize } = useSummarize(bookmark.id);
 	return (
 		<>
 			{/* Portaled: the card hides this component's wrapper at rest, which
@@ -58,11 +58,13 @@ export function BookmarkActions({
 					<Ellipsis aria-hidden="true" />
 				</PopoverTrigger>
 				<PopoverContent align="end" className="w-60 gap-0.5 rounded-2xl p-1.5">
-					<SummarizeBookmarkButton
-						done={bookmark.enrichStatus === "done"}
-						busy={busy}
-						onClick={summarize}
-					/>
+					{allowed && (
+						<SummarizeBookmarkButton
+							done={bookmark.enrichStatus === "done"}
+							busy={busy}
+							onClick={summarize}
+						/>
+					)}
 					<MoveToCollection
 						bookmarkId={bookmark.id}
 						collectionId={bookmark.collectionId}

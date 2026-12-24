@@ -1,4 +1,4 @@
-import { useRouter } from "@tanstack/react-router";
+import { useRouteContext, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -14,6 +14,11 @@ type Bookmark = typeof bookmarks.$inferSelect;
 // request still running would lose its error and allow a duplicate.
 export function useSummarize(id: Bookmark["id"]) {
 	const router = useRouter();
+	// The owner switches this on per person; the server checks it too.
+	const allowed = useRouteContext({
+		from: "/_app",
+		select: (context) => context.user.aiEnabled,
+	});
 	const run = useServerFn(enrichBookmark);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
@@ -39,7 +44,7 @@ export function useSummarize(id: Bookmark["id"]) {
 		}
 	}
 
-	return { busy, error, summarize };
+	return { allowed, busy, error, summarize };
 }
 
 // The "Summarize" row in a bookmark's menu.

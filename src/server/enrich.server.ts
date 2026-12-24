@@ -6,12 +6,14 @@
 // imports drizzle/cheerio, so it must never reach the browser bundle. The
 // server functions live in `enrich.ts`; the bulk backfill script
 // (`scripts/enrich.ts`) calls `enrichBatch` directly. That batch is an operator
-// tool and deliberately covers every account; everything a signed-in user can
-// reach takes a `userId`.
+// tool and covers every account with AI switched on; everything a signed-in user
+// can reach takes a `userId`.
 import * as cheerio from "cheerio";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import { db } from "#/db/index.server";
-import { bookmarks } from "#/db/schema.server";
+import { bookmarks, user } from "#/db/schema.server";
+import { AI_DAILY_LIMIT } from "#/lib/access";
+import { getAccess, takeAiCredit } from "./access.server";
 import { UserError } from "./errors";
 import { BROWSER_UA } from "./metadata.server";
 import { readTextLimited, safeFetch } from "./ssrf.server";
@@ -70,7 +72,8 @@ export async function enrichStats(userId: string) {
 		else if (row.status === "done") counts.done = row.count;
 		else if (row.status === "failed") counts.failed = row.count;
 	}
-	return { ...counts, configured: isGeminiConfigured() };
+	const enabled = (await getAccess(userId))?.aiEnabled ?? false;
+	return { ...counts, configured: isGeminiConfigured(), enabled };
 }
 
 // One bookmark on request. Same Gemini work as a one-item batch, but scoped to
@@ -81,7 +84,20 @@ export async function enrichForUser(userId: string, id: number) {
 	const own = and(eq(bookmarks.id, id), eq(bookmarks.userId, userId));
 	const [bookmark] = await db.select().from(bookmarks).where(own).limit(1);
 	if (!bookmark) throw new UserError("That bookmark no longer exists");
+	const access = await getAccess(userId);
+	if (!access?.aiEnabled) {
+		throw new UserError("Smart summaries aren't switched on for your account");
+	}
 	if (!isGeminiConfigured()) throw new UserError(NOT_CONFIGURED);
+	// Counted before the call, so a failed attempt uses one too.
+	if (
+		access.role !== "owner" &&
+		!(await takeAiCredit(userId, AI_DAILY_LIMIT))
+	) {
+		throw new UserError(
+			`You've used today's ${AI_DAILY_LIMIT} summaries. Try again tomorrow.`,
+		);
+	}
 
 	const outcome = await enrichOne(bookmark);
 	if (!outcome.ok) {
@@ -160,12 +176,15 @@ export async function enrichBatch(
 	}
 
 	const rows = await db
-		.select()
+		.select(getTableColumns(bookmarks))
 		.from(bookmarks)
+		// Only accounts with AI switched on: the batch spends the same key.
+		.innerJoin(user, eq(user.id, bookmarks.userId))
 		.where(
 			and(
 				eq(bookmarks.enrichStatus, options.retryFailed ? "failed" : "pending"),
 				isNull(bookmarks.archivedAt),
+				eq(user.aiEnabled, true),
 			),
 		)
 		.orderBy(asc(bookmarks.id))

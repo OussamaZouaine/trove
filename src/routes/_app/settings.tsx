@@ -33,10 +33,12 @@ import {
 } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { AI_DAILY_LIMIT } from "#/lib/access";
 import { authClient } from "#/lib/auth-client";
 import { CONFIRM_WORD } from "#/lib/confirm-delete";
 import { EXTENSION_FILES } from "#/lib/extension";
 import { getStoredTheme, saveTheme, type Theme } from "#/lib/theme";
+import { deleteMyAccount } from "#/server/access";
 import {
 	createApiToken,
 	deleteApiToken,
@@ -124,6 +126,10 @@ function SettingsPage() {
 	const { user } = Route.useRouteContext();
 	const router = useRouter();
 	const [active, setActive] = useState<SettingsSectionId>("account");
+	// Google accounts have no password here, and the owner can't delete theirs.
+	const sections = SECTIONS.filter(
+		(section) => section.id !== "password" || user.hasPassword,
+	);
 
 	function closeSettings() {
 		if (router.history.canGoBack()) {
@@ -174,7 +180,7 @@ function SettingsPage() {
 						aria-label="Settings sections"
 						className="flex shrink-0 gap-1 overflow-x-auto px-3 py-2 [scrollbar-width:none] md:w-56 md:flex-col md:overflow-y-auto md:px-4 [&::-webkit-scrollbar]:hidden"
 					>
-						{SECTIONS.map((section) => {
+						{sections.map((section) => {
 							const { Art } = section;
 							const selected = section.id === active;
 							return (
@@ -208,6 +214,7 @@ function SettingsPage() {
 								id={active}
 								name={user.name}
 								email={user.email}
+								owner={user.role === "owner"}
 							/>
 						</div>
 					</div>
@@ -221,10 +228,12 @@ function SettingsSection({
 	id,
 	name,
 	email,
+	owner,
 }: {
 	id: SettingsSectionId;
 	name: string;
 	email: string;
+	owner: boolean;
 }) {
 	switch (id) {
 		case "account":
@@ -277,6 +286,7 @@ function SettingsSection({
 				<SettingsGroup id="data" description="It is yours. Take it with you.">
 					<ExportData />
 					<DeleteAllData />
+					{!owner && <DeleteAccount email={email} />}
 				</SettingsGroup>
 			);
 		case "sign-out":
@@ -753,7 +763,16 @@ function ApiTokens() {
 // (`pnpm enrich`), so Settings only reports counts and whether the key is set.
 function EnrichPanel() {
 	const { enrich } = Route.useLoaderData();
-	const { pending, done, failed, configured } = enrich;
+	const { pending, done, failed, configured, enabled } = enrich;
+	const owner = Route.useRouteContext().user.role === "owner";
+
+	if (!enabled) {
+		return (
+			<p className="text-sm text-muted-foreground">
+				Smart summaries aren't switched on for your account.
+			</p>
+		);
+	}
 
 	return (
 		<div className="flex flex-col gap-3">
@@ -767,18 +786,31 @@ function EnrichPanel() {
 			</div>
 			{!configured && (
 				<p className="text-sm text-muted-foreground">
-					Add{" "}
-					<code className="rounded bg-muted px-1 py-0.5 text-xs">
-						GEMINI_API_KEY
-					</code>{" "}
-					to the server's environment to turn this on.
+					{owner ? (
+						<>
+							Add{" "}
+							<code className="rounded bg-muted px-1 py-0.5 text-xs">
+								GEMINI_API_KEY
+							</code>{" "}
+							to the server's environment to turn this on.
+						</>
+					) : (
+						"Smart summaries are switched off on this server."
+					)}
 				</p>
 			)}
 			<p className="text-xs text-muted-foreground">
-				Choose Summarize in a bookmark's ⋯ menu to summarize and tag it. For
-				large batches or failed rows run <code>pnpm enrich</code> in a terminal
-				(add <code>--all</code> to keep going, or <code>--retry-failed</code>{" "}
-				for failures).
+				Choose Summarize in a bookmark's ⋯ menu to summarize and tag it.
+				{owner ? (
+					<>
+						{" "}
+						For large batches or failed rows run <code>pnpm enrich</code> in a
+						terminal (add <code>--all</code> to keep going, or{" "}
+						<code>--retry-failed</code> for failures).
+					</>
+				) : (
+					` You have ${AI_DAILY_LIMIT} summaries a day.`
+				)}
 			</p>
 		</div>
 	);
@@ -1017,24 +1049,102 @@ function DeleteAllData() {
 	);
 }
 
+// Friends can leave on their own. Typing the email is the confirmation, and the
+// server checks it again.
+function DeleteAccount({ email }: { email: string }) {
+	const remove = useServerFn(deleteMyAccount);
+	const [open, setOpen] = useState(false);
+	const [typed, setTyped] = useState("");
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState("");
+
+	async function handleDelete() {
+		setBusy(true);
+		setError("");
+		try {
+			await remove({ data: { email: typed } });
+			window.location.assign("/sign-in");
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Could not delete.");
+			setBusy(false);
+		}
+	}
+
+	return (
+		<div className="flex flex-wrap items-center justify-between gap-4 rounded-[19px] bg-danger-soft p-4">
+			<div className="flex flex-col gap-0.5">
+				<p className="text-sm font-semibold text-destructive">
+					Delete my account
+				</p>
+				<p className="text-sm text-muted-foreground">
+					Removes your account and everything you saved. Export first if you
+					want a copy.
+				</p>
+			</div>
+			<AlertDialog
+				open={open}
+				onOpenChange={(next) => {
+					if (busy) return;
+					setOpen(next);
+					setTyped("");
+					setError("");
+				}}
+			>
+				<AlertDialogTrigger
+					render={
+						<Button type="button" variant="destructive" className="h-11 px-5" />
+					}
+				>
+					Delete my account
+				</AlertDialogTrigger>
+				<StickerAlertContent
+					art={<TrashSticker className="size-24 -rotate-6" />}
+					title="Delete your account?"
+					description="Your bookmarks, collections and extension tokens go with it. There is no undo."
+					error={error}
+					busy={busy}
+					confirmLabel={busy ? "Deleting..." : "Delete account"}
+					confirmDisabled={typed.trim().toLowerCase() !== email}
+					onConfirm={handleDelete}
+				>
+					<div className="flex flex-col gap-2">
+						<Label
+							htmlFor="delete-account"
+							className="justify-center break-all"
+						>
+							Type {email} to confirm
+						</Label>
+						<Input
+							id="delete-account"
+							value={typed}
+							onChange={(e) => setTyped(e.target.value)}
+							autoComplete="off"
+							autoCapitalize="off"
+							spellCheck={false}
+							className="h-12 rounded-full text-center"
+						/>
+					</div>
+				</StickerAlertContent>
+			</AlertDialog>
+		</div>
+	);
+}
+
 function SignOut() {
-	const router = useRouter();
 	const [busy, setBusy] = useState(false);
 
 	async function handleSignOut() {
 		setBusy(true);
 		await authClient.signOut();
-		// The session cookie is gone, but the router still holds data loaded while
-		// signed in. Invalidate, then go to the sign-in page (the `_app` guard
-		// would redirect there on its own, this just skips a flash).
-		await router.invalidate();
-		await router.navigate({ to: "/sign-in" });
+		// A full page load, not a router navigation: it throws away everything
+		// cached in memory, so the next person to sign in sees none of it.
+		window.location.assign("/sign-in");
 	}
 
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-4">
 			<p className="text-sm text-muted-foreground">
-				You will need your email and password to get back in.
+				You will need to sign in again to get back in.
 			</p>
 			<Button
 				type="button"

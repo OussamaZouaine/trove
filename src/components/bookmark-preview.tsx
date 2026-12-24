@@ -88,7 +88,7 @@ function Body({
 	bookmark: Bookmark;
 	collectionName?: string;
 }) {
-	const { busy, error, summarize } = useSummarize(bookmark.id);
+	const { allowed, busy, error, summarize } = useSummarize(bookmark.id);
 	const [fresh, setFresh] = useState<{
 		summary: string | null;
 		tags: string[] | null;
@@ -202,7 +202,8 @@ function Body({
 					<p
 						className={`mx-3 rounded-2xl border-2 border-dashed p-4 text-center text-sm text-muted-foreground ${enter} delay-150`}
 					>
-						Nothing written here yet. Summarize to find out what's inside.
+						Nothing written here yet.
+						{allowed && " Summarize to find out what's inside."}
 					</p>
 				)}
 				{tags.length > 0 && (
@@ -239,24 +240,26 @@ function Body({
 						<ExternalLink aria-hidden="true" />
 						Open
 					</Button>
-					<Button
-						type="button"
-						variant="outline"
-						disabled={busy}
-						aria-busy={busy}
-						onClick={async () => setFresh(await summarize())}
-						className="h-12 rounded-full px-5"
-					>
-						{busy ? (
-							<Loader2
-								className="animate-spin motion-reduce:animate-none"
-								aria-hidden="true"
-							/>
-						) : (
-							<Sparkles aria-hidden="true" />
-						)}
-						{busy ? "Summarizing..." : summary ? "Redo summary" : "Summarize"}
-					</Button>
+					{allowed && (
+						<Button
+							type="button"
+							variant="outline"
+							disabled={busy}
+							aria-busy={busy}
+							onClick={async () => setFresh(await summarize())}
+							className="h-12 rounded-full px-5"
+						>
+							{busy ? (
+								<Loader2
+									className="animate-spin motion-reduce:animate-none"
+									aria-hidden="true"
+								/>
+							) : (
+								<Sparkles aria-hidden="true" />
+							)}
+							{busy ? "Summarizing..." : summary ? "Redo summary" : "Summarize"}
+						</Button>
+					)}
 				</div>
 			</div>
 		</>
