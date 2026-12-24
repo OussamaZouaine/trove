@@ -73,6 +73,8 @@ Live since 2026-12-24 (3 `bookmarks` columns pushed to production; an older loca
 
 `/today`: a page per day that can be finished (half-watched video, new items from followed YouTube channels/Substacks/blogs, Later picks, one Dig card), 15/30/60 min. Tables `follows`, `feed_items`, `edition_days` (entries are keys like `new:12`, rules in `lib/edition.ts`); server `server/feeds.server.ts` + `edition.server.ts`. Feeds are read by `feed-parse.server.ts` (streaming, depth-capped; don't swap in cheerio). Refreshed on opening when over an hour old; no cron. Optional `YOUTUBE_API_KEY` for lengths and @handles.
 
+- The page is one entry at a time (`components/edition/stage.tsx`): a time bar, the stage, "Up next" tickets, a finish screen; follows are in a side sheet (`following.tsx`). The stage entry is held in `picked` while it is opened or ticked, so a playing video isn't unmounted.
+
 - Live since 2026-12-24 (3 tables pushed to production; an older local dev database needs `drizzle-kit push`). Feeds not yet seen working from Railway (needs a signed-in follow), `YOUTUBE_API_KEY` not set there, phone width not checked.
 
 ## Multi-user plan
