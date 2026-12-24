@@ -9,6 +9,8 @@ export class RateLimitError extends UserError {}
 
 const limits = {
 	save: { max: 30, windowMs: 60_000 },
+	// Queueing fetches the page to learn its length.
+	measure: { max: 30, windowMs: 60_000 },
 	// A review and then the import itself are two calls.
 	import: { max: 10, windowMs: 10 * 60_000 },
 };

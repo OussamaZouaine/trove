@@ -8,6 +8,7 @@ import { db } from "#/db/index.server";
 import { bookmarks } from "#/db/schema.server";
 import { UserError } from "./errors";
 import { measure } from "./measure.server";
+import { takeSlot } from "./rate-limit.server";
 
 // Let-go rows stay out, like everywhere else.
 function queued(userId: string) {
@@ -34,6 +35,19 @@ export async function countQueue(userId: string) {
 	return count;
 }
 
+// Over the limit the save is still queued, only without a length.
+async function measureWithinLimit(
+	userId: string,
+	row: Parameters<typeof measure>[0],
+) {
+	try {
+		takeSlot("measure", userId);
+	} catch {
+		return null;
+	}
+	return measure(row);
+}
+
 // `at` is only for Undo, which puts a card back where it was in the list.
 export async function setQueued(
 	userId: string,
@@ -48,10 +62,10 @@ export async function setQueued(
 		.returning();
 	if (!row) throw new UserError("That bookmark no longer exists");
 
-	// Measured once, on the first time in the queue. It costs one page fetch,
-	// so saving a link stays as fast as before.
+	// Measured when first queued (and again only if that found nothing). It
+	// costs one page fetch, so saving a link stays as fast as before.
 	if (on && row.durationSeconds === null) {
-		const seconds = await measure(row);
+		const seconds = await measureWithinLimit(userId, row);
 		if (seconds !== null) {
 			await db
 				.update(bookmarks)
