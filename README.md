@@ -82,6 +82,7 @@ A database from before invites has no owner after `drizzle-kit push`. Mark your 
 | `BETTER_AUTH_SECRET` | Signs session cookies. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
 | `BETTER_AUTH_URL` | Public address of the app; `http://localhost:3000` locally |
 | `GEMINI_API_KEY` | Optional; free Google AI Studio key for smart summaries and tags. Leave empty to keep the feature off |
+| `YOUTUBE_API_KEY` | Optional; YouTube Data API v3 key for video lengths and channel lookups on the Today page |
 | `GEMINI_MODEL` | Optional; overrides the Gemini model (defaults to `gemini-3.5-flash-lite`) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional; Google sign-in for invited friends. Redirect URI: `<BETTER_AUTH_URL>/api/auth/callback/google` |
 

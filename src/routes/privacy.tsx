@@ -21,6 +21,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
 		points: [
 			"Your name, email address and profile picture, from Google when you sign in with it, along with the sign-in tokens Google returns. Trove never sees your Google password and cannot read your email, files or contacts.",
 			"What you save: links, their titles, descriptions and preview pictures, your collections, summaries and tags, what you chose in Daily dig, what you marked to watch or read later, and where you left a video.",
+			"The channels and blogs you follow, what they recently published, and what you ticked off in each day's edition.",
 			"For each signed-in browser: its IP address and browser name, to keep you signed in. Trove also notes when you last used it.",
 			"If you use the browser extension: the name you give each access token and when it was last used.",
 		],
@@ -37,6 +38,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
 		title: "Services involved",
 		points: [
 			"Trove is hosted on Railway, which also holds the database.",
+			"Trove's server reads the channels and blogs you follow. If it has a YouTube API key, it asks Google for the channel and the length of its videos.",
 			"To draw a preview, Trove's server opens the page you save. Your browser loads preview pictures and site icons straight from the sites that host them, including Google's icon service.",
 			"If smart summaries are switched on for you and you ask for one, the link and its text are sent to Google's Gemini API. It is used on the free tier, where Google may use what is sent to improve its products, so don't summarize anything private.",
 			"If smart summaries are switched on for you and you use the extension's Stash tabs, the titles and addresses of the new tabs (without anything after a question mark) your collection names and the titles of a few links in each collection are sent to the same service to suggest where each one goes.",
