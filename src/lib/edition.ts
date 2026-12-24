@@ -14,6 +14,17 @@ export function parseKey(key: string) {
 	return { section: section as Section, id: Number(id) };
 }
 
+// The next unfinished entry after `key`, wrapping round; null when there is no
+// other one.
+export function nextOpen(
+	entries: { key: string; done: boolean }[],
+	key: string,
+) {
+	const at = entries.findIndex((entry) => entry.key === key);
+	const rest = [...entries.slice(at + 1), ...entries.slice(0, at + 1)];
+	return rest.find((entry) => !entry.done && entry.key !== key)?.key ?? null;
+}
+
 // Assumed length of something nobody could measure.
 export const UNKNOWN_SECONDS = 300;
 const MAX_NEW = 6;

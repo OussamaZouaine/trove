@@ -1,7 +1,7 @@
 // node --test src/lib/edition.test.ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { composeEdition } from "./edition.ts";
+import { composeEdition, nextOpen } from "./edition.ts";
 
 const candidates = {
 	lead: { id: 1, seconds: 600 },
@@ -37,4 +37,15 @@ test("one long thing still makes an edition; done entries stay", () => {
 		composeEdition(candidates, 15, [{ key: "new:10", seconds: 900 }]),
 		["new:10", "vault:1"],
 	);
+});
+
+test("next open entry wraps and skips finished ones", () => {
+	const entries = [
+		{ key: "lead:1", done: false },
+		{ key: "new:2", done: true },
+		{ key: "later:3", done: false },
+	];
+	assert.equal(nextOpen(entries, "lead:1"), "later:3");
+	assert.equal(nextOpen(entries, "later:3"), "lead:1");
+	assert.equal(nextOpen([entries[0]], "lead:1"), null);
 });
