@@ -2,6 +2,7 @@ import { Clock, ClockArrowDown, Ellipsis, Loader2 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
 import { MoveToCollection } from "#/components/move-to-collection";
+import { RemindMe } from "#/components/remind-me";
 import {
 	SummarizeBookmarkButton,
 	useSummarize,
@@ -82,6 +83,7 @@ export function BookmarkActions({
 						)}
 						{bookmark.queuedAt ? "Remove from Later" : queueLabel(bookmark)}
 					</Button>
+					<RemindMe bookmarkId={bookmark.id} remindAt={bookmark.remindAt} />
 					{allowed && (
 						<SummarizeBookmarkButton
 							done={bookmark.enrichStatus === "done"}

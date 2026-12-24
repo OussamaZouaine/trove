@@ -271,6 +271,18 @@ export function NewsSticker(props: StickerProps) {
 	);
 }
 
+export function BellSticker(props: StickerProps) {
+	return (
+		<Sticker {...props}>
+			<path
+				fill="#ffb443"
+				d="M32 8c-11 0-17 8-17 19v11l-6 10h46l-6-10V27c0-11-6-19-17-19z"
+			/>
+			<path fill="#ff6b57" d="M25 51h14a7 7 0 0 1-14 0z" />
+		</Sticker>
+	);
+}
+
 export function ClockSticker(props: StickerProps) {
 	return (
 		<Sticker {...props}>

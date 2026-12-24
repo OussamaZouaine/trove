@@ -11,8 +11,10 @@ import {
 	X,
 } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { ReminderSettings } from "#/components/reminder-settings";
 import { StickerAlertContent } from "#/components/sticker-alert";
 import {
+	BellSticker,
 	BoxSticker,
 	DoorSticker,
 	FaceSticker,
@@ -36,6 +38,7 @@ import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { CONFIRM_WORD } from "#/lib/confirm-delete";
 import { EXTENSION_FILES } from "#/lib/extension";
+import { disablePush } from "#/lib/push";
 import { getStoredTheme, saveTheme, type Theme } from "#/lib/theme";
 import { deleteMyAccount } from "#/server/access";
 import {
@@ -47,6 +50,7 @@ import { deleteAllBookmarks } from "#/server/bookmarks";
 import { getEnrichStats } from "#/server/enrich";
 import { exportBookmarks } from "#/server/export";
 import { getExtensionVersion } from "#/server/extension";
+import { unsubscribeDevice } from "#/server/reminders";
 
 export const Route = createFileRoute("/_app/settings")({
 	// These are independent, so load them together (and
@@ -65,6 +69,7 @@ export const Route = createFileRoute("/_app/settings")({
 type SettingsSectionId =
 	| "account"
 	| "appearance"
+	| "reminders"
 	| "password"
 	| "extension"
 	| "enrich"
@@ -85,6 +90,12 @@ const SECTIONS: {
 		label: "Appearance",
 		Art: PaletteSticker,
 		tint: "bg-brand-soft",
+	},
+	{
+		id: "reminders",
+		label: "Reminders",
+		Art: BellSticker,
+		tint: "bg-mint-soft",
 	},
 	{
 		id: "password",
@@ -253,6 +264,15 @@ function SettingsSection({
 					description="Pick a theme for this device."
 				>
 					<ThemePicker />
+				</SettingsGroup>
+			);
+		case "reminders":
+			return (
+				<SettingsGroup
+					id="reminders"
+					description="Notifications for the saves you want to come back to."
+				>
+					<ReminderSettings />
 				</SettingsGroup>
 			);
 		case "password":
@@ -1131,9 +1151,15 @@ function DeleteAccount({ email }: { email: string }) {
 
 function SignOut() {
 	const [busy, setBusy] = useState(false);
+	const unsubscribe = useServerFn(unsubscribeDevice);
 
 	async function handleSignOut() {
 		setBusy(true);
+		// The next person at this browser must not get these reminders. A failure
+		// here must not keep anyone signed in.
+		await disablePush((endpoint) => unsubscribe({ data: { endpoint } })).catch(
+			() => {},
+		);
 		await authClient.signOut();
 		// A full page load, not a router navigation: it throws away everything
 		// cached in memory, so the next person to sign in sees none of it.

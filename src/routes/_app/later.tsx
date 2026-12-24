@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { Check, Play } from "lucide-react";
 import { useState } from "react";
 import { BookmarkRow } from "#/components/bookmark-row";
+import { ComingUp } from "#/components/coming-up";
 import { CatchScene, EmptyState } from "#/components/scenes";
 import { Button, buttonVariants } from "#/components/ui/button";
 import { VideoDialog } from "#/components/video-dialog";
@@ -18,6 +19,7 @@ import {
 } from "#/lib/duration";
 import { posterFor } from "#/lib/posters";
 import { getQueue } from "#/server/queue";
+import { getReminders } from "#/server/reminders";
 
 type Bookmark = typeof bookmarks.$inferSelect;
 
@@ -31,7 +33,10 @@ export const Route = createFileRoute("/_app/later")({
 	validateSearch: (search): { time?: TimeFilter } => ({
 		time: TIME_FILTERS.find((filter) => filter.id === search.time)?.id,
 	}),
-	loader: () => getQueue(),
+	loader: async () => {
+		const [items, reminders] = await Promise.all([getQueue(), getReminders()]);
+		return { items, reminders };
+	},
 	component: LaterPage,
 });
 
@@ -43,7 +48,7 @@ function secondsLeft(item: Bookmark) {
 }
 
 function LaterPage() {
-	const items = Route.useLoaderData();
+	const { items, reminders } = Route.useLoaderData();
 	const { time } = Route.useSearch();
 	const { remove } = useQueue();
 	const [busy, setBusy] = useState<number | null>(null);
@@ -83,7 +88,10 @@ function LaterPage() {
 					read{total > 0 && ` · about ${durationLabel(total)}`}
 				</p>
 			</header>
-			{items.length === 0 ? (
+
+			{reminders.length > 0 && <ComingUp items={reminders} />}
+			{items.length === 0 && reminders.length > 0 ? null : items.length ===
+				0 ? (
 				<EmptyState
 					scene={<CatchScene />}
 					title="Nothing waiting"
