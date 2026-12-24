@@ -117,6 +117,8 @@ test("B reads nothing of A's", async () => {
 	assert.deepEqual(await listCollectionNames(B), []);
 	const plan = await planStash(B, [{ url: URL_A, title: "secret" }]);
 	assert.equal(plan.tabs[0].saved, false);
+	// Nor may A's filing suggest anything to B.
+	assert.equal(plan.tabs[0].collection, null);
 	assert.deepEqual(plan.collections, []);
 	assert.equal(await findCollection(B, collectionA.id), null);
 	assert.equal((await buildExport(B)).count, 0);

@@ -12,7 +12,7 @@ import { and, asc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import { db } from "#/db/index.server";
 import { bookmarks, user } from "#/db/schema.server";
 import { AI_DAILY_LIMIT } from "#/lib/access";
-import { readSuggestions, stashPrompt } from "#/lib/stash";
+import { type Folder, readSuggestions, stashPrompt } from "#/lib/stash";
 import { getAccess, takeAiCredit } from "./access.server";
 import { UserError } from "./errors";
 import { BROWSER_UA } from "./metadata.server";
@@ -395,28 +395,35 @@ async function askGemini(
 	return { ok: true, text: extractOutputText(json) };
 }
 
-// Asks Gemini which collection each tab belongs in. Null means no suggestions:
-// AI is off for this account, out of credits, or the request failed. One stash
-// costs a friend one of their daily credits, however many tabs it has.
+// Asks Gemini which collection each tab belongs in. `error` is shown on the
+// stash page, so a bad key or a spent limit is not mistaken for "nothing fits".
+// One stash costs a friend one of their daily credits, however many tabs.
 export async function suggestCollections(
 	userId: string,
 	tabs: { url: string; title: string }[],
-	names: string[],
-): Promise<(string | undefined)[] | null> {
-	const key = process.env.GEMINI_API_KEY?.trim();
+	folders: Folder[],
+): Promise<
+	| { suggestions: (string | undefined)[]; error: null }
+	| { suggestions: null; error: string }
+> {
+	const none = (error: string) => ({ suggestions: null, error });
 	const access = await getAccess(userId);
-	if (!key || !access?.aiEnabled) return null;
+	if (!access?.aiEnabled) {
+		return none("AI suggestions are not switched on for your account.");
+	}
+	const key = process.env.GEMINI_API_KEY?.trim();
+	if (!key) return none("The server has no Gemini key.");
 	if (
 		access.role !== "owner" &&
 		!(await takeAiCredit(userId, AI_DAILY_LIMIT))
 	) {
-		return null;
+		return none("You have used today's AI limit. Try again tomorrow.");
 	}
 
 	const answer = await askGemini(
 		key,
 		process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL,
-		[{ type: "text", text: stashPrompt(tabs, names) }],
+		[{ type: "text", text: stashPrompt(tabs, folders) }],
 		{
 			type: "object",
 			properties: {
@@ -439,9 +446,23 @@ export async function suggestCollections(
 	);
 	if (!answer.ok) {
 		console.warn(`[stash] no suggestions: ${answer.message}`);
-		return null;
+		if (answer.reason === "rate_limit") {
+			return none("Gemini's free limit was reached. Try again in a minute.");
+		}
+		return none(
+			/API key not valid|API_KEY_INVALID/.test(answer.message)
+				? "Google rejected the server's Gemini key."
+				: "The AI did not answer.",
+		);
 	}
-	return readSuggestions(answer.text, tabs.length, names);
+	const suggestions = readSuggestions(
+		answer.text,
+		tabs.length,
+		folders.map((folder) => folder.name),
+	);
+	return suggestions
+		? { suggestions, error: null }
+		: none("The AI's answer could not be read.");
 }
 
 // Readable text of a normal page, using the same SSRF-safe fetcher and size
