@@ -1,8 +1,8 @@
 # Multi-user plan
 
 Status: **Now** is done and live (2026-12-23): both migration steps are applied
-to production and `drizzle-kit push` shows no drift. **Later** is built on
-branch `feat/invites-admin` and not deployed (see "Going live").
+to production and `drizzle-kit push` shows no drift. **Later** went live on
+2026-12-24 (backup first: `Desktop/trove-backup-2026-12-24.dump`).
 Backup taken before step 1: `Desktop/trove-backup-2026-12-23.dump`.
 Last updated: 2026-12-23.
 
@@ -82,18 +82,11 @@ backfill. Rehearse on a restored copy of production first.
 The two-account tests pass, `tsc`, `pnpm check` and `pnpm build` are clean, the
 app behaves as before in Chrome, and production counts match.
 
-## Going live (Later)
+## Still to check on the live site
 
-1. Google Cloud: create an OAuth client (web), redirect URIs
-   `https://trove.up.railway.app/api/auth/callback/google` and
-   `http://localhost:3000/api/auth/callback/google`, then publish the consent
-   screen (basic email/profile scopes need no review).
-2. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on Railway.
-3. Run `migrations/multi-user/3-access.sql` on production BEFORE merging (not
-   `push`: it also makes the existing account the owner). Rehearsed locally.
-4. Merge to `master`, then check: owner password sign-in, `/admin`, a real Google
-   sign-in (invited and not), the extension, and that the sign-in rate limit
-   counts per visitor (`x-real-ip`).
+A real Google sign-in (invited and not invited), `/admin`, and the extension.
+Checked: password sign-up refused, a forged `x-real-ip` does not get around the
+sign-in rate limit, and Google accepts the client and redirect URI.
 
 ## Later: when someone wants in
 
