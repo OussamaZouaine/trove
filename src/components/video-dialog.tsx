@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ExternalLink, X } from "lucide-react";
+import { ExternalLink, Maximize2, Minimize2, X } from "lucide-react";
 import { type ReactElement, useEffect, useRef, useState } from "react";
 import { BookmarkSticker } from "#/components/stickers";
 import { Button } from "#/components/ui/button";
@@ -20,6 +20,9 @@ const PLAYER_ORIGIN = "https://www.youtube.com";
 // tab loses little.
 const SAVE_EVERY_MS = 15_000;
 
+// Whether the player fills the window, remembered per device.
+const BIG_KEY = "video-big";
+
 const roundButton =
 	"size-11 shrink-0 rounded-full bg-background text-foreground shadow-md";
 
@@ -34,11 +37,13 @@ function Player({
 	embedUrl,
 	title,
 	startAt,
+	big,
 }: {
 	id: number;
 	embedUrl: string;
 	title: string;
 	startAt: number | null;
+	big: boolean;
 }) {
 	const router = useRouter();
 	const save = useServerFn(saveVideoPosition);
@@ -131,7 +136,7 @@ function Player({
 			// user gesture browsers require for autoplay.
 			src={src}
 			title={title}
-			className="aspect-video w-full bg-black"
+			className={`aspect-video w-full bg-black ${big ? "sm:aspect-auto sm:h-full" : ""}`}
 			allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
 			allowFullScreen
 			onLoad={() =>
@@ -177,28 +182,72 @@ export function VideoDialog({
 	channel?: string | null;
 	children: ReactElement;
 }) {
+	const [big, setBig] = useState(false);
+	// Read on opening, not on first render: the server has no localStorage.
+	// Storage can be blocked (private windows); the size is then not remembered.
+	const readSize = (open: boolean) => {
+		if (!open) return;
+		try {
+			setBig(localStorage.getItem(BIG_KEY) === "1");
+		} catch {}
+	};
+	const toggleSize = () => {
+		setBig(!big);
+		try {
+			localStorage.setItem(BIG_KEY, big ? "0" : "1");
+		} catch {}
+	};
+
 	return (
-		<Dialog>
+		<Dialog onOpenChange={readSize}>
 			<DialogTrigger render={children} />
 			{/* Our own header replaces the default close button, which would sit on
 			    top of the video. The sticker stays up here for the same reason:
 			    YouTube's controls are along the player's edges. */}
 			<DialogContent
 				showCloseButton={false}
-				className="gap-2 rounded-[28px] p-2 sm:max-w-4xl"
+				// Every big class starts at `sm`: a phone's player is full width already.
+				className={`gap-2 rounded-[28px] p-2 ${
+					big
+						? "sm:flex sm:h-[calc(100dvh-1rem)] sm:w-[calc(100vw-1rem)] sm:max-w-none sm:flex-col"
+						: "sm:max-w-4xl"
+				}`}
 			>
-				<div className="relative flex items-center gap-3 rounded-[22px] bg-brand-soft p-3 sm:gap-4 sm:px-5">
-					<BookmarkSticker className="hidden size-14 shrink-0 -rotate-12 animate-in spin-in-45 zoom-in-50 duration-500 ease-release motion-reduce:animate-none sm:block" />
+				<div
+					className={`relative flex items-center gap-3 rounded-[22px] bg-brand-soft p-3 sm:gap-4 sm:px-5 ${big ? "sm:py-2" : ""}`}
+				>
+					{!big && (
+						<BookmarkSticker className="hidden size-14 shrink-0 -rotate-12 animate-in spin-in-45 zoom-in-50 duration-500 ease-release motion-reduce:animate-none sm:block" />
+					)}
 					<div className="flex min-w-0 grow flex-col items-start gap-1.5">
-						<DialogTitle className="line-clamp-2 font-display text-lg leading-tight font-black tracking-tight break-words sm:text-xl">
+						<DialogTitle
+							className={`line-clamp-2 font-display text-lg leading-tight font-black tracking-tight break-words sm:text-xl ${big ? "sm:line-clamp-1" : ""}`}
+						>
 							{title}
 						</DialogTitle>
 						{/* A description for screen readers: the channel name is the most
 						    useful one, with a fallback. */}
-						<DialogDescription className="max-w-full truncate rounded-full bg-background px-3 py-1 text-xs font-medium">
+						<DialogDescription
+							className={`max-w-full truncate rounded-full bg-background px-3 py-1 text-xs font-medium ${big ? "sm:sr-only" : ""}`}
+						>
 							{channel ? `${channel} · YouTube video` : "YouTube video"}
 						</DialogDescription>
 					</div>
+					<Button
+						type="button"
+						variant="secondary"
+						size="icon-lg"
+						title={big ? "Smaller player" : "Bigger player"}
+						aria-label={big ? "Smaller player" : "Bigger player"}
+						className={`${roundButton} hidden sm:inline-flex`}
+						onClick={toggleSize}
+					>
+						{big ? (
+							<Minimize2 aria-hidden="true" />
+						) : (
+							<Maximize2 aria-hidden="true" />
+						)}
+					</Button>
 					<Button
 						variant="secondary"
 						size="icon-lg"
@@ -230,8 +279,16 @@ export function VideoDialog({
 						<X aria-hidden="true" />
 					</DialogClose>
 				</div>
-				<div className="overflow-hidden rounded-[22px]">
-					<Player id={id} embedUrl={embedUrl} title={title} startAt={startAt} />
+				<div
+					className={`overflow-hidden rounded-[22px] ${big ? "sm:min-h-0 sm:flex-1" : ""}`}
+				>
+					<Player
+						id={id}
+						embedUrl={embedUrl}
+						title={title}
+						startAt={startAt}
+						big={big}
+					/>
 				</div>
 			</DialogContent>
 		</Dialog>
