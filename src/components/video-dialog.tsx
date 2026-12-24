@@ -2,6 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ExternalLink, X } from "lucide-react";
 import { type ReactElement, useEffect, useRef, useState } from "react";
+import { BookmarkSticker } from "#/components/stickers";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -18,6 +19,9 @@ const PLAYER_ORIGIN = "https://www.youtube.com";
 // How often the position is written while the video plays, so closing the whole
 // tab loses little.
 const SAVE_EVERY_MS = 15_000;
+
+const roundButton =
+	"size-11 shrink-0 rounded-full bg-background text-foreground shadow-md";
 
 // The player, mounted only while the dialog is open. It follows where the video
 // is so it can resume there next time.
@@ -95,6 +99,31 @@ function Player({
 		};
 	}, [id, save, router]);
 
+	// Keys pressed inside YouTube's frame never reach this page, so after a
+	// click on the video Escape would not close the dialog: take the focus back.
+	// Only after a mouse click (the pointer is over the frame), so tabbing into
+	// the player still works, and not in fullscreen, where the keys are the
+	// player's.
+	useEffect(() => {
+		const reclaim = () =>
+			setTimeout(() => {
+				if (document.fullscreenElement) return;
+				if (document.activeElement !== frame.current) return;
+				frame.current
+					?.closest<HTMLElement>('[role="dialog"]')
+					?.focus({ preventScroll: true });
+			});
+		const clickedIn = () => {
+			if (frame.current?.matches(":hover")) reclaim();
+		};
+		window.addEventListener("blur", clickedIn);
+		document.addEventListener("fullscreenchange", reclaim);
+		return () => {
+			window.removeEventListener("blur", clickedIn);
+			document.removeEventListener("fullscreenchange", reclaim);
+		};
+	}, []);
+
 	return (
 		<iframe
 			ref={frame}
@@ -152,26 +181,29 @@ export function VideoDialog({
 		<Dialog>
 			<DialogTrigger render={children} />
 			{/* Our own header replaces the default close button, which would sit on
-			    top of the video. `p-0 gap-0` lets the player touch the edges. */}
+			    top of the video. The sticker stays up here for the same reason:
+			    YouTube's controls are along the player's edges. */}
 			<DialogContent
 				showCloseButton={false}
-				className="gap-0 overflow-hidden p-0 sm:max-w-4xl"
+				className="gap-2 rounded-[28px] p-2 sm:max-w-4xl"
 			>
-				<div className="flex items-center gap-3 border-b p-4">
-					<div className="flex min-w-0 grow flex-col">
-						<DialogTitle className="line-clamp-1 text-base font-semibold tracking-tight">
+				<div className="relative flex items-center gap-3 rounded-[22px] bg-brand-soft p-3 sm:gap-4 sm:px-5">
+					<BookmarkSticker className="hidden size-14 shrink-0 -rotate-12 animate-in spin-in-45 zoom-in-50 duration-500 ease-release motion-reduce:animate-none sm:block" />
+					<div className="flex min-w-0 grow flex-col items-start gap-1.5">
+						<DialogTitle className="line-clamp-2 font-display text-lg leading-tight font-black tracking-tight break-words sm:text-xl">
 							{title}
 						</DialogTitle>
 						{/* A description for screen readers: the channel name is the most
 						    useful one, with a fallback. */}
-						<DialogDescription className="line-clamp-1 text-xs">
+						<DialogDescription className="max-w-full truncate rounded-full bg-background px-3 py-1 text-xs font-medium">
 							{channel ? `${channel} · YouTube video` : "YouTube video"}
 						</DialogDescription>
 					</div>
 					<Button
-						variant="ghost"
-						size="icon-sm"
+						variant="secondary"
+						size="icon-lg"
 						title="Open on YouTube"
+						className={roundButton}
 						render={
 							// biome-ignore lint/a11y/useAnchorContent: the Button's icon and aria-label supply the content.
 							<a
@@ -188,8 +220,9 @@ export function VideoDialog({
 						render={
 							<Button
 								type="button"
-								variant="ghost"
-								size="icon-sm"
+								variant="secondary"
+								size="icon-lg"
+								className={`${roundButton} transition-transform hover:rotate-90 motion-reduce:transform-none`}
 								aria-label="Close"
 							/>
 						}
@@ -197,7 +230,9 @@ export function VideoDialog({
 						<X aria-hidden="true" />
 					</DialogClose>
 				</div>
-				<Player id={id} embedUrl={embedUrl} title={title} startAt={startAt} />
+				<div className="overflow-hidden rounded-[22px]">
+					<Player id={id} embedUrl={embedUrl} title={title} startAt={startAt} />
+				</div>
 			</DialogContent>
 		</Dialog>
 	);
