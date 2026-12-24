@@ -28,8 +28,9 @@ export type Candidates = {
 	// Newest first.
 	fresh: (Candidate & { followId: number })[];
 	later: Candidate[];
-	// Today's Dig card. It takes seconds to decide, so it costs no time.
-	vault?: number;
+	// Today's Dig cards; one goes in. It takes seconds to decide, so it costs
+	// no time.
+	vault?: number[];
 };
 
 // Fills the time budget: the video you were watching, one save from the pile
@@ -38,7 +39,11 @@ export type Candidates = {
 export function composeEdition(
 	{ lead, fresh, later, vault }: Candidates,
 	minutes: number,
-	done: { key: string; seconds: number | null }[] = [],
+	done: {
+		key: string;
+		seconds: number | null;
+		followId?: number | null;
+	}[] = [],
 ): string[] {
 	const keys = done.map((entry) => entry.key);
 	const budget = minutes * 60;
@@ -74,6 +79,9 @@ export function composeEdition(
 	addLater(1);
 
 	const perFollow = new Map<number, number>();
+	for (const { followId } of done) {
+		if (followId) perFollow.set(followId, (perFollow.get(followId) ?? 0) + 1);
+	}
 	for (const item of fresh) {
 		if (has("new") >= MAX_NEW) break;
 		const count = perFollow.get(item.followId) ?? 0;
@@ -83,6 +91,7 @@ export function composeEdition(
 	}
 	addLater(MAX_LATER);
 
-	if (vault !== undefined && !has("vault")) keys.push(`vault:${vault}`);
+	const old = vault?.find((id) => !saveTaken(id));
+	if (old !== undefined && !has("vault")) keys.push(`vault:${old}`);
 	return keys;
 }

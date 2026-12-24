@@ -33,6 +33,8 @@ import { normalizeUrl } from "./url";
 
 // A pile save ticked in an edition is not offered again for this many days.
 const REST_DAYS = 7;
+// Older posts are not news.
+const FRESH_MS = 30 * 86_400_000;
 
 export type Entry = {
 	key: string;
@@ -52,6 +54,7 @@ export type Entry = {
 	saved: boolean;
 	// When it was saved; null for something from a feed.
 	savedAt: Date | null;
+	followId: number | null;
 };
 
 const ownDay = (userId: string, day: string) =>
@@ -149,6 +152,7 @@ async function hydrate(userId: string, keys: string[], done: Set<string>) {
 					source,
 					saved: inLibrary.has(normalizeUrl(item.url)),
 					savedAt: null,
+					followId: item.followId,
 				},
 			];
 		}
@@ -168,6 +172,7 @@ async function hydrate(userId: string, keys: string[], done: Set<string>) {
 				source: row.kind === "youtube" ? row.description : null,
 				saved: true,
 				savedAt: row.createdAt,
+				followId: null,
 			},
 		];
 	});
@@ -211,12 +216,23 @@ async function compose(
 			.orderBy(desc(bookmarks.createdAt))
 			.limit(20),
 		listQueue(userId),
+		// No row limit: a busy feed would push a quiet one out before the
+		// per-feed limit is applied.
 		db
-			.select()
+			.select({
+				id: feedItems.id,
+				followId: feedItems.followId,
+				durationSeconds: feedItems.durationSeconds,
+			})
 			.from(feedItems)
-			.where(and(eq(feedItems.userId, userId), isNull(feedItems.doneAt)))
-			.orderBy(desc(feedItems.publishedAt), desc(feedItems.id))
-			.limit(100),
+			.where(
+				and(
+					eq(feedItems.userId, userId),
+					isNull(feedItems.doneAt),
+					gt(feedItems.publishedAt, new Date(Date.now() - FRESH_MS)),
+				),
+			)
+			.orderBy(desc(feedItems.publishedAt), desc(feedItems.id)),
 		dealHand(userId, day),
 		restingSaves(userId, day),
 	]);
@@ -234,7 +250,7 @@ async function compose(
 				seconds: row.durationSeconds,
 				followId: row.followId,
 			})),
-			vault: hand.cards[0]?.id,
+			vault: hand.cards.map((card) => card.id),
 		},
 		minutes,
 		done,
@@ -289,7 +305,7 @@ export async function getEdition(
 		row = await readDay(userId, day);
 	}
 
-	const done = new Set(row.done);
+	let done = new Set(row.done);
 	const length = minutes ?? row.minutes;
 	// The vault card may have been decided on the Dig page.
 	const [hand] = await db
@@ -298,7 +314,10 @@ export async function getEdition(
 		.where(and(eq(digDays.userId, userId), eq(digDays.day, day)));
 	for (const key of row.entries) {
 		const { section, id } = parseKey(key);
-		if (section === "vault" && hand?.done.includes(id)) done.add(key);
+		if (section === "vault" && hand?.done.includes(id) && !done.has(key)) {
+			await setEntryDone(userId, day, key, true);
+			done.add(key);
+		}
 	}
 
 	let entries = await hydrate(userId, row.entries, done);
@@ -312,23 +331,36 @@ export async function getEdition(
 		entries = await hydrate(userId, keys, done);
 	}
 
-	// Ticked entries stay counted even if they are gone by now.
-	const shown = new Set(entries.map((entry) => entry.key));
-	const keys = [
-		...entries.map((entry) => entry.key),
-		...[...done].filter((key) => !shown.has(key)),
-	];
-	await db
-		.update(editionDays)
-		.set({ entries: keys, done: [...done], minutes: length })
-		.where(ownDay(userId, day));
+	// Ticks can land while the above runs (another tab, or the next click), so
+	// the row is read again under a lock and `done` is never written back.
+	const saved = await db.transaction(async (tx) => {
+		const [now] = await tx
+			.select()
+			.from(editionDays)
+			.where(ownDay(userId, day))
+			.for("update");
+		done = new Set(now.done);
+		const shown = new Set(entries.map((entry) => entry.key));
+		// Ticked entries stay counted even if they are gone by now.
+		const keys = [
+			...entries.map((entry) => entry.key),
+			...now.done.filter((key) => !shown.has(key)),
+		];
+		if (keys.join() !== now.entries.join() || length !== now.minutes) {
+			await tx
+				.update(editionDays)
+				.set({ entries: keys, minutes: length })
+				.where(ownDay(userId, day));
+		}
+		return keys;
+	});
 
 	return {
 		day,
 		minutes: length,
-		entries,
+		entries: entries.map((entry) => ({ ...entry, done: done.has(entry.key) })),
 		done: done.size,
-		total: keys.length,
+		total: saved.length,
 		streak: await readStreak(userId, day),
 		follows: await listFollows(userId),
 	};

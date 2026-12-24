@@ -11,7 +11,7 @@ const candidates = {
 		{ id: 3, seconds: 300 },
 	],
 	fresh: [10, 11, 12, 13].map((id) => ({ id, seconds: 300, followId: 7 })),
-	vault: 9,
+	vault: [1, 2, 9],
 };
 
 test("fills the time, two per follow, one save even when feeds are busy", () => {
@@ -35,6 +35,6 @@ test("one long thing still makes an edition; done entries stay", () => {
 	assert.deepEqual(composeEdition(long, 15), ["new:5"]);
 	assert.deepEqual(
 		composeEdition(candidates, 15, [{ key: "new:10", seconds: 900 }]),
-		["new:10", "vault:9"],
+		["new:10", "vault:1"],
 	);
 });
