@@ -13,9 +13,8 @@ const config = defineConfig({
 		nitro({
 			rollupConfig: { external: [/^@sentry\//] },
 			// Sent with every response. The frame headers stop another site from
-			// showing Trove inside a hidden frame to steal clicks. Set here, not as
-			// request middleware in `src/start.ts`, which would replace Start's
-			// built-in CSRF check.
+			// showing Trove inside a hidden frame to steal clicks. Set here so they
+			// cover static files too.
 			routeRules: {
 				"/**": {
 					headers: {
