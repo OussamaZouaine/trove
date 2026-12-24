@@ -22,6 +22,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
 			"Your name, email address and profile picture, from Google when you sign in with it, along with the sign-in tokens Google returns. Trove never sees your Google password and cannot read your email, files or contacts.",
 			"What you save: links, their titles, descriptions and preview pictures, your collections, summaries and tags, and what you chose in Daily dig.",
 			"For each signed-in browser: its IP address and browser name, to keep you signed in. Trove also notes when you last used it.",
+			"If you use the browser extension: the name you give each access token and when it was last used.",
 		],
 	},
 	{
@@ -38,7 +39,8 @@ const SECTIONS: { title: string; points: string[] }[] = [
 			"Trove is hosted on Railway, which also holds the database.",
 			"To draw a preview, Trove's server opens the page you save. Your browser loads preview pictures and site icons straight from the sites that host them, including Google's icon service.",
 			"If smart summaries are switched on for you and you ask for one, the link and its text are sent to Google's Gemini API. It is used on the free tier, where Google may use what is sent to improve its products, so don't summarize anything private.",
-			"Cookies and browser storage are used only to keep you signed in and remember your layout and theme.",
+			"Trove's pages load their fonts from Google Fonts, and playing a video loads YouTube's player. Both see your IP address, and YouTube may set its own cookies.",
+			"Trove's own cookies and browser storage are used only to keep you signed in and remember your layout and theme.",
 		],
 	},
 	{
