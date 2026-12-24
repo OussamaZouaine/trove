@@ -15,7 +15,7 @@ import {
 	SearchSticker,
 	StarSticker,
 } from "#/components/stickers";
-import { TroveMark } from "#/components/trove-logo";
+import { logoPlay, TroveMark, TroveWord } from "#/components/trove-logo";
 import {
 	Sidebar,
 	SidebarContent,
@@ -84,13 +84,14 @@ export function AppSidebar({
 						<SidebarMenuButton
 							size="lg"
 							tooltip="Trove"
-							className="h-11 px-1.5 hover:bg-transparent active:bg-transparent group-data-[collapsible=icon]:justify-center [&_svg]:size-9"
+							className="h-11 overflow-visible px-1.5 hover:bg-transparent active:bg-transparent group-data-[collapsible=icon]:justify-center [&_svg]:size-9"
 							render={<Link to="/" onClick={closeOnMobile} />}
+							{...logoPlay}
 						>
 							<TroveMark className="size-9 shrink-0 group-data-[collapsible=icon]:size-8!" />
-							<span className="font-display text-2xl font-black tracking-tight">
-								trove
-							</span>
+							{/* The button truncates its last span, which would clip
+							    the hopping letters. */}
+							<TroveWord className="overflow-visible! font-display text-2xl font-black tracking-tight" />
 						</SidebarMenuButton>
 					</SidebarMenuItem>
 				</SidebarMenu>
