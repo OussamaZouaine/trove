@@ -3,6 +3,7 @@ import { authenticateToken, touchToken } from "#/server/api-tokens.server";
 import { addBookmarkSchema } from "#/server/bookmarks";
 import { saveBookmark } from "#/server/bookmarks.server";
 import { parseInput, UserError } from "#/server/errors";
+import { RateLimitError } from "#/server/rate-limit.server";
 
 // CONCEPT: server route, not a server function. A route with `server.handlers`
 // answers plain HTTP (`POST /api/extension/save`), which is what a browser
@@ -50,6 +51,9 @@ export const Route = createFileRoute("/api/extension/save")({
 						},
 					});
 				} catch (error) {
+					if (error instanceof RateLimitError) {
+						return json({ error: error.message }, 429);
+					}
 					if (error instanceof UserError) {
 						// A duplicate is the common, expected answer: 409 lets the
 						// extension say "already saved" instead of "failed".

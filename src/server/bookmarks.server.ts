@@ -25,6 +25,7 @@ import { db } from "#/db/index.server";
 import { bookmarks, collections } from "#/db/schema.server";
 import { UserError } from "./errors";
 import { getMetadata } from "./metadata.server";
+import { takeSlot } from "./rate-limit.server";
 import { assertPublicUrl } from "./ssrf.server";
 
 // Bookmarks per page. 24 divides evenly into the 2- and 3-column grids, so the
@@ -269,6 +270,7 @@ export async function saveBookmark(
 	// by itself, so it must not refile a link you already have.
 	{ moveExisting = false } = {},
 ): Promise<typeof bookmarks.$inferSelect & { moved?: boolean }> {
+	takeSlot("save", userId);
 	// Refuse localhost and private-network addresses up front (SSRF, see
 	// ssrf.server.ts). The error message is safe to show: it names no internals.
 	await assertPublicUrl(new URL(url));

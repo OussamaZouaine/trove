@@ -6,6 +6,7 @@ import { z } from "zod";
 import { authMiddleware } from "./auth";
 import { guard, parseInput } from "./errors";
 import { importBookmarksFile, previewBookmarksFile } from "./import.server";
+import { takeSlot } from "./rate-limit.server";
 
 // Every server function here starts with `.middleware([authMiddleware])`: each
 // one is a public HTTP endpoint, so each must check the session itself (see
@@ -39,12 +40,18 @@ export const previewImport = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(previewSchema, input))
 	.handler(({ data, context }) =>
-		guard(() => previewBookmarksFile(context.user.id, data.html)),
+		guard(async () => {
+			takeSlot("import", context.user.id);
+			return previewBookmarksFile(context.user.id, data.html);
+		}),
 	);
 
 export const importBookmarks = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator((input: unknown) => parseInput(importSchema, input))
 	.handler(({ data, context }) =>
-		guard(() => importBookmarksFile(context.user.id, data)),
+		guard(async () => {
+			takeSlot("import", context.user.id);
+			return importBookmarksFile(context.user.id, data);
+		}),
 	);
