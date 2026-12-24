@@ -24,6 +24,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
 			"The channels and blogs you follow, what they recently published, and what you ticked off in each day's edition.",
 			"For each signed-in browser: its IP address and browser name, to keep you signed in. Trove also notes when you last used it.",
 			"If you use the browser extension: the name you give each access token and when it was last used.",
+			"If you use reminders: the time you chose, and for each browser with notifications on, the address and keys its push service gave it.",
 		],
 	},
 	{
@@ -38,6 +39,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
 		title: "Services involved",
 		points: [
 			"Trove is hosted on Railway, which also holds the database.",
+			"Reminders are delivered through your browser maker's push service (Google, Mozilla, Apple or Microsoft). The message is encrypted, so the service sees when it was sent, not what it says.",
 			"Trove's server reads the channels and blogs you follow. If it has a YouTube API key, it asks Google for the channel and the length of its videos.",
 			"To draw a preview, Trove's server opens the page you save. Your browser loads preview pictures and site icons straight from the sites that host them, including Google's icon service.",
 			"If smart summaries are switched on for you and you ask for one, the link and its text are sent to Google's Gemini API. It is used on the free tier, where Google may use what is sent to improve its products, so don't summarize anything private.",
