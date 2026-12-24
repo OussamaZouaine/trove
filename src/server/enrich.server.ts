@@ -6,8 +6,8 @@
 // imports drizzle/cheerio, so it must never reach the browser bundle. The
 // server functions live in `enrich.ts`; the bulk backfill script
 // (`scripts/enrich.ts`) calls `enrichBatch` directly. That batch is an operator
-// tool and covers every account with AI switched on; everything a signed-in user
-// can reach takes a `userId`.
+// tool for the owner's own backlog; everything a signed-in user can reach takes
+// a `userId`.
 import * as cheerio from "cheerio";
 import { and, asc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import { db } from "#/db/index.server";
@@ -178,13 +178,14 @@ export async function enrichBatch(
 	const rows = await db
 		.select(getTableColumns(bookmarks))
 		.from(bookmarks)
-		// Only accounts with AI switched on: the batch spends the same key.
+		// The owner's rows only: a friend's link goes to Gemini when they ask,
+		// within their daily limit, and never because of a batch run.
 		.innerJoin(user, eq(user.id, bookmarks.userId))
 		.where(
 			and(
 				eq(bookmarks.enrichStatus, options.retryFailed ? "failed" : "pending"),
 				isNull(bookmarks.archivedAt),
-				eq(user.aiEnabled, true),
+				eq(user.role, "owner"),
 			),
 		)
 		.orderBy(asc(bookmarks.id))
