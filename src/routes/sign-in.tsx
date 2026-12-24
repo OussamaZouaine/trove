@@ -1,4 +1,9 @@
-import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	Link,
+	redirect,
+	useRouter,
+} from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { z } from "zod";
 import {
@@ -174,6 +179,12 @@ function SignInPage() {
 							{busy ? "Signing in..." : "Sign in"}
 						</Button>
 					</form>
+					<Link
+						to="/privacy"
+						className="w-fit self-center text-sm text-muted-foreground underline"
+					>
+						Privacy
+					</Link>
 				</div>
 			</div>
 		</main>
