@@ -41,6 +41,7 @@
     "cn": "^0.4.0",
     "drizzle-orm": "^0.45.4",
     "entities": "^6.0.1",
+    "htmlparser2": "^10.1.0",
     "lucide-react": "^0.577.0",
     "nitro": "3.0.260610-beta",
     "pg": "^8.23.1",
