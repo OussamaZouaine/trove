@@ -10,7 +10,7 @@ test("reads a YouTube feed and skips Shorts", () => {
 		`<feed xmlns:media="m"><link rel="self" href="https://x/self"/>
 		<link rel="alternate" href="https://www.youtube.com/channel/UC1"/><title>Chan</title>
 		<entry><title>Long one</title><link rel="alternate" href="https://www.youtube.com/watch?v=a"/>
-		<published>2026-12-20T10:00:00+00:00</published>
+		<published>2026-12-20T10:00:00+00:00</published><updated>2026-12-22T10:00:00+00:00</updated>
 		<media:group><media:title>other</media:title><media:thumbnail url="https://i/a.jpg"/></media:group></entry>
 		<entry><title>A short</title><link rel="alternate" href="https://www.youtube.com/shorts/b"/></entry></feed>`,
 		BASE,
@@ -20,6 +20,10 @@ test("reads a YouTube feed and skips Shorts", () => {
 	assert.equal(feed?.items.length, 1);
 	assert.equal(feed?.items[0].title, "Long one");
 	assert.equal(feed?.items[0].image, "https://i/a.jpg");
+	assert.equal(
+		feed?.items[0].publishedAt?.toISOString(),
+		"2026-12-20T10:00:00.000Z",
+	);
 });
 
 test("times an article from its text, not a teaser", () => {
@@ -39,6 +43,8 @@ test("times an article from its text, not a teaser", () => {
 		],
 	);
 	assert.equal(feed?.items[0].image, "https://i/p.png");
+	// Nothing is not the feed's own address.
+	assert.equal(feed?.items[1].image, null);
 });
 
 test("refuses pages and hostile files quickly", { timeout: 5000 }, () => {

@@ -29,8 +29,10 @@ export type Feed = {
 
 // Only web addresses: these end up in `href` and `src`.
 function webUrl(value: string | undefined, base?: string): string | null {
+	// `new URL("", base)` would answer the feed's own address.
+	if (!value?.trim()) return null;
 	try {
-		const url = new URL(value?.trim() ?? "", base);
+		const url = new URL(value.trim(), base);
 		return url.protocol === "http:" || url.protocol === "https:"
 			? url.toString()
 			: null;
@@ -43,18 +45,23 @@ type Draft = {
 	title: string;
 	link: string;
 	date: string;
+	updated: string;
 	body: string;
 	summary: string;
 	image: string | null;
 };
 
 // Which field of the item an element's text belongs to.
-const FIELDS: Record<string, "title" | "link" | "date" | "body" | "summary"> = {
+const FIELDS: Record<
+	string,
+	"title" | "link" | "date" | "updated" | "body" | "summary"
+> = {
 	title: "title",
 	link: "link",
 	pubdate: "date",
 	published: "date",
-	updated: "date",
+	// Kept apart: an Atom entry has both, and one string of two dates is none.
+	updated: "updated",
 	"dc:date": "date",
 	"content:encoded": "body",
 	content: "body",
@@ -63,7 +70,7 @@ const FIELDS: Record<string, "title" | "link" | "date" | "body" | "summary"> = {
 };
 
 function finish(draft: Draft, base: string): FeedItem | null {
-	const url = webUrl(draft.link || undefined, base);
+	const url = webUrl(draft.link, base);
 	const title = draft.title.replace(/\s+/g, " ").trim().slice(0, 500);
 	// Shorts are what the edition is meant to keep you away from.
 	if (!url || !title || url.includes("youtube.com/shorts/")) return null;
@@ -72,7 +79,7 @@ function finish(draft: Draft, base: string): FeedItem | null {
 	const inline = html.match(/<img[^<>]+src="(https?:[^"<>]+)"/i)?.[1];
 	// `[^<>]`, not `[^>]`: the latter is quadratic on a run of "<".
 	const text = html.replace(/<[^<>]*>/g, " ");
-	const date = new Date(draft.date.trim());
+	const date = new Date((draft.date || draft.updated).trim());
 	return {
 		url,
 		title,
@@ -109,6 +116,7 @@ export function parseFeed(xml: string, base: string): Feed | null {
 						title: "",
 						link: "",
 						date: "",
+						updated: "",
 						body: "",
 						summary: "",
 						image: null,
@@ -160,6 +168,6 @@ export function parseFeed(xml: string, base: string): Feed | null {
 
 	if (tooDeep || !isFeed) return null;
 	feed.title = title.trim().slice(0, 200) || null;
-	feed.siteUrl ??= webUrl(link || undefined, base);
+	feed.siteUrl ??= webUrl(link, base);
 	return feed;
 }
