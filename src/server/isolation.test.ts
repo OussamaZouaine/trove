@@ -7,7 +7,13 @@ import assert from "node:assert/strict";
 import { after, mock, test } from "node:test";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "#/db/index.server";
-import { bookmarks, digDays, user } from "#/db/schema.server";
+import {
+	bookmarks,
+	digDays,
+	feedItems,
+	follows,
+	user,
+} from "#/db/schema.server";
 import {
 	authenticateToken,
 	createToken,
@@ -41,8 +47,10 @@ import {
 	pickSurprise,
 	unarchive,
 } from "./dig.server";
+import { getEdition, saveFeedItem, setEntryDone } from "./edition.server";
 import { enrichForUser, enrichStats } from "./enrich.server";
 import { buildExport } from "./export.server";
+import { listFollows, removeFollow } from "./feeds.server";
 import { importBookmarksFile, previewBookmarksFile } from "./import.server";
 import { countQueue, listQueue, savePosition, setQueued } from "./queue.server";
 import { planStash } from "./stash.server";
@@ -323,5 +331,50 @@ test("the Dig badge skips deleted cards", async () => {
 		assert.equal((await dealHand(id, DAY)).cards.length, 2);
 	} finally {
 		await dropUser(id);
+	}
+});
+
+test("follows and editions belong to their owner", async () => {
+	const owner = await addUser("feed");
+	const other = await addUser("peek");
+	try {
+		// Just fetched, so opening the edition doesn't go to the network.
+		const [follow] = await db
+			.insert(follows)
+			.values({
+				userId: owner,
+				url: "https://feed.invalid/rss",
+				title: "secret blog",
+				fetchedAt: new Date(),
+			})
+			.returning();
+		const [item] = await db
+			.insert(feedItems)
+			.values({
+				userId: owner,
+				followId: follow.id,
+				url: `https://c-${run}.invalid/post`,
+				title: "secret post",
+				publishedAt: new Date(),
+			})
+			.returning();
+		const key = `new:${item.id}`;
+		assert.equal((await getEdition(owner, DAY)).entries[0].key, key);
+
+		const theirs = await getEdition(other, DAY);
+		assert.deepEqual([theirs.entries, theirs.follows], [[], []]);
+		await assert.rejects(setEntryDone(other, DAY, key, true));
+		await assert.rejects(saveFeedItem(other, item.id), /no longer/);
+		await removeFollow(other, follow.id);
+		assert.equal((await listFollows(owner)).length, 1);
+
+		await setEntryDone(owner, DAY, key, true);
+		const after = await getEdition(owner, DAY);
+		assert.deepEqual([after.done, after.total, after.streak], [1, 1, 1]);
+		await removeFollow(owner, follow.id);
+		assert.equal((await getEdition(owner, DAY)).done, 1);
+	} finally {
+		await dropUser(owner);
+		await dropUser(other);
 	}
 });

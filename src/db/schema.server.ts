@@ -129,6 +129,72 @@ export const digDays = pgTable(
 	],
 );
 
+// A channel or blog the person follows, for the Daily Edition.
+export const follows = pgTable(
+	"follows",
+	{
+		id: serial("id").primaryKey(),
+		// The feed itself; `siteUrl` is the page a person would open.
+		url: text("url").notNull(),
+		siteUrl: text("site_url"),
+		title: text("title").notNull(),
+		createdAt: timestamp("created_at").defaultNow().notNull(),
+		// Last time it was read (null = never), and whether that failed.
+		fetchedAt: timestamp("fetched_at"),
+		failed: boolean("failed").default(false).notNull(),
+		userId: ownerId(),
+	},
+	(table) => [
+		uniqueIndex("follows_user_id_url_unique").on(table.userId, table.url),
+	],
+);
+
+// What the followed feeds published. Not part of the library until saved.
+export const feedItems = pgTable(
+	"feed_items",
+	{
+		id: serial("id").primaryKey(),
+		followId: integer("follow_id")
+			.notNull()
+			.references(() => follows.id, { onDelete: "cascade" }),
+		url: text("url").notNull(),
+		title: text("title").notNull(),
+		image: text("image"),
+		publishedAt: timestamp("published_at").notNull(),
+		durationSeconds: integer("duration_seconds"),
+		// Ticked off in an edition; it is never picked again.
+		doneAt: timestamp("done_at"),
+		userId: ownerId(),
+	},
+	(table) => [
+		uniqueIndex("feed_items_follow_id_url_unique").on(
+			table.followId,
+			table.url,
+		),
+		index("feed_items_user_id_published_at_idx").on(
+			table.userId,
+			table.publishedAt,
+		),
+	],
+);
+
+// One day's edition: the chosen entries (keys like "new:12", see
+// `lib/edition.ts`), so a reload shows the same page, and the ticked ones.
+export const editionDays = pgTable(
+	"edition_days",
+	{
+		// "YYYY-MM-DD" in the visitor's own timezone, like `dig_days`.
+		day: text("day").notNull(),
+		minutes: integer("minutes").notNull(),
+		entries: text("entries").array().notNull(),
+		done: text("done").array().notNull().default([]),
+		userId: ownerId(),
+	},
+	(table) => [
+		uniqueIndex("edition_days_user_id_day_unique").on(table.userId, table.day),
+	],
+);
+
 // Personal access tokens for the browser extension. The extension can't use the
 // session cookie (HttpOnly, SameSite, and a `chrome-extension://` origin), so it
 // authenticates with one of these instead. Only the SHA-256 hash is stored: a
