@@ -12,7 +12,7 @@ import { useBrokenImage } from "#/hooks/use-broken-image";
 import { localDay, savedAgo } from "#/lib/dig";
 import { getDomain } from "#/lib/domain";
 import { durationLabel } from "#/lib/duration";
-import { BUDGETS, type Budget, parseKey } from "#/lib/edition";
+import { BUDGETS, type Budget, parseKey, UNKNOWN_SECONDS } from "#/lib/edition";
 import { posterFor } from "#/lib/posters";
 import { decideDig } from "#/server/dig";
 import {
@@ -86,7 +86,7 @@ function TodayPage() {
 	const vault = bySection("vault")[0];
 	const left = entries
 		.filter((entry) => !entry.done && entry.section !== "vault")
-		.reduce((sum, entry) => sum + (entry.seconds ?? 0), 0);
+		.reduce((sum, entry) => sum + (entry.seconds ?? UNKNOWN_SECONDS), 0);
 
 	const setDone = (entry: Entry, on: boolean) =>
 		run(() => tick({ data: { day, key: entry.key, on } }));
@@ -123,7 +123,11 @@ function TodayPage() {
 						{weekday}'s edition
 					</h1>
 					<p className="text-sm text-muted-foreground">
-						{left > 0 ? `About ${durationLabel(left)} left` : "Nothing left"}
+						{left > 0
+							? `About ${durationLabel(left)} left`
+							: finished
+								? "Nothing left"
+								: "A quick look left"}
 						{edition.streak > 0 &&
 							` · ${edition.streak === 1 ? "1 day" : `${edition.streak} days`} in a row`}
 					</p>
