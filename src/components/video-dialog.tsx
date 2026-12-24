@@ -13,6 +13,7 @@ import {
 	DialogTrigger,
 } from "#/components/ui/dialog";
 import { resumeAt } from "#/lib/duration";
+import { playerKey } from "#/lib/player-keys";
 import { saveVideoPosition } from "#/server/queue";
 
 const PLAYER_ORIGIN = "https://www.youtube.com";
@@ -50,7 +51,17 @@ function Player({
 	const frame = useRef<HTMLIFrameElement>(null);
 	// `played`: until the video runs, the player reports time 0 even when it was
 	// asked to start further in, and saving that would erase the resume point.
-	const at = useRef({ time: startAt ?? 0, duration: 0, played: false });
+	const at = useRef({
+		time: startAt ?? 0,
+		duration: 0,
+		played: false,
+		// The rest is only for the keyboard shortcuts.
+		playing: false,
+		volume: 100,
+		muted: false,
+		rate: 1,
+		captions: false,
+	});
 	// Fixed for this viewing: a refresh of the page's data must not change the
 	// `src`, which would restart the video.
 	const [src] = useState(
@@ -85,8 +96,18 @@ function Player({
 					at.current.time = info.currentTime;
 				}
 				if (info?.duration > 0) at.current.duration = info.duration;
-				// 1 is "playing".
+				// 1 is "playing", 3 buffering.
 				if (info?.playerState === 1) at.current.played = true;
+				if (typeof info?.playerState === "number") {
+					at.current.playing = [1, 3].includes(info.playerState);
+				}
+				if (typeof info?.volume === "number") at.current.volume = info.volume;
+				if (typeof info?.muted === "boolean") at.current.muted = info.muted;
+				if (info?.playbackRate) at.current.rate = info.playbackRate;
+				// Sent when captions load, not when they are turned off.
+				if (info?.captions?.track) {
+					at.current.captions = Boolean(info.captions.track.languageCode);
+				}
 			} catch {
 				// Not one of the player's JSON messages.
 			}
@@ -104,11 +125,51 @@ function Player({
 		};
 	}, [id, save, router]);
 
+	// YouTube's shortcuts, pressed while the dialog rather than the frame has the
+	// keyboard: pass them on to the player.
+	useEffect(() => {
+		const dialog = frame.current?.closest<HTMLElement>('[role="dialog"]');
+		const press = (event: KeyboardEvent) => {
+			if (event.defaultPrevented || event.altKey) return;
+			// Ctrl/Cmd+C also toggles captions, unless there is text to copy.
+			const key = event.key.toLowerCase();
+			if (event.ctrlKey || event.metaKey) {
+				if (key !== "c" || window.getSelection()?.toString()) return;
+			}
+			// Space still presses a button someone tabbed to.
+			const target = event.target as HTMLElement;
+			if (
+				key === " " &&
+				target.matches("a:focus-visible, button:focus-visible")
+			)
+				return;
+			// Holding a toggle down must not flicker it.
+			if (event.repeat && [" ", "k", "m", "c", "f"].includes(key)) return;
+			if (key === "f") {
+				event.preventDefault();
+				if (document.fullscreenElement) void document.exitFullscreen();
+				else void frame.current?.requestFullscreen();
+				return;
+			}
+			const action = playerKey(event.key, at.current);
+			if (!action) return;
+			event.preventDefault();
+			Object.assign(at.current, action.next);
+			for (const [func, ...args] of action.commands) {
+				frame.current?.contentWindow?.postMessage(
+					JSON.stringify({ event: "command", func, args }),
+					PLAYER_ORIGIN,
+				);
+			}
+		};
+		dialog?.addEventListener("keydown", press);
+		return () => dialog?.removeEventListener("keydown", press);
+	}, []);
+
 	// Keys pressed inside YouTube's frame never reach this page, so after a
-	// click on the video Escape would not close the dialog: take the focus back.
-	// Only after a mouse click (the pointer is over the frame), so tabbing into
-	// the player still works, and not in fullscreen, where the keys are the
-	// player's.
+	// click on the video Escape and the shortcuts above would do nothing: take
+	// the focus back. Only after a mouse click (the pointer is over the frame),
+	// so tabbing into the player still works.
 	useEffect(() => {
 		const reclaim = () =>
 			setTimeout(() => {
@@ -206,6 +267,9 @@ export function VideoDialog({
 			    YouTube's controls are along the player's edges. */}
 			<DialogContent
 				showCloseButton={false}
+				// The keyboard starts on the dialog, not on its first button, so
+				// Space plays and pauses straight away.
+				initialFocus="content"
 				// Every big class starts at `sm`: a phone's player is full width already.
 				className={`gap-2 rounded-[28px] p-2 ${
 					big
