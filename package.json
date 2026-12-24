@@ -16,7 +16,7 @@
     "format": "biome format",
     "lint": "biome lint",
     "check": "biome check",
-    "test:isolation": "tsx --test src/server/isolation.test.ts",
+    "test:isolation": "tsx --test src/server/isolation.test.ts src/server/access.test.ts",
     "start": "node .output/server/index.mjs",
     "ext:dev": "pnpm --filter trove-extension run dev",
     "ext:build": "pnpm --filter trove-extension run build",
