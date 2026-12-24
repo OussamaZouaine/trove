@@ -77,6 +77,12 @@ Live since 2026-12-24 (3 `bookmarks` columns pushed to production; an older loca
 
 - Live since 2026-12-24 (3 tables pushed to production; an older local dev database needs `drizzle-kit push`). Feeds not yet seen working from Railway (needs a signed-in follow), `YOUTUBE_API_KEY` not set there, phone width not checked.
 
+## Reminders
+
+Manual per-bookmark reminders only (the owner chose no default or nudge reminders): "Remind me" in the bookmark menu, "Coming up" on `/later`, a per-device switch in Settings. Web Push: `public/sw.js`, `server/reminders.ts` + `reminders.server.ts`, checked every minute by the Nitro plugin `server-plugins/reminders.ts`. Needs `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` (without them it is off). Push endpoints are allow-listed (`isPushEndpoint` in `lib/reminders.ts`) because the server posts to them. Let go clears the reminder; signing out unsubscribes the device.
+
+- Not released as of 2026-12-24: push the schema to production (`bookmarks.remind_at`, `push_subscriptions`) and set both keys on Railway before pushing the code. A real notification has not been seen yet (the preview browser blocks them).
+
 ## Multi-user plan
 
 `MULTI_USER_PLAN.md`. The data foundation is live, both migration steps applied (2026-12-23). Invites, Google sign-in, `/admin`, the per-user AI switch (30 summaries a day for friends), account deletion and `/privacy` went live 2026-12-24 (`migrations/multi-user/3-access.sql` applied). The new sign-in page and the security hardening went live 2026-12-24; the owner confirmed them (sign-in, saving, import review, extension save). Not yet tried live: a real Google sign-in (owner or invited friend), `/admin`. Update `src/routes/privacy.tsx` when stored or shared data changes; keep the Google app without a logo (a logo forces verification). `AI_KEYS_PLAN.md` is shelved.
