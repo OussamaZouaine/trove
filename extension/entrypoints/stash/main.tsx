@@ -5,11 +5,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
 import "../../assets/styles.css";
-import {
-	FolderSticker,
-	GemSticker,
-	HomeSticker,
-} from "../../components/stickers";
+import { folderFront } from "../../components/stickers";
 import { Button } from "../../components/ui/button";
 import {
 	type Collection,
@@ -20,15 +16,12 @@ import {
 	planStash,
 	saveBookmark,
 } from "../../lib/api";
-import { runStash, type StashItem, type StashResult } from "../../lib/stash";
+import { runStash, type StashResult } from "../../lib/stash";
 import { applySystemTheme } from "../../lib/theme";
+import { Desk, type Folder, flyToFolders, NONE_COLOR, type Row } from "./desk";
 
 // The server refuses longer lists.
 const MAX_TABS = 150;
-// Not a name anyone can type: names are trimmed.
-const MOVE_ALL = " move";
-
-type Row = StashItem & { icon?: string; checked: boolean };
 
 type Phase =
 	| { name: "loading" }
@@ -38,11 +31,9 @@ type Phase =
 	| { name: "error"; message: string }
 	| { name: "review" }
 	| { name: "saving"; done: number; total: number }
+	// The cards are on their way; the desk stays up until they land.
+	| { name: "flying" }
 	| { name: "done"; result: StashResult };
-
-function domainOf(url: string) {
-	return URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : url;
-}
 
 // This window's ordinary web tabs. Pinned ones are pinned to stay, and Trove's
 // own are where the links are going.
@@ -76,7 +67,9 @@ function Stash() {
 	const [phase, setPhase] = useState<Phase>({ name: "loading" });
 	const [rows, setRows] = useState<Row[]>([]);
 	const [collections, setCollections] = useState<Collection[]>([]);
-	const [suggested, setSuggested] = useState(true);
+	// Folder order is fixed on loading, so their number keys never move.
+	const [order, setOrder] = useState<string[]>([]);
+	const [aiError, setAiError] = useState<string | null>(null);
 	const [left, setLeft] = useState(0);
 	const [close, setClose] = useState(true);
 
@@ -99,21 +92,39 @@ function Stash() {
 		);
 		if (!plan.ok) return setPhase({ name: "error", message: plan.error });
 
+		const tabs = shown.flatMap((row, i) => {
+			const answer = plan.data.tabs[i];
+			if (!answer?.savable) return [];
+			return [
+				{
+					...row,
+					alreadySaved: answer.saved,
+					collection: answer.collection ?? "",
+				},
+			];
+		});
+		const existing = plan.data.collections.map((c) => c.name);
+		const proposed = [...new Set(tabs.map((row) => row.collection))].filter(
+			(name) => name && !existing.includes(name),
+		);
+		const used = (name: string) =>
+			tabs.filter((row) => !row.alreadySaved && row.collection === name).length;
+		// Proposed first, since they most need a look; then the busiest.
+		setOrder([...proposed, ...existing.sort((a, b) => used(b) - used(a))]);
 		setCollections(plan.data.collections);
-		setSuggested(plan.data.suggested);
+		setAiError(
+			plan.data.aiError ??
+				(plan.data.suggested ? null : "No AI suggestions this time."),
+		);
 		setLeft(all.length - shown.length);
+		// Unsorted first, then by folder, so like sits with like.
+		const rank = (name: string) => (name ? proposed.indexOf(name) + 1 : -1);
 		setRows(
-			shown.flatMap((row, i) => {
-				const answer = plan.data.tabs[i];
-				if (!answer?.savable) return [];
-				return [
-					{
-						...row,
-						alreadySaved: answer.saved,
-						collection: answer.collection ?? "",
-					},
-				];
-			}),
+			tabs.sort(
+				(a, b) =>
+					rank(a.collection) - rank(b.collection) ||
+					a.collection.localeCompare(b.collection),
+			),
 		);
 		setPhase({ name: "review" });
 	}
@@ -127,6 +138,8 @@ function Stash() {
 		const config = await getConfig();
 		const chosen = rows.filter((row) => row.checked);
 		const total = chosen.filter((row) => !row.alreadySaved).length;
+		setPhase({ name: "flying" });
+		await flyToFolders(rows);
 		setPhase({ name: "saving", done: 0, total });
 
 		let known = collections;
@@ -177,44 +190,41 @@ function Stash() {
 			),
 		);
 
-	const fresh = rows.filter((row) => !row.alreadySaved);
-	const old = rows.filter((row) => row.alreadySaved);
-	const chosen = rows.filter((row) => row.checked);
-	const toSave = chosen.filter((row) => !row.alreadySaved).length;
-	const toClose = close
-		? chosen.reduce((sum, row) => sum + row.tabIds.length, 0)
-		: 0;
+	const folders: Folder[] = [
+		...order.map((name) => {
+			const found = collections.find((c) => c.name === name);
+			return {
+				name,
+				// A folder not made yet has no id, so its name picks the colour.
+				color: folderFront(
+					found?.color,
+					found?.id ?? [...name].reduce((n, c) => n + c.charCodeAt(0), 0),
+				),
+				isNew: !found,
+			};
+		}),
+		{ name: "", color: NONE_COLOR, isNew: false },
+	];
 
-	// Names the list can move a tab to: what exists, then what was proposed.
-	const existing = collections.map((c) => c.name);
-	const proposed = [...new Set(fresh.map((row) => row.collection))].filter(
-		(name) => name && !existing.includes(name),
-	);
-	const options = (
-		<>
-			<option value="">No collection</option>
-			{existing.map((name) => (
-				<option key={name} value={name}>
-					{name}
-				</option>
-			))}
-			{proposed.map((name) => (
-				<option key={name} value={name}>
-					{name} (new)
-				</option>
-			))}
-		</>
-	);
-	// New folders first, since they most need a look; "No collection" last.
-	const groups = [...proposed, ...existing, ""]
-		.map((name) => ({
-			name,
-			rows: fresh.filter((row) => row.collection === name),
-		}))
-		.filter((group) => group.rows.length > 0);
+	const newFolder = (name: string) => {
+		const match = order.find((n) => n.toLowerCase() === name.toLowerCase());
+		if (match) return match;
+		// In front, where it can be seen.
+		setOrder([name, ...order]);
+		return name;
+	};
+
+	const desk = phase.name === "review" || phase.name === "flying";
+	const notice = [
+		aiError && `${aiError} Sites you have filed before are still sorted.`,
+		left > 0 &&
+			`Showing the first ${MAX_TABS}. Stash again for the other ${left}.`,
+	].filter((line) => typeof line === "string");
 
 	return (
-		<main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 py-8">
+		<main
+			className={`mx-auto flex w-full flex-col gap-4 px-5 py-6 ${desk ? "max-w-5xl" : "max-w-2xl"}`}
+		>
 			<header className="flex items-center gap-3">
 				<img
 					className="size-12 shrink-0 -rotate-8"
@@ -224,7 +234,7 @@ function Stash() {
 					height={48}
 				/>
 				<h1 className="font-display text-3xl font-black tracking-tight">
-					{phase.name === "review"
+					{desk
 						? `Stash ${rows.length} tab${rows.length === 1 ? "" : "s"}`
 						: "Stash tabs"}
 				</h1>
@@ -310,6 +320,27 @@ function Stash() {
 					<p role="status">
 						Saved {phase.result.saved}, closed {phase.result.closed}.
 					</p>
+					{phase.result.failed.length === 0 && (
+							<ul className="flex flex-wrap justify-center gap-2">
+								{folders.map((folder) => {
+									const count = rows.filter(
+										(row) =>
+											row.checked &&
+											!row.alreadySaved &&
+											row.collection === folder.name,
+									).length;
+									return count ? (
+										<li
+											key={folder.name}
+											style={{ backgroundColor: folder.color }}
+											className="rounded-tl-md rounded-tr-2xl rounded-b-2xl px-4 py-2 font-bold text-[#17130f]"
+										>
+											{folder.name || "No collection"} +{count}
+										</li>
+									) : null;
+								})}
+							</ul>
+						)}
 					{phase.result.failed.length > 0 && (
 						<>
 							<p className="font-semibold text-destructive">
@@ -329,191 +360,19 @@ function Stash() {
 				</Message>
 			)}
 
-			{phase.name === "review" && (
-				<>
-					{!suggested && (
-						<p role="status" className="text-sm text-muted-foreground">
-							No suggestions this time. Pick collections yourself, or save as
-							they are.
-						</p>
-					)}
-					{left > 0 && (
-						<p className="text-sm text-muted-foreground">
-							Showing the first {MAX_TABS}. Stash again for the other {left}.
-						</p>
-					)}
-
-					{groups.map((group) => {
-						const folder = collections.find((c) => c.name === group.name);
-						const label = group.name || "No collection";
-						return (
-							<section
-								key={group.name}
-								className="rounded-[19px] bg-card p-3 shadow-sm ring-1 ring-border"
-							>
-								<div className="mb-1 flex items-center gap-2">
-									{group.name ? (
-										<FolderSticker
-											color={folder?.color}
-											tone={folder?.id ?? proposed.indexOf(group.name)}
-											className="size-8 shrink-0"
-										/>
-									) : (
-										<HomeSticker className="size-8 shrink-0" />
-									)}
-									<h2 className="min-w-0 truncate font-display text-lg font-black">
-										{label}
-									</h2>
-									{proposed.includes(group.name) && (
-										<span className="rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-bold">
-											NEW
-										</span>
-									)}
-									<span className="text-xs text-muted-foreground">
-										{group.rows.length}
-									</span>
-									{group.rows.length > 1 && (
-										<Picker
-											label={`Move everything in ${label}`}
-											// Rests on the prompt: it is an action, not a setting.
-											value={MOVE_ALL}
-											onChange={(collection) =>
-												update(
-													group.rows.map((row) => row.url),
-													{ collection },
-												)
-											}
-											className="ml-auto"
-										>
-											<option value={MOVE_ALL} disabled>
-												Move all to…
-											</option>
-											{options}
-										</Picker>
-									)}
-								</div>
-								<ul>
-									{group.rows.map((row) => (
-										<TabRow key={row.url} row={row} onChange={update}>
-											<Picker
-												label={`Collection for ${row.title}`}
-												value={row.collection}
-												onChange={(collection) =>
-													update([row.url], { collection })
-												}
-											>
-												{options}
-											</Picker>
-										</TabRow>
-									))}
-								</ul>
-							</section>
-						);
-					})}
-
-					{old.length > 0 && (
-						<details className="rounded-[19px] bg-card p-3 ring-1 ring-border">
-							<summary className="cursor-pointer text-sm font-semibold">
-								<GemSticker className="mr-2 inline size-6 align-middle" />
-								Already in Trove ({old.length}), nothing new to save
-							</summary>
-							<ul className="mt-1">
-								{old.map((row) => (
-									<TabRow key={row.url} row={row} onChange={update} />
-								))}
-							</ul>
-						</details>
-					)}
-
-					<div className="sticky bottom-0 flex flex-wrap items-center gap-3 bg-background py-3">
-						<label className="flex items-center gap-2 text-sm font-semibold">
-							<input
-								type="checkbox"
-								className="size-4 accent-brand"
-								checked={close}
-								onChange={(e) => setClose(e.target.checked)}
-							/>
-							Close tabs after saving
-						</label>
-						<Button
-							type="button"
-							className="ml-auto h-12 px-6 font-bold"
-							disabled={toSave === 0 && toClose === 0}
-							onClick={() => void stash()}
-						>
-							{toSave === 0
-								? `Close ${toClose}`
-								: close
-									? `Save ${toSave} & close ${toClose}`
-									: `Save ${toSave}`}
-						</Button>
-					</div>
-				</>
+			{desk && (
+				<Desk
+					rows={rows}
+					folders={folders}
+					close={close}
+					notice={notice}
+					onClose={setClose}
+					onChange={update}
+					onNewFolder={newFolder}
+					onStash={() => void stash()}
+				/>
 			)}
 		</main>
-	);
-}
-
-function TabRow({
-	row,
-	onChange,
-	children,
-}: {
-	row: Row;
-	onChange: (urls: string[], change: Partial<Row>) => void;
-	children?: ReactNode;
-}) {
-	return (
-		<li className="flex items-center gap-2.5 py-1.5">
-			<input
-				type="checkbox"
-				aria-label={`Include ${row.title}`}
-				className="size-4 shrink-0 accent-brand"
-				checked={row.checked}
-				onChange={(e) => onChange([row.url], { checked: e.target.checked })}
-			/>
-			{row.icon ? (
-				<img className="size-5 shrink-0 rounded" src={row.icon} alt="" />
-			) : (
-				<span className="size-5 shrink-0 rounded bg-muted" />
-			)}
-			<div className="min-w-0 flex-1">
-				<p className="truncate text-sm font-semibold" title={row.title}>
-					{row.title}
-				</p>
-				<p className="truncate text-xs text-muted-foreground" title={row.url}>
-					{domainOf(row.url)}
-					{row.tabIds.length > 1 && ` · open ${row.tabIds.length} times`}
-				</p>
-			</div>
-			{children}
-		</li>
-	);
-}
-
-// The browser's own select: a long list of folders needs no more than that.
-function Picker({
-	label,
-	value,
-	onChange,
-	className = "",
-	children,
-}: {
-	label: string;
-	value: string;
-	onChange: (value: string) => void;
-	className?: string;
-	children: ReactNode;
-}) {
-	return (
-		<select
-			aria-label={label}
-			value={value}
-			onChange={(e) => onChange(e.target.value)}
-			className={`h-9 w-36 shrink-0 rounded-full bg-muted px-3 text-xs font-semibold outline-hidden focus-visible:ring-3 focus-visible:ring-ring ${className}`}
-		>
-			{children}
-		</select>
 	);
 }
 

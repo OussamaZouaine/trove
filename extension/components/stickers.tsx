@@ -37,6 +37,9 @@ const FOLDER_COLORS = [
 	{ id: "pink", front: "#ff7eb6", back: "#d9588f" },
 ];
 
+export const folderFront = (color?: string | null, tone = 0) =>
+	(FOLDER_COLORS.find((c) => c.id === color) ?? FOLDER_COLORS[tone % 5]!).front;
+
 // A collection passes its saved `color`; without one, `tone` (its id) picks.
 export function FolderSticker({
 	color,

@@ -154,10 +154,13 @@ built-in data-collection consent prompt.
 The signed add-on stays installed across Firefox restarts and updates. Keep the
 signed `.xpi` as a backup — installing it again restores the add-on.
 
-### Stash tabs (0.6.0)
+### Stash tabs (0.6.0, sorting desk in 0.7.0)
 
 "Stash all tabs…" in the popup opens a page listing this window's web tabs
-(pinned ones and Trove's own left out), sorted into collections for review. It
+(pinned ones and Trove's own left out) as cards beside folders for the
+collections (`entrypoints/stash/desk.tsx`): pick cards, then click a folder,
+press its number (0 is none) or drag; Shift picks a range, clicking a site name
+picks all its tabs, and ✕ leaves a tab open and unsaved. It
 saves them one by one and closes only those confirmed saved. It asks for the
 `tabs` permission the first time, not at install. The closing rules are in
 `lib/stash.ts` (`node --test extension/lib/stash.test.ts`).

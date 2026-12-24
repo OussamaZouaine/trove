@@ -165,6 +165,8 @@ export type StashPlan = {
 	collections: Collection[];
 	/** False when the AI could not or may not suggest anything. */
 	suggested: boolean;
+	/** Why there are no AI suggestions, or null. */
+	aiError?: string | null;
 	tabs: { savable: boolean; saved: boolean; collection: string | null }[];
 };
 
