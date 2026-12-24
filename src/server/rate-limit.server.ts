@@ -26,7 +26,7 @@ export function takeSlot(
 	const key = `${action}:${userId}`;
 	const recent = (calls.get(key) ?? []).filter((at) => now - at < windowMs);
 	if (recent.length >= max) {
-		throw new RateLimitError("Too many at once. Wait a moment and try again.");
+		throw new RateLimitError("Too many at once. Try again in a few minutes.");
 	}
 	calls.set(key, [...recent, now]);
 }

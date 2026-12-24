@@ -15,8 +15,8 @@ const csrf = createCsrfMiddleware({
 
 // Nothing upstream limits a request's size, and the framework reads the whole
 // body into memory before any handler can check who is asking. The largest real
-// one is an import file (20 million characters).
-const MAX_BODY_BYTES = 30 * 1024 * 1024;
+// one is an import file (20 million characters, more bytes in other alphabets).
+const MAX_BODY_BYTES = 40 * 1024 * 1024;
 
 const bodyLimit = createMiddleware().server(({ request, next }) => {
 	// Without a declared length the size is unknown until it is all read.
