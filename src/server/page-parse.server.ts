@@ -4,13 +4,27 @@
 // 0.4 MB page of nested tags kept the server busy for 39 seconds.
 import * as cheerio from "cheerio";
 
+// The same selectors are also quadratic in the NUMBER of elements (60,000 empty
+// tags took 23 s), and parsing 2 MB of broken tags takes seconds. So only the
+// start of a page is read, which holds its meta tags and the article text.
+const MAX_TAGS = 20_000;
+
+function firstTags(html: string): string {
+	let at = -1;
+	for (let tags = 0; tags <= MAX_TAGS; tags++) {
+		at = html.indexOf("<", at + 1);
+		if (at === -1) return html;
+	}
+	return html.slice(0, at);
+}
+
 // Real pages stay under a few dozen levels.
 const MAX_DEPTH = 500;
 
 // Null when the page is too deep to read; callers treat it like any page with
 // nothing readable. Parsing is quick, so the check runs on the parsed tree.
 export function loadPage(html: string) {
-	const $ = cheerio.load(html);
+	const $ = cheerio.load(firstTags(html));
 	// A stack of our own: recursion would overflow on the very pages we look for.
 	const queue = $.root()
 		.toArray()
