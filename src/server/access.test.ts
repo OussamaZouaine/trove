@@ -10,12 +10,16 @@ import { auth } from "#/lib/auth.server";
 import {
 	addInvite,
 	adminOverview,
+	dailyLimit,
 	deleteAccount,
 	getAccess,
+	getDefaultLimit,
 	isInvited,
 	makeOwner,
 	setAiEnabled,
 	setBlocked,
+	setDefaultLimit,
+	setPersonLimit,
 	takeAiCredit,
 } from "./access.server";
 import { authenticateToken, createToken } from "./api-tokens.server";
@@ -106,11 +110,34 @@ test("AI is off until switched on, and stops at the daily limit", async () => {
 	assert.equal(taken.filter(Boolean).length, AI_DAILY_LIMIT);
 });
 
+test("a person's own allowance wins over the default, and 0 stops them", async () => {
+	const limitOf = async () => {
+		const access = await getAccess(FRIEND);
+		assert.ok(access);
+		return dailyLimit(access);
+	};
+	await setDefaultLimit(12);
+	assert.equal(await getDefaultLimit(), 12);
+	assert.equal(await limitOf(), 12);
+	await setPersonLimit(FRIEND, 0);
+	assert.equal(await limitOf(), 0);
+	// A fresh day: the very first insert must be refused too.
+	assert.equal(await takeAiCredit(OWNER, 0), false);
+	await setPersonLimit(FRIEND, null);
+	await setDefaultLimit(AI_DAILY_LIMIT);
+	assert.equal(await limitOf(), AI_DAILY_LIMIT);
+});
+
 test("the overview counts but never shows what was saved", async () => {
 	const overview = await adminOverview();
 	const friend = overview.people.find((person) => person.id === FRIEND);
 	assert.equal(friend?.saves, 1);
 	assert.equal(friend?.usedToday, AI_DAILY_LIMIT);
+	const mine = overview.days.filter((day) => day.userId === FRIEND);
+	assert.deepEqual(
+		mine.map((day) => day.saves),
+		[1],
+	);
 	assert.ok(!JSON.stringify(overview).includes(`f-${run}`));
 });
 

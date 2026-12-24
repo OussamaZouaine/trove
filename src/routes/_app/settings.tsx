@@ -33,7 +33,6 @@ import {
 } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
-import { AI_DAILY_LIMIT } from "#/lib/access";
 import { authClient } from "#/lib/auth-client";
 import { CONFIRM_WORD } from "#/lib/confirm-delete";
 import { EXTENSION_FILES } from "#/lib/extension";
@@ -763,7 +762,7 @@ function ApiTokens() {
 // (`pnpm enrich`), so Settings only reports counts and whether the key is set.
 function EnrichPanel() {
 	const { enrich } = Route.useLoaderData();
-	const { pending, done, failed, configured, enabled } = enrich;
+	const { pending, done, failed, configured, enabled, limit } = enrich;
 	const owner = Route.useRouteContext().user.role === "owner";
 
 	if (!enabled) {
@@ -809,7 +808,7 @@ function EnrichPanel() {
 						<code>--retry-failed</code> for failures).
 					</>
 				) : (
-					` You have ${AI_DAILY_LIMIT} summaries a day.`
+					` You have ${limit} summaries a day.`
 				)}
 			</p>
 		</div>

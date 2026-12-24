@@ -29,7 +29,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
 		title: "Who can see it",
 		points: [
 			"Other people using Trove cannot see what you save.",
-			"The person running Trove sees your name, email, when you joined and were last active, and counts of saves and summaries, not the saves themselves. They do run the database, so they have technical access to what is in it.",
+			"The person running Trove sees your name, email, when you joined and were last active, and counts of saves and summaries (also per day, and split into videos and links or what was kept, queued or let go across everyone), not the saves themselves. They do run the database, so they have technical access to what is in it.",
 			"Nothing is sold, and there are no ads or analytics trackers.",
 		],
 	},

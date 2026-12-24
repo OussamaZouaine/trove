@@ -180,6 +180,15 @@ export const user = pgTable("user", {
 	// Smart summaries spend the owner's Gemini key, so they start off.
 	aiEnabled: boolean("ai_enabled").default(false).notNull(),
 	lastSeenAt: timestamp("last_seen_at"),
+	// This person's own daily summary allowance. Null = follow the default.
+	aiDailyLimit: integer("ai_daily_limit"),
+});
+
+// Numbers the owner changes from the admin page, such as the default AI
+// allowance. A missing row means the built-in default.
+export const appSettings = pgTable("app_settings", {
+	key: text("key").primaryKey(),
+	value: integer("value").notNull(),
 });
 
 // Email addresses that may create an account. The row is removed once they do.

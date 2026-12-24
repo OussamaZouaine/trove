@@ -11,9 +11,8 @@
 import { and, asc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import { db } from "#/db/index.server";
 import { bookmarks, user } from "#/db/schema.server";
-import { AI_DAILY_LIMIT } from "#/lib/access";
 import { type Folder, readSuggestions, stashPrompt } from "#/lib/stash";
-import { getAccess, takeAiCredit } from "./access.server";
+import { dailyLimit, getAccess, takeAiCredit } from "./access.server";
 import { UserError } from "./errors";
 import { BROWSER_UA } from "./metadata.server";
 import { loadPage } from "./page-parse.server";
@@ -29,6 +28,7 @@ type Bookmark = typeof bookmarks.$inferSelect;
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_ENDPOINT =
 	"https://generativelanguage.googleapis.com/v1beta/interactions";
+const GEMINI_MODELS = "https://generativelanguage.googleapis.com/v1beta/models";
 
 // Roughly 1,500 words of page text: enough for a faithful summary of an article
 // without letting one giant page eat the free tier's token budget.
@@ -74,8 +74,33 @@ export async function enrichStats(userId: string) {
 		else if (row.status === "done") counts.done = row.count;
 		else if (row.status === "failed") counts.failed = row.count;
 	}
-	const enabled = (await getAccess(userId))?.aiEnabled ?? false;
-	return { ...counts, configured: isGeminiConfigured(), enabled };
+	const access = await getAccess(userId);
+	return {
+		...counts,
+		configured: isGeminiConfigured(),
+		enabled: access?.aiEnabled ?? false,
+		limit: access ? await dailyLimit(access) : 0,
+	};
+}
+
+// For the admin page: whether Google accepts the key, not just whether one is
+// set. Reading the model's description costs no quota.
+export async function checkGeminiKey() {
+	const key = process.env.GEMINI_API_KEY?.trim();
+	if (!key) return "missing" as const;
+	const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+	try {
+		const response = await fetch(`${GEMINI_MODELS}/${model}`, {
+			headers: { "x-goog-api-key": key },
+			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+		});
+		if (response.ok) return "ok" as const;
+		return response.status < 500 && response.status !== 429
+			? ("rejected" as const)
+			: ("unreachable" as const);
+	} catch {
+		return "unreachable" as const;
+	}
 }
 
 // One bookmark on request. Same Gemini work as a one-item batch, but scoped to
@@ -92,13 +117,13 @@ export async function enrichForUser(userId: string, id: number) {
 	}
 	if (!isGeminiConfigured()) throw new UserError(NOT_CONFIGURED);
 	// Counted before the call, so a failed attempt uses one too.
-	if (
-		access.role !== "owner" &&
-		!(await takeAiCredit(userId, AI_DAILY_LIMIT))
-	) {
-		throw new UserError(
-			`You've used today's ${AI_DAILY_LIMIT} summaries. Try again tomorrow.`,
-		);
+	if (access.role !== "owner") {
+		const limit = await dailyLimit(access);
+		if (!(await takeAiCredit(userId, limit))) {
+			throw new UserError(
+				`You've used today's ${limit} summaries. Try again tomorrow.`,
+			);
+		}
 	}
 
 	const outcome = await enrichOne(bookmark);
@@ -415,7 +440,7 @@ export async function suggestCollections(
 	if (!key) return none("The server has no Gemini key.");
 	if (
 		access.role !== "owner" &&
-		!(await takeAiCredit(userId, AI_DAILY_LIMIT))
+		!(await takeAiCredit(userId, await dailyLimit(access)))
 	) {
 		return none("You have used today's AI limit. Try again tomorrow.");
 	}

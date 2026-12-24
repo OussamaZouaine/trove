@@ -69,6 +69,11 @@
 
   --radius: 0.625rem;
 
+  /* Who is who in the admin charts; checked for colour blindness. */
+  --series-1: #2a78d6;
+  --series-2: #1baf7a;
+  --series-3: #c98500;
+
   --chart-1: #0561c4;
   --chart-2: #1f7a5c;
   --chart-3: #8a5f00;
@@ -124,6 +129,10 @@
   --danger-soft: #3b2120;
 
   --card-shadow: 0 0 0 1px rgb(255 255 255 / 0.07), 0 1px 4px rgb(0 0 0 / 0.13);
+
+  --series-1: #3987e5;
+  --series-2: #199e70;
+  --series-3: #c98500;
 
   --chart-1: #57aaff;
   --chart-2: #5fd1a3;
@@ -276,6 +285,9 @@
       rotate: 18deg;
     }
   }
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

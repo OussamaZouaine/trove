@@ -1,6 +1,7 @@
 // Server functions for the admin page, account deletion and the sign-in screen.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { MAX_AI_DAILY_LIMIT } from "#/lib/access";
 import {
 	addInvite,
 	adminOverview,
@@ -8,6 +9,8 @@ import {
 	removeInvite,
 	setAiEnabled,
 	setBlocked,
+	setDefaultLimit,
+	setPersonLimit,
 } from "./access.server";
 import { authMiddleware, ownerMiddleware } from "./auth";
 import { guard, parseInput } from "./errors";
@@ -17,6 +20,11 @@ const emailSchema = z.object({
 });
 const personSchema = z.object({ id: z.string().min(1) });
 const toggleSchema = personSchema.extend({ on: z.boolean() });
+const limitSchema = z.number().int().min(0).max(MAX_AI_DAILY_LIMIT);
+const defaultLimitSchema = z.object({ limit: limitSchema });
+const personLimitSchema = personSchema.extend({
+	limit: limitSchema.nullable(),
+});
 const deleteSchema = personSchema.extend({ email: z.string() });
 const ownEmailSchema = z.object({ email: z.string() });
 
@@ -46,6 +54,24 @@ export const setPersonAi = createServerFn({ method: "POST" })
 	.middleware([ownerMiddleware])
 	.validator((input: unknown) => parseInput(toggleSchema, input))
 	.handler(({ data }) => guard(() => setAiEnabled(data.id, data.on)));
+
+export const setDefaultAiLimit = createServerFn({ method: "POST" })
+	.middleware([ownerMiddleware])
+	.validator((input: unknown) => parseInput(defaultLimitSchema, input))
+	.handler(({ data }) => guard(() => setDefaultLimit(data.limit)));
+
+export const setPersonAiLimit = createServerFn({ method: "POST" })
+	.middleware([ownerMiddleware])
+	.validator((input: unknown) => parseInput(personLimitSchema, input))
+	.handler(({ data }) => guard(() => setPersonLimit(data.id, data.limit)));
+
+// Its own request, so the page never waits for Google.
+export const getGeminiKeyStatus = createServerFn({ method: "GET" })
+	.middleware([ownerMiddleware])
+	.handler(async () => {
+		const { checkGeminiKey } = await import("./enrich.server");
+		return checkGeminiKey();
+	});
 
 export const setPersonBlocked = createServerFn({ method: "POST" })
 	.middleware([ownerMiddleware])
