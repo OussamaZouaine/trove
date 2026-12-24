@@ -1,7 +1,9 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { cn } from "cn";
 import { Undo2 } from "lucide-react";
 import { useState } from "react";
-import { Button } from "#/components/ui/button";
+import { BinScene, EmptyState } from "#/components/scenes";
+import { Button, buttonVariants } from "#/components/ui/button";
 import { getDomain } from "#/lib/domain";
 import { getLetGo, restoreBookmark } from "#/server/dig";
 
@@ -49,13 +51,18 @@ function LetGoPage() {
 				</p>
 			)}
 			{items.length === 0 ? (
-				<p className="text-sm text-muted-foreground">
-					Nothing let go yet. The{" "}
-					<Link to="/dig" className="font-semibold text-brand">
-						Daily dig
-					</Link>{" "}
-					is where you do that.
-				</p>
+				<EmptyState
+					scene={<BinScene />}
+					title="Nothing let go"
+					text="Saves you let go in the Daily dig wait here, ready to come back."
+				>
+					<Link
+						to="/dig"
+						className={cn(buttonVariants({ variant: "outline" }), "h-11 px-5")}
+					>
+						Go to the Daily dig
+					</Link>
+				</EmptyState>
 			) : (
 				<ul className="card-surface divide-y">
 					{items.map((bookmark) => (

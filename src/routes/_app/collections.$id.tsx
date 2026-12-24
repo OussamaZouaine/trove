@@ -2,6 +2,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Pencil } from "lucide-react";
 import { Board } from "#/components/board";
 import { EditCollectionDialog } from "#/components/collection-dialog";
+import { EmptyState, FolderScene } from "#/components/scenes";
 import { FolderSticker } from "#/components/stickers";
 import { Button } from "#/components/ui/button";
 import { boardSearchSchema } from "#/lib/board-search";
@@ -90,7 +91,13 @@ function CollectionPage() {
 					</EditCollectionDialog>
 				</div>
 			}
-			empty="Nothing here yet. Paste a link above, or move a bookmark here from its ⋯ menu."
+			emptyBoard={
+				<EmptyState
+					scene={<FolderScene color={collection.color} tone={collection.id} />}
+					title="This folder is empty"
+					text="Paste a link above, or move a bookmark here from its ⋯ menu."
+				/>
+			}
 		/>
 	);
 }

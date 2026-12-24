@@ -172,33 +172,108 @@
   --color-ring: var(--ring);
   --color-edge: var(--edge);
 
-  /* The empty search scene. It plays once and stays under five seconds, so it
-     needs no pause button. */
-  --animate-peek-walk: peek-walk 4.8s cubic-bezier(0.6, 0, 0.3, 1) both;
-  --animate-peek-lift: peek-lift 1.2s ease-in-out both;
+  /* The empty-state drawings (components/scenes.tsx). */
+  --animate-scene-walk: scene-walk 6s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+  --animate-scene-lift: scene-lift 6s ease-in-out infinite;
+  --animate-scene-hop: scene-hop 1s ease-in-out infinite;
+  --animate-scene-blink: scene-blink 3.7s infinite;
+  --animate-scene-dust: scene-dust 2s ease-out infinite;
+  --animate-scene-catch: scene-catch 6s ease-in infinite both;
+  --animate-scene-peek: scene-peek 4s ease-in-out infinite;
+  --animate-scene-lid: scene-lid 3s ease-in-out infinite;
 
-  @keyframes peek-walk {
+  @keyframes scene-walk {
     0%,
-    25% {
-      translate: -33.333% 0;
-    }
-    40%,
-    55% {
-      translate: 0 0;
-    }
-    70%,
-    85% {
-      translate: 33.333% 0;
-    }
+    27%,
     100% {
       translate: 0 0;
     }
+    35%,
+    60% {
+      translate: 118px 0;
+    }
+    68%,
+    93% {
+      translate: 236px 0;
+    }
   }
-  @keyframes peek-lift {
+  @keyframes scene-lift {
+    0%,
     30%,
-    75% {
-      translate: 0 -28px;
+    100% {
+      translate: 0 0;
+      rotate: 0deg;
+    }
+    8%,
+    22% {
+      translate: 0 -30px;
       rotate: -9deg;
+    }
+  }
+  @keyframes scene-hop {
+    50% {
+      translate: 0 -5px;
+    }
+  }
+  @keyframes scene-blink {
+    0%,
+    94%,
+    100% {
+      scale: 1 1;
+    }
+    96% {
+      scale: 1 0.1;
+    }
+  }
+  @keyframes scene-dust {
+    0% {
+      opacity: 0;
+      translate: 0 4px;
+    }
+    30% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      translate: 0 -14px;
+    }
+  }
+  @keyframes scene-catch {
+    0% {
+      opacity: 0;
+      translate: 0 -70px;
+    }
+    5% {
+      opacity: 1;
+    }
+    18%,
+    26% {
+      opacity: 1;
+      translate: 0 0;
+    }
+    22% {
+      translate: 0 -8px;
+    }
+    33%,
+    100% {
+      opacity: 0;
+      translate: 0 0;
+    }
+  }
+  @keyframes scene-peek {
+    0%,
+    100% {
+      translate: 0 30px;
+    }
+    30%,
+    70% {
+      translate: 0 -14px;
+    }
+  }
+  @keyframes scene-lid {
+    30%,
+    70% {
+      rotate: 18deg;
     }
   }
   --color-chart-1: var(--chart-1);

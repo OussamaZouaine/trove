@@ -49,7 +49,6 @@ function Home() {
 			// The field is the page's headline, so the h1 is for screen readers.
 			heading={<h1 className="sr-only">Everything you saved</h1>}
 			emptyBoard={<EmptyBoard />}
-			empty="Nothing saved yet. Paste a link above to get started."
 		/>
 	);
 }

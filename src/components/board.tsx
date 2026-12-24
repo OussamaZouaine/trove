@@ -4,7 +4,6 @@ import { type ReactNode, useState } from "react";
 import { AskBar } from "#/components/ask-bar";
 import { NoMatches } from "#/components/no-matches";
 import { PagedBookmarks } from "#/components/paged-bookmarks";
-import { BookmarkSticker } from "#/components/stickers";
 import { FilterSummary, TagFilter } from "#/components/tag-filter";
 import type { BoardSearch } from "#/lib/board-search";
 import type {
@@ -24,7 +23,6 @@ export function Board({
 	collectionId,
 	heading,
 	emptyBoard,
-	empty,
 }: {
 	firstPage: Awaited<ReturnType<typeof getBookmarks>>;
 	tags: Awaited<ReturnType<typeof getTags>>;
@@ -36,9 +34,7 @@ export function Board({
 	// The page's h1, above the field.
 	heading: ReactNode;
 	// Shown instead of the toolbar when there is nothing at all to filter.
-	emptyBoard?: ReactNode;
-	// The message under the toolbar when nothing is saved here yet.
-	empty: string;
+	emptyBoard: ReactNode;
 }) {
 	const { kind, q = "", tags: picked, view = "grid" } = search;
 	const selected = picked ?? [];
@@ -81,7 +77,7 @@ export function Board({
 				/>
 			</header>
 
-			{isEmpty && emptyBoard ? (
+			{isEmpty ? (
 				emptyBoard
 			) : (
 				<section className="flex flex-col gap-4">
@@ -136,27 +132,20 @@ export function Board({
 							)
 						}
 						empty={
-							filtered ? (
-								<NoMatches
-									query={q}
-									kind={kind}
-									others={stats.total}
-									hasTags={selected.length > 0}
-									inCollection={collectionId !== undefined}
-									onShowOthers={() =>
-										setSearch((prev) => ({ ...prev, kind: undefined }))
-									}
-									onDropTags={() =>
-										setSearch((prev) => ({ ...prev, tags: undefined }))
-									}
-									onClearSearch={() => setQuery("")}
-								/>
-							) : (
-								<div className="flex flex-col items-center gap-4 py-12 text-center">
-									<BookmarkSticker className="size-16 -rotate-6" />
-									<p className="text-muted-foreground">{empty}</p>
-								</div>
-							)
+							<NoMatches
+								query={q}
+								kind={kind}
+								others={stats.total}
+								hasTags={selected.length > 0}
+								inCollection={collectionId !== undefined}
+								onShowOthers={() =>
+									setSearch((prev) => ({ ...prev, kind: undefined }))
+								}
+								onDropTags={() =>
+									setSearch((prev) => ({ ...prev, tags: undefined }))
+								}
+								onClearSearch={() => setQuery("")}
+							/>
 						}
 					/>
 				</section>

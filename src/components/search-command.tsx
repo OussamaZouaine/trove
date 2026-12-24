@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { BookmarkPreview } from "#/components/bookmark-preview";
 import { NewCollectionDialog } from "#/components/collection-dialog";
 import { BookmarkDialog } from "#/components/new-bookmark-dialog";
+import { LookingScene } from "#/components/scenes";
 import {
 	BalloonSticker,
 	BookmarkSticker,
@@ -30,6 +31,7 @@ import {
 	StickerCover,
 	TrashSticker,
 } from "#/components/stickers";
+
 import {
 	Command,
 	CommandDialog,
@@ -639,7 +641,16 @@ export function SearchCommand({
 						)}
 						<CommandList className="max-h-[min(60vh,32rem)] px-0.5 pb-1">
 							<CommandEmpty className="py-10">
-								<SearchSticker className="mx-auto mb-3 size-16 -rotate-6" />
+								{!step && !loading && status !== "error" ? (
+									// Plays no loop worth pausing: a control here would sit
+									// inside the list.
+									<LookingScene
+										pausable={false}
+										className="mx-auto mb-3 max-w-60 [&_*]:[animation-iteration-count:1]!"
+									/>
+								) : (
+									<SearchSticker className="mx-auto mb-3 size-16 -rotate-6" />
+								)}
 								{step
 									? "Nothing matches."
 									: status === "error"
