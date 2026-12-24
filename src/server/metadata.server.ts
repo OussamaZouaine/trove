@@ -3,7 +3,7 @@
 // This is a plain server-side module, not a server function: it is only called
 // from other server code (`addBookmark`), never from the browser, so it needs
 // no endpoint. Keeping it separate keeps `bookmarks.ts` focused on the database.
-import { loadPage } from "./page-parse.server";
+import { loadPage, previewTags } from "./page-parse.server";
 import { readTextLimited, safeFetch } from "./ssrf.server";
 import { fetchXPost, xPostId } from "./x-post.server";
 
@@ -138,13 +138,7 @@ async function getLinkMetadata(url: URL): Promise<Metadata> {
 		const $ = loadPage(await readTextLimited(res, MAX_HTML_BYTES));
 		if (!$) return fallbackMetadata(url);
 		// Prefer the og: tags, fall back to the plain HTML equivalents.
-		const meta = (selector: string) => clean($(selector).attr("content"));
-
-		const title = meta('meta[property="og:title"]') ?? clean($("title").text());
-		const description =
-			meta('meta[property="og:description"]') ??
-			meta('meta[name="description"]');
-		const rawImage = meta('meta[property="og:image"]');
+		const { title, description, image: rawImage } = previewTags($);
 
 		// Nothing useful found (for example a JS-only page): use the fallback.
 		if (!title && !description && !rawImage) {

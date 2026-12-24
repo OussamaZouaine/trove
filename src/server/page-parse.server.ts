@@ -21,6 +21,28 @@ function firstTags(html: string): string {
 // Real pages stay under a few dozen levels.
 const MAX_DEPTH = 500;
 
+// What a link card shows, as the page declares it. Some sites (MDN) write the
+// Open Graph tags with `name` instead of `property`, and inline SVGs have their
+// own <title> elements, so only the first one is the page's.
+export function previewTags($: cheerio.CheerioAPI) {
+	const meta = (...selectors: string[]) => {
+		for (const selector of selectors) {
+			const value = $(selector).attr("content")?.trim();
+			if (value) return value;
+		}
+		return null;
+	};
+	const og = (key: string) => [
+		`meta[property="og:${key}"]`,
+		`meta[name="og:${key}"]`,
+	];
+	return {
+		title: meta(...og("title")) ?? ($("title").first().text().trim() || null),
+		description: meta(...og("description"), 'meta[name="description"]'),
+		image: meta(...og("image")),
+	};
+}
+
 // Null when the page is too deep to read; callers treat it like any page with
 // nothing readable. Parsing is quick, so the check runs on the parsed tree.
 export function loadPage(html: string) {

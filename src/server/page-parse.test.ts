@@ -1,7 +1,17 @@
 // npx tsx --test src/server/page-parse.test.ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadPage } from "./page-parse.server.ts";
+import { loadPage, previewTags } from "./page-parse.server.ts";
+
+test("takes the page's title, not an icon's", () => {
+	const icons = "<svg><title>MDN</title></svg>";
+	const plain = loadPage(`<title>Page</title>${icons}`);
+	assert.equal(plain && previewTags(plain).title, "Page");
+	const named = loadPage(
+		`<meta name="og:title" content="Shared"><title>Page</title>${icons}`,
+	);
+	assert.equal(named && previewTags(named).title, "Shared");
+});
 
 test("reads a normal page and refuses a very deep one", () => {
 	assert.equal(loadPage("<title>ok</title>")?.("title").text(), "ok");
