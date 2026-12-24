@@ -39,7 +39,9 @@ function Player({
 	const router = useRouter();
 	const save = useServerFn(saveVideoPosition);
 	const frame = useRef<HTMLIFrameElement>(null);
-	const at = useRef({ time: 0, duration: 0 });
+	// `played`: until the video runs, the player reports time 0 even when it was
+	// asked to start further in, and saving that would erase the resume point.
+	const at = useRef({ time: startAt ?? 0, duration: 0, played: false });
 	// Fixed for this viewing: a refresh of the page's data must not change the
 	// `src`, which would restart the video.
 	const [src] = useState(
@@ -49,20 +51,20 @@ function Player({
 
 	useEffect(() => {
 		let saved: number | null | undefined;
+		let wrote = false;
 		const store = async () => {
-			const { time, duration } = at.current;
-			if (!duration) return false;
+			const { time, duration, played } = at.current;
+			if (!played || !duration) return;
 			const position = resumeAt(time, duration);
-			if (position === saved) return false;
-			saved = position;
+			if (position === saved) return;
 			try {
 				await save({
 					data: { id, position, duration: Math.round(duration) },
 				});
-				return true;
+				saved = position;
+				wrote = true;
 			} catch {
 				// Losing a resume point is not worth interrupting the video for.
-				return false;
 			}
 		};
 		const listen = (event: MessageEvent) => {
@@ -74,6 +76,8 @@ function Player({
 					at.current.time = info.currentTime;
 				}
 				if (info?.duration > 0) at.current.duration = info.duration;
+				// 1 is "playing".
+				if (info?.playerState === 1) at.current.played = true;
 			} catch {
 				// Not one of the player's JSON messages.
 			}
@@ -84,8 +88,9 @@ function Player({
 			window.removeEventListener("message", listen);
 			clearInterval(timer);
 			// Refresh so "Continue watching" and the next opening see it.
-			void store().then((changed) => {
-				if (changed) router.invalidate();
+			// `wrote`, not this last save: the timer may have stored it already.
+			void store().then(() => {
+				if (wrote) router.invalidate();
 			});
 		};
 	}, [id, save, router]);
