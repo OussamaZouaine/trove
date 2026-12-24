@@ -19,6 +19,9 @@ const MAX_LINKS = 50_000;
 // Each folder becomes a collection; links in later folders are kept, unfiled.
 const MAX_FOLDERS = 500;
 const MAX_TITLE = 500;
+// A real export has three or four "<" per link. A file packed with tags costs
+// seconds of the server even when read in one pass, so it is refused.
+const MAX_TAGS = 400_000;
 
 export type ParsedBookmark = {
 	url: string;
@@ -102,7 +105,13 @@ export function parseBookmarksHtml(html: string): ParseResult {
 
 	// Walk from one "<" to the next: a tag, then the text that follows it.
 	let next = html.indexOf("<");
+	let tags = 0;
 	while (next !== -1) {
+		if (++tags > MAX_TAGS) {
+			throw new UserError(
+				"That file is too large to read. Split it and import the parts.",
+			);
+		}
 		if (html.startsWith("<!--", next)) {
 			const end = html.indexOf("-->", next + 4);
 			next = end === -1 ? -1 : html.indexOf("<", end + 3);

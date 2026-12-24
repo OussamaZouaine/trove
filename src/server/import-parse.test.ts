@@ -61,10 +61,9 @@ test("keeps links whose text looks like something else", () => {
 // A file made to be slow or enormous must cost a moment, not the server.
 test("stays fast on hostile files and caps their size", () => {
 	const started = Date.now();
-	parseBookmarksHtml(
-		`${"<div>".repeat(1_000_000)}<a href="https://a.example/">x`,
-	);
-	parseBookmarksHtml("<dl>".repeat(500_000));
+	for (const tags of ["<div>".repeat(1_000_000), "<dl>".repeat(500_000)]) {
+		assert.throws(() => parseBookmarksHtml(tags), /too large/);
+	}
 	parseBookmarksHtml(`<a ${'x="'.repeat(100_000)}`);
 	parseBookmarksHtml("<a x ".repeat(200_000));
 	parseBookmarksHtml(`<a x="${"<a ".repeat(200_000)}`);
