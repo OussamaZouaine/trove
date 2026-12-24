@@ -11,7 +11,9 @@ import { Wordmark } from "#/components/trove-logo";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { SIGN_IN_ERRORS } from "#/lib/access";
 import { authClient } from "#/lib/auth-client";
+import { getSignInOptions } from "#/server/access";
 import { getSession } from "#/server/auth";
 
 // Where to go after signing in. It comes from the URL (`?redirect=/collections`),
@@ -24,6 +26,8 @@ const searchSchema = z.object({
 		.refine((path) => path.startsWith("/") && !path.startsWith("//"))
 		.optional()
 		.catch(undefined),
+	// Set by Better Auth when it refuses a Google sign-in.
+	error: z.string().optional().catch(undefined),
 });
 
 // CONCEPT: this route sits OUTSIDE the pathless `_app` layout, so it renders
@@ -35,15 +39,21 @@ export const Route = createFileRoute("/sign-in")({
 	beforeLoad: async ({ search }) => {
 		if (await getSession()) throw redirect({ to: search.redirect ?? "/" });
 	},
+	loader: () => getSignInOptions(),
 	component: SignInPage,
 });
 
 function SignInPage() {
 	const router = useRouter();
-	const { redirect: redirectTo } = Route.useSearch();
+	const { redirect: redirectTo, error: refusal } = Route.useSearch();
+	const { google } = Route.useLoaderData();
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
-	const [error, setError] = useState("");
+	const [error, setError] = useState(
+		refusal
+			? (SIGN_IN_ERRORS[refusal] ?? "Google sign-in failed. Try again.")
+			: "",
+	);
 	const [busy, setBusy] = useState(false);
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -72,6 +82,21 @@ function SignInPage() {
 		await router.navigate({ to: redirectTo ?? "/" });
 	}
 
+	// Leaves for Google and comes back to `callbackURL` (or `errorCallbackURL`).
+	async function signInWithGoogle() {
+		setError("");
+		setBusy(true);
+		const { error: failure } = await authClient.signIn.social({
+			provider: "google",
+			callbackURL: redirectTo ?? "/",
+			errorCallbackURL: "/sign-in",
+		});
+		if (failure) {
+			setError("Google sign-in failed. Try again.");
+			setBusy(false);
+		}
+	}
+
 	return (
 		<main className="flex min-h-screen bg-background">
 			<BrandPanel />
@@ -97,6 +122,20 @@ function SignInPage() {
 							Sign in to see everything you saved.
 						</p>
 					</div>
+					{google && (
+						<div className="flex flex-col gap-4">
+							<Button
+								type="button"
+								variant="outline"
+								disabled={busy}
+								onClick={signInWithGoogle}
+								className="h-11"
+							>
+								Continue with Google
+							</Button>
+							<p className="text-center text-sm text-muted-foreground">or</p>
+						</div>
+					)}
 					<form onSubmit={handleSubmit} className="flex flex-col gap-5">
 						<div className="flex flex-col gap-2">
 							<Label htmlFor="email">Email</Label>
