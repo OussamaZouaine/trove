@@ -55,8 +55,12 @@ function SignInPage() {
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState(
+		// `hasOwn`: the code comes from the URL, and a plain object also "has"
+		// keys like `constructor`.
 		refusal
-			? (SIGN_IN_ERRORS[refusal] ?? "Google sign-in failed. Try again.")
+			? Object.hasOwn(SIGN_IN_ERRORS, refusal)
+				? SIGN_IN_ERRORS[refusal]
+				: "Google sign-in failed. Try again."
 			: "",
 	);
 	const [busy, setBusy] = useState(false);
@@ -94,7 +98,10 @@ function SignInPage() {
 		const { error: failure } = await authClient.signIn.social({
 			provider: "google",
 			callbackURL: redirectTo ?? "/",
-			errorCallbackURL: "/sign-in",
+			// Keep the destination, so a second try still lands there.
+			errorCallbackURL: redirectTo
+				? `/sign-in?redirect=${encodeURIComponent(redirectTo)}`
+				: "/sign-in",
 		});
 		if (failure) {
 			setError("Google sign-in failed. Try again.");

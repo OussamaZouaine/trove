@@ -36,7 +36,15 @@ export const auth = betterAuth({
 
 	socialProviders:
 		googleId && googleSecret
-			? { google: { clientId: googleId, clientSecret: googleSecret } }
+			? {
+					google: {
+						clientId: googleId,
+						clientSecret: googleSecret,
+						// Always show the account chooser, so someone refused with one
+						// address can pick another.
+						prompt: "select_account",
+					},
+				}
 			: {},
 
 	databaseHooks: {
@@ -82,7 +90,7 @@ export const auth = betterAuth({
 	// everywhere (so what we test is what runs) and allows 5 tries per 5
 	// minutes on the two endpoints that take a password. Counters live in memory,
 	// which is fine for one server and resets on restart.
-	// The limit is per client IP (see `advanced.ipAddress` below).
+	// The limit is per client IP (see `advanced.ipAddress` above).
 	rateLimit: {
 		enabled: true,
 		customRules: {
