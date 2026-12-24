@@ -1,4 +1,4 @@
-import { Clock, ClockArrowDown, Ellipsis } from "lucide-react";
+import { Clock, ClockArrowDown, Ellipsis, Loader2 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
 import { MoveToCollection } from "#/components/move-to-collection";
@@ -29,7 +29,7 @@ export function BookmarkActions({
 }) {
 	const title = bookmark.title ?? bookmark.url;
 	const { allowed, busy, error, summarize } = useSummarize(bookmark.id);
-	const { add, remove } = useQueue();
+	const { add, remove, busy: queueing } = useQueue();
 	return (
 		<>
 			{/* Portaled: the card hides this component's wrapper at rest, which
@@ -64,11 +64,18 @@ export function BookmarkActions({
 						type="button"
 						variant="ghost"
 						className={menuRowClass}
+						disabled={queueing}
+						aria-busy={queueing}
 						onClick={() =>
 							bookmark.queuedAt ? remove(bookmark) : add(bookmark)
 						}
 					>
-						{bookmark.queuedAt ? (
+						{queueing ? (
+							<Loader2
+								className="animate-spin motion-reduce:animate-none"
+								aria-hidden="true"
+							/>
+						) : bookmark.queuedAt ? (
 							<ClockArrowDown aria-hidden="true" />
 						) : (
 							<Clock aria-hidden="true" />

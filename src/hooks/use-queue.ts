@@ -14,8 +14,11 @@ export function queueLabel(item: Item) {
 export function useQueue() {
 	const router = useRouter();
 	const queue = useServerFn(queueBookmark);
+	// Adding fetches the page for its length, which can take seconds.
+	const [busy, setBusy] = useState(false);
 
 	async function set(data: { id: number; on: boolean; at?: Date }) {
+		setBusy(true);
 		try {
 			await queue({ data });
 			// CONCEPT: `router.invalidate()` re-runs the loaders on screen, so the
@@ -25,24 +28,29 @@ export function useQueue() {
 		} catch (e) {
 			toast.error(e instanceof Error ? e.message : "That didn't work");
 			return false;
+		} finally {
+			setBusy(false);
 		}
 	}
 
 	return {
+		busy,
 		add: async (item: Item) => {
 			const ok = await set({ id: item.id, on: true });
 			if (ok) toast("Added to Later");
 			return ok;
 		},
 		// `done` says which word to use: finished it, or changed your mind.
-		remove: async (item: Item, done = false) => {
+		remove: async (item: Item, done = false, onUndone?: () => void) => {
 			const ok = await set({ id: item.id, on: false });
 			if (ok) {
 				toast(done ? "Done. Still in your library." : "Removed from Later", {
 					action: {
 						label: "Undo",
-						onClick: () =>
-							set({ id: item.id, on: true, at: item.queuedAt ?? undefined }),
+						onClick: async () => {
+							const at = item.queuedAt ?? undefined;
+							if (await set({ id: item.id, on: true, at })) onUndone?.();
+						},
 					},
 				});
 			}

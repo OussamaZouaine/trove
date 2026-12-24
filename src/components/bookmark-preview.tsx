@@ -97,7 +97,7 @@ function Body({
 		tags: string[] | null;
 	}>();
 	const { broken, imageProps } = useBrokenImage();
-	const { add, remove } = useQueue();
+	const { add, remove, busy: queueing } = useQueue();
 	// Its own copy, like the rest of the sheet (see `shown` above).
 	const [queued, setQueued] = useState(bookmark.queuedAt !== null);
 	const summary = fresh?.summary ?? bookmark.summary;
@@ -236,12 +236,25 @@ function Body({
 					variant="secondary"
 					aria-pressed={queued}
 					className="h-11 rounded-full"
+					disabled={queueing}
+					aria-busy={queueing}
 					onClick={async () => {
-						const ok = queued ? await remove(bookmark) : await add(bookmark);
+						const ok = queued
+							? await remove(bookmark, false, () => setQueued(true))
+							: await add(bookmark);
 						if (ok) setQueued(!queued);
 					}}
 				>
-					{queued ? <Check aria-hidden="true" /> : <Clock aria-hidden="true" />}
+					{queueing ? (
+						<Loader2
+							className="animate-spin motion-reduce:animate-none"
+							aria-hidden="true"
+						/>
+					) : queued ? (
+						<Check aria-hidden="true" />
+					) : (
+						<Clock aria-hidden="true" />
+					)}
 					{queued ? "In Later" : queueLabel(bookmark)}
 				</Button>
 				<div className="flex gap-2">
