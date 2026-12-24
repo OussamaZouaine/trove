@@ -12,6 +12,7 @@ import { and, asc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import { db } from "#/db/index.server";
 import { bookmarks, user } from "#/db/schema.server";
 import { AI_DAILY_LIMIT } from "#/lib/access";
+import { readSuggestions, stashPrompt } from "#/lib/stash";
 import { getAccess, takeAiCredit } from "./access.server";
 import { UserError } from "./errors";
 import { BROWSER_UA } from "./metadata.server";
@@ -298,6 +299,49 @@ export async function enrichOne(bookmark: Bookmark): Promise<EnrichOutcome> {
 	}
 	input.push({ type: "text", text: prompt });
 
+	const answer = await askGemini(
+		key,
+		model,
+		input,
+		{
+			type: "object",
+			properties: {
+				summary: { type: "string" },
+				tags: { type: "array", items: { type: "string" } },
+			},
+			required: ["summary", "tags"],
+		},
+		LLM_TIMEOUT_MS,
+	);
+	if (!answer.ok) return answer;
+	const parsed = parseModelJson(answer.text);
+	if (!parsed) {
+		return {
+			ok: false,
+			reason: "failed",
+			message: `Gemini returned no usable JSON: ${answer.text.slice(0, 200)}`,
+		};
+	}
+
+	const summary = cleanSummary(parsed.summary);
+	const tags = cleanTags(parsed.tags);
+	if (!summary) {
+		return { ok: false, reason: "failed", message: "Empty summary" };
+	}
+	return { ok: true, summary, tags };
+}
+
+// One stateless structured-output request. Also used to sort stashed tabs.
+async function askGemini(
+	key: string,
+	model: string,
+	input: Record<string, unknown>[],
+	schema: Record<string, unknown>,
+	timeoutMs: number,
+): Promise<
+	| { ok: true; text: string }
+	| { ok: false; reason: "rate_limit" | "failed"; message: string }
+> {
 	let res: Response;
 	try {
 		res = await fetch(GEMINI_ENDPOINT, {
@@ -312,25 +356,18 @@ export async function enrichOne(bookmark: Bookmark): Promise<EnrichOutcome> {
 			body: JSON.stringify({
 				model,
 				input,
-				// Structured output: the response must be a JSON object with
-				// exactly these two fields, so parsing is not a guess.
+				// Structured output: the response must be JSON of exactly this
+				// shape, so parsing is not a guess.
 				response_format: {
 					type: "text",
 					mime_type: "application/json",
-					schema: {
-						type: "object",
-						properties: {
-							summary: { type: "string" },
-							tags: { type: "array", items: { type: "string" } },
-						},
-						required: ["summary", "tags"],
-					},
+					schema,
 				},
 				// Stateless request that sends personal pages: do not store the
 				// interaction server-side (free tier keeps stored ones 1 day).
 				store: false,
 			}),
-			signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
+			signal: AbortSignal.timeout(timeoutMs),
 		});
 	} catch (error) {
 		return {
@@ -355,22 +392,56 @@ export async function enrichOne(bookmark: Bookmark): Promise<EnrichOutcome> {
 	const json = (await res.json().catch(() => null)) as {
 		steps?: { type?: string; content?: { type?: string; text?: string }[] }[];
 	} | null;
-	const text = extractOutputText(json);
-	const parsed = parseModelJson(text);
-	if (!parsed) {
-		return {
-			ok: false,
-			reason: "failed",
-			message: `Gemini returned no usable JSON: ${text.slice(0, 200)}`,
-		};
+	return { ok: true, text: extractOutputText(json) };
+}
+
+// Asks Gemini which collection each tab belongs in. Null means no suggestions:
+// AI is off for this account, out of credits, or the request failed. One stash
+// costs a friend one of their daily credits, however many tabs it has.
+export async function suggestCollections(
+	userId: string,
+	tabs: { url: string; title: string }[],
+	names: string[],
+): Promise<(string | undefined)[] | null> {
+	const key = process.env.GEMINI_API_KEY?.trim();
+	const access = await getAccess(userId);
+	if (!key || !access?.aiEnabled) return null;
+	if (
+		access.role !== "owner" &&
+		!(await takeAiCredit(userId, AI_DAILY_LIMIT))
+	) {
+		return null;
 	}
 
-	const summary = cleanSummary(parsed.summary);
-	const tags = cleanTags(parsed.tags);
-	if (!summary) {
-		return { ok: false, reason: "failed", message: "Empty summary" };
+	const answer = await askGemini(
+		key,
+		process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL,
+		[{ type: "text", text: stashPrompt(tabs, names) }],
+		{
+			type: "object",
+			properties: {
+				items: {
+					type: "array",
+					items: {
+						type: "object",
+						properties: {
+							tab: { type: "integer" },
+							collection: { type: "string" },
+						},
+						required: ["tab", "collection"],
+					},
+				},
+			},
+			required: ["items"],
+		},
+		// Someone is watching this one.
+		30_000,
+	);
+	if (!answer.ok) {
+		console.warn(`[stash] no suggestions: ${answer.message}`);
+		return null;
 	}
-	return { ok: true, summary, tags };
+	return readSuggestions(answer.text, tabs.length, names);
 }
 
 // Readable text of a normal page, using the same SSRF-safe fetcher and size

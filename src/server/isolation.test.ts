@@ -45,6 +45,7 @@ import { enrichForUser, enrichStats } from "./enrich.server";
 import { buildExport } from "./export.server";
 import { importBookmarksFile, previewBookmarksFile } from "./import.server";
 import { countQueue, listQueue, savePosition, setQueued } from "./queue.server";
+import { planStash } from "./stash.server";
 
 const { port } = new URL(process.env.DATABASE_URL ?? "postgres://x:1");
 assert.equal(port, "5433", "point DATABASE_URL at the throwaway db on 5433");
@@ -114,6 +115,9 @@ test("B reads nothing of A's", async () => {
 	assert.equal((await bookmarkStats(B, {})).library, 0);
 	assert.deepEqual(await listCollections(B), []);
 	assert.deepEqual(await listCollectionNames(B), []);
+	const plan = await planStash(B, [{ url: URL_A, title: "secret" }]);
+	assert.equal(plan.tabs[0].saved, false);
+	assert.deepEqual(plan.collections, []);
 	assert.equal(await findCollection(B, collectionA.id), null);
 	assert.equal((await buildExport(B)).count, 0);
 	assert.deepEqual(await listTokens(B), []);

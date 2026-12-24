@@ -27,6 +27,7 @@ import { Route as AppCollectionsIdRouteImport } from './routes/_app/collections.
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiExtensionCollectionsRouteImport } from './routes/api/extension/collections'
 import { Route as ApiExtensionSaveRouteImport } from './routes/api/extension/save'
+import { Route as ApiExtensionStashRouteImport } from './routes/api/extension/stash'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -117,6 +118,11 @@ const ApiExtensionSaveRoute = ApiExtensionSaveRouteImport.update({
   path: '/api/extension/save',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExtensionStashRoute = ApiExtensionStashRouteImport.update({
+  id: '/api/extension/stash',
+  path: '/api/extension/stash',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/extension/collections': typeof ApiExtensionCollectionsRoute
   '/api/extension/save': typeof ApiExtensionSaveRoute
+  '/api/extension/stash': typeof ApiExtensionStashRoute
   '/collections/': typeof AppCollectionsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -154,6 +161,7 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/extension/collections': typeof ApiExtensionCollectionsRoute
   '/api/extension/save': typeof ApiExtensionSaveRoute
+  '/api/extension/stash': typeof ApiExtensionStashRoute
   '/collections': typeof AppCollectionsIndexRoute
 }
 export interface FileRoutesById {
@@ -175,6 +183,7 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/extension/collections': typeof ApiExtensionCollectionsRoute
   '/api/extension/save': typeof ApiExtensionSaveRoute
+  '/api/extension/stash': typeof ApiExtensionStashRoute
   '/_app/collections/': typeof AppCollectionsIndexRoute
 }
 export interface FileRouteTypes {
@@ -196,6 +205,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/extension/collections'
     | '/api/extension/save'
+    | '/api/extension/stash'
     | '/collections/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -215,6 +225,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/extension/collections'
     | '/api/extension/save'
+    | '/api/extension/stash'
     | '/collections'
   id:
     | '__root__'
@@ -235,6 +246,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/extension/collections'
     | '/api/extension/save'
+    | '/api/extension/stash'
     | '/_app/collections/'
   fileRoutesById: FileRoutesById
 }
@@ -248,6 +260,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiExtensionCollectionsRoute: typeof ApiExtensionCollectionsRoute
   ApiExtensionSaveRoute: typeof ApiExtensionSaveRoute
+  ApiExtensionStashRoute: typeof ApiExtensionStashRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -378,6 +391,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiExtensionSaveRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/extension/stash': {
+      id: '/api/extension/stash'
+      path: '/api/extension/stash'
+      fullPath: '/api/extension/stash'
+      preLoaderRoute: typeof ApiExtensionStashRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -417,6 +437,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiExtensionCollectionsRoute: ApiExtensionCollectionsRoute,
   ApiExtensionSaveRoute: ApiExtensionSaveRoute,
+  ApiExtensionStashRoute: ApiExtensionStashRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

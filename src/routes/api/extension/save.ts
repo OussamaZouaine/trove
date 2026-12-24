@@ -39,6 +39,7 @@ export const Route = createFileRoute("/api/extension/save")({
 						token.userId,
 						input.url,
 						input.collectionId,
+						{ stash: (body as { stash?: unknown } | null)?.stash === true },
 					);
 					await touchToken(token.id);
 					return json({

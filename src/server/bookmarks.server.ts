@@ -272,9 +272,10 @@ export async function saveBookmark(
 	collectionId?: number,
 	// Off for the extension: its right-click save picks the last-used collection
 	// by itself, so it must not refile a link you already have.
-	{ moveExisting = false } = {},
+	// `stash`: one tab of a whole window, counted against its own, larger limit.
+	{ moveExisting = false, stash = false } = {},
 ): Promise<typeof bookmarks.$inferSelect & { moved?: boolean }> {
-	takeSlot("save", userId);
+	takeSlot(stash ? "stash" : "save", userId);
 	// Refuse localhost and private-network addresses up front (SSRF, see
 	// ssrf.server.ts). The error message is safe to show: it names no internals.
 	await assertPublicUrl(new URL(url));
