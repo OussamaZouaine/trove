@@ -53,6 +53,7 @@
   --destructive: #c2413b;
   --destructive-foreground: #ffffff;
   --ring: #0561c4; /* focus ring */
+  --edge: #1c1e23; /* outline and hard shadow of a key button */
 
   /* Trove extras */
   --brand: #0561c4; /* the single accent color */
@@ -112,6 +113,7 @@
   --destructive: #e5675f;
   --destructive-foreground: #141518;
   --ring: #57aaff;
+  --edge: #6d727d;
 
   --brand: #57aaff;
   --brand-soft: #1c2c42;
@@ -168,6 +170,37 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-edge: var(--edge);
+
+  /* The empty search scene. It plays once and stays under five seconds, so it
+     needs no pause button. */
+  --animate-peek-walk: peek-walk 4.8s cubic-bezier(0.6, 0, 0.3, 1) both;
+  --animate-peek-lift: peek-lift 1.2s ease-in-out both;
+
+  @keyframes peek-walk {
+    0%,
+    25% {
+      translate: -33.333% 0;
+    }
+    40%,
+    55% {
+      translate: 0 0;
+    }
+    70%,
+    85% {
+      translate: 33.333% 0;
+    }
+    100% {
+      translate: 0 0;
+    }
+  }
+  @keyframes peek-lift {
+    30%,
+    75% {
+      translate: 0 -28px;
+      rotate: -9deg;
+    }
+  }
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -225,6 +258,20 @@
   flex: var(--ratio) 1 calc(var(--tile) * var(--ratio));
   @media (width >= 40rem) {
     --tile: 210px;
+  }
+}
+
+/* A button that sits up like a key: it rises on hover and sinks into its own
+   shadow when pressed. `--key` colours the shadow. */
+@utility key {
+  box-shadow: 0 3px 0 var(--key, var(--edge));
+  &:hover {
+    translate: 0 -1px;
+    box-shadow: 0 4px 0 var(--key, var(--edge));
+  }
+  &:active {
+    translate: 0 3px;
+    box-shadow: 0 0 0 var(--key, var(--edge));
   }
 }
 
