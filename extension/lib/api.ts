@@ -146,6 +146,8 @@ export function saveBookmark(
 	token: string,
 	url: string,
 	collectionId?: number,
+	// One tab of a whole window, which the server limits separately.
+	stash?: boolean,
 ) {
 	return request<{ ok: true; bookmark: SavedBookmark }>(
 		baseUrl,
@@ -154,7 +156,26 @@ export function saveBookmark(
 		{
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ url, collectionId }),
+			body: JSON.stringify({ url, collectionId, stash }),
 		},
 	);
+}
+
+export type StashPlan = {
+	collections: Collection[];
+	/** False when the AI could not or may not suggest anything. */
+	suggested: boolean;
+	tabs: { savable: boolean; saved: boolean; collection: string | null }[];
+};
+
+export function planStash(
+	baseUrl: string,
+	token: string,
+	tabs: { url: string; title: string }[],
+) {
+	return request<StashPlan>(baseUrl, "/api/extension/stash", token, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ tabs }),
+	});
 }

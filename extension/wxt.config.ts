@@ -22,6 +22,9 @@ export default defineConfig({
 		description: "Save the page you are on to Trove, with its preview.",
 		// `contextMenus` adds the right-click item and shows no install warning.
 		permissions: ["storage", "activeTab", "contextMenus"],
+		// Asked for the first time "Stash tabs" is used, not at install: it reads
+		// every tab's address and title.
+		optional_permissions: ["tabs"],
 		// Opens the popup from the keyboard; Enter then saves.
 		commands: {
 			_execute_action: { suggested_key: { default: "Alt+Shift+K" } },

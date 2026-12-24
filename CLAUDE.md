@@ -60,7 +60,7 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 
 - Let go sets `bookmarks.archivedAt`, never deletes. **Every query that lists or counts bookmarks must skip archived rows.** Saving an archived URL restores it. "Delete all bookmarks" still deletes archived ones too.
 - The day comes from the browser (`ssr: false` route). Only Dig opens set `lastOpenedAt`; opens from the board aren't recorded, so don't claim "never opened".
-- Deferred: the extension's "Stash my tabs" (needs the `tabs` permission and a new signed version).
+- "Stash tabs" (extension 0.6.0) is built, see `extension/README.md`: `server/stash.server.ts` plans (what is saved, AI collection suggestions, `lib/stash.ts`), each tab saves through `/api/extension/save` with `stash: true`. AI suggestions need `GEMINI_API_KEY`, which is not set locally, so the Gemini path is untested.
 
 ## Later queue
 

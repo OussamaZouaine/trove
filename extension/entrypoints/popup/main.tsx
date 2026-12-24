@@ -57,6 +57,25 @@ async function openTrove() {
 	window.close();
 }
 
+// The review list needs a whole page; the popup closes as it opens.
+async function openStash() {
+	await browser.tabs.create({ url: browser.runtime.getURL("/stash.html") });
+	window.close();
+}
+
+function StashButton() {
+	return (
+		<Button
+			type="button"
+			variant="outline"
+			className="h-11 w-full font-bold"
+			onClick={() => void openStash()}
+		>
+			Stash all tabs…
+		</Button>
+	);
+}
+
 function domainOf(url: string) {
 	return URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : url;
 }
@@ -308,6 +327,7 @@ function Popup() {
 					<p className="text-sm text-muted-foreground">
 						Only web pages (http and https) can be saved.
 					</p>
+					<StashButton />
 				</Panel>
 			)}
 
@@ -414,6 +434,7 @@ function Popup() {
 							Save &amp; close tab
 							<Keys>Ctrl Enter</Keys>
 						</Button>
+						<StashButton />
 					</div>
 
 					<p
