@@ -64,7 +64,7 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 
 ## Later queue
 
-**Not deployed yet** (as of 2026-12-24): run `drizzle-kit push` on production (3 new `bookmarks` columns) before pushing the code; the local dev database needs it too. `/later` lists saves marked Watch/Read later (`bookmarks.queuedAt`; "Done" clears it, never deletes). Server in `server/queue.ts` + `queue.server.ts`, client in `hooks/use-queue.ts`, rows reuse `BookmarkRow` (`action` slot). Deferred: adding from the extension or the command palette.
+Live since 2026-12-24 (3 `bookmarks` columns pushed to production; an older local dev database needs `drizzle-kit push`). `/later` lists saves marked Watch/Read later (`bookmarks.queuedAt`; "Done" clears it, never deletes). Server in `server/queue.ts` + `queue.server.ts`, client in `hooks/use-queue.ts`, rows reuse `BookmarkRow` (`action` slot). Deferred: adding from the extension or the command palette.
 
 - `durationSeconds` is measured on first queueing (`server/measure.server.ts`: YouTube watch page, else word count; helpers in `lib/duration.ts`, `node --test src/lib/duration.test.ts`). Not yet checked from Railway, where YouTube may refuse; the player fills it on first play.
 - `VideoDialog` resumes from `positionSeconds`: it asks YouTube's iframe for its time over `postMessage` (no third-party script). It saves only after the player reports playing (before that it says time 0). Playback won't start in a hidden preview tab. Some videos refuse embedding (YouTube error 150) and only play on YouTube.
