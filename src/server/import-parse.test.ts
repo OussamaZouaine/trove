@@ -36,6 +36,28 @@ test("reads links, folders and junk from a browser export", () => {
 	});
 });
 
+test("keeps links whose text looks like something else", () => {
+	const { bookmarks, invalid } = parseBookmarksHtml(
+		[
+			'<A HREF="https://a.example/?a=1&region=us&copy=2&amp;s=3">amp</A>',
+			'<A HREF="https://b.example/#x<y">angle</A>',
+			"<A HREF=\"javascript:void('<a href=https://evil.example/>')\">let</A>",
+			'<!-- <A HREF="https://comment.example/">no</A> -->',
+			'<A TITLE=" href=https://wrong.example/" HREF="https://c.example/">c\0</A>',
+		].join("\n"),
+	);
+	assert.deepEqual(
+		bookmarks.map((b) => b.url),
+		[
+			"https://a.example/?a=1&region=us&copy=2&s=3",
+			"https://b.example/#x%3Cy",
+			"https://c.example/",
+		],
+	);
+	assert.equal(bookmarks[2].title, "c");
+	assert.equal(invalid, 1);
+});
+
 // A file made to be slow or enormous must cost a moment, not the server.
 test("stays fast on hostile files and caps their size", () => {
 	const started = Date.now();
@@ -44,6 +66,11 @@ test("stays fast on hostile files and caps their size", () => {
 	);
 	parseBookmarksHtml("<dl>".repeat(500_000));
 	parseBookmarksHtml(`<a ${'x="'.repeat(100_000)}`);
+	parseBookmarksHtml("<a x ".repeat(200_000));
+	parseBookmarksHtml(`<a x="${"<a ".repeat(200_000)}`);
+	// Thousands of tracking params on one link.
+	const utm = Array.from({ length: 30_000 }, (_, i) => `utm_${i}=1`).join("&");
+	parseBookmarksHtml(`<A HREF="https://g.example/?${utm}">t</A>`);
 	assert.ok(Date.now() - started < 5000);
 
 	const links = (n: number) =>

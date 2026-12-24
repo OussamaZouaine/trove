@@ -40,7 +40,7 @@ function ImportPage() {
 		setSummary(null);
 		try {
 			// `File.text()` reads the file in the browser; only its text is sent.
-			// The server does the parsing (it has cheerio, and never trusts the client).
+			// The server does the parsing: it never trusts the client.
 			setPreview(await runPreview({ data: { html: await file.text() } }));
 			setExcluded(new Set());
 		} catch (e) {

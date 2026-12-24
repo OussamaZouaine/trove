@@ -10,17 +10,14 @@
 //
 // This is a pure function (string in, array out, no database or network), which
 // keeps it easy to reason about and to test on its own.
-import { decodeHTML } from "entities";
+import { decodeHTML, decodeHTMLAttribute } from "entities";
 import { UserError } from "./errors";
-import { normalizeUrl } from "./url";
+import { MAX_URL, normalizeUrl } from "./url";
 
 // Far above a real library (a heavy one is ~20,000 links).
 const MAX_LINKS = 50_000;
 // Each folder becomes a collection; links in later folders are kept, unfiled.
 const MAX_FOLDERS = 500;
-// The database's unique index on URLs rejects very long ones, which would fail
-// the whole import.
-const MAX_URL = 2000;
 const MAX_TITLE = 500;
 
 export type ParsedBookmark = {
@@ -65,14 +62,30 @@ const BROWSER_FOLDERS = new Set([
 // Collection names are capped at 60 characters (see collections.ts).
 const MAX_FOLDER_NAME = 60;
 
-// One of the three tags that matter, with its attributes. Quoted values may
-// hold ">". The parts cannot match the same text two ways, so a broken tag
-// fails quickly instead of backtracking.
+// A tag at exactly this position (`y` = sticky). Quoted values may hold "<"
+// and ">" (bookmarklets do), so the whole tag is read and skipped. Names and
+// unquoted values may not, which keeps a broken tag from swallowing the tags
+// after it and the whole scan linear.
 const TAG =
-	/^(\/?)(a|h3|dl)((?:\s+[^\s=/>]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)\s*\/?>/i;
-const HREF = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+	/<(\/?)([a-z][a-z0-9]*)((?:\s+[^\s=/<>]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+))?)*)\s*\/?>/iy;
+// The attributes of such a tag one by one, so that "href=" written inside
+// another attribute's value is not taken for the link.
+const ATTRIBUTE =
+	/([^\s=/<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?/g;
 
-const text = (raw: string) => decodeHTML(raw).replace(/\s+/g, " ").trim();
+// Postgres refuses null characters.
+const text = (raw: string) =>
+	decodeHTML(raw).replaceAll("\0", "").replace(/\s+/g, " ").trim();
+
+// Attribute rules, not text rules: in "&region=" the "&reg" is not an entity.
+function hrefOf(attributes: string): string | null {
+	for (const [, name, double, single, bare] of attributes.matchAll(ATTRIBUTE)) {
+		if (name.toLowerCase() === "href") {
+			return decodeHTMLAttribute(double ?? single ?? bare ?? "").trim();
+		}
+	}
+	return null;
+}
 
 export function parseBookmarksHtml(html: string): ParseResult {
 	const seen = new Set<string>();
@@ -90,13 +103,19 @@ export function parseBookmarksHtml(html: string): ParseResult {
 	// Walk from one "<" to the next: a tag, then the text that follows it.
 	let next = html.indexOf("<");
 	while (next !== -1) {
-		const start = next + 1;
-		next = html.indexOf("<", start);
-		const piece = html.slice(start, next === -1 ? html.length : next);
-		const match = TAG.exec(piece);
+		if (html.startsWith("<!--", next)) {
+			const end = html.indexOf("-->", next + 4);
+			next = end === -1 ? -1 : html.indexOf("<", end + 3);
+			continue;
+		}
+		TAG.lastIndex = next;
+		const match = TAG.exec(html);
+		const end = match ? TAG.lastIndex : next + 1;
+		next = html.indexOf("<", end);
 		if (!match) continue;
-		const [tag, closing, name, attributes] = match;
-		const after = piece.slice(tag.length);
+		const [, closing, name, attributes] = match;
+		// Read only for the tags that have a title: slicing for every tag is waste.
+		const after = () => html.slice(end, next === -1 ? html.length : next);
 
 		if (name.toLowerCase() === "dl") {
 			if (closing) lists.pop();
@@ -108,20 +127,20 @@ export function parseBookmarksHtml(html: string): ParseResult {
 		}
 		if (closing) continue;
 		if (name.toLowerCase() === "h3") {
-			const title = text(after).slice(0, MAX_FOLDER_NAME);
+			const title = text(after()).slice(0, MAX_FOLDER_NAME);
 			heading =
 				title && !BROWSER_FOLDERS.has(title.toLowerCase()) ? title : null;
 			continue;
 		}
 
-		const href = HREF.exec(attributes);
-		if (!href) continue;
+		if (name.toLowerCase() !== "a") continue;
+		const raw = hrefOf(attributes);
+		if (raw === null) continue;
 		if (++found > MAX_LINKS) {
 			throw new UserError(
 				`That file has more than ${MAX_LINKS.toLocaleString("en-US")} links. Split it and import the parts.`,
 			);
 		}
-		const raw = decodeHTML(href[1] ?? href[2] ?? href[3] ?? "").trim();
 
 		// Same rule as `addBookmark`: only http(s) is accepted. Browsers export
 		// `javascript:` bookmarklets and `place:` queries too, and a saved
@@ -152,7 +171,7 @@ export function parseBookmarksHtml(html: string): ParseResult {
 		}
 		bookmarks.push({
 			url,
-			title: text(after).slice(0, MAX_TITLE) || null,
+			title: text(after()).slice(0, MAX_TITLE) || null,
 			folder,
 		});
 	}
