@@ -152,7 +152,7 @@ export const apiTokens = pgTable(
 // Ids are text (random strings the library makes), not serial numbers.
 // ---------------------------------------------------------------------------
 
-// A person who can sign in. Trove has exactly one.
+// A person who can sign in: the owner, plus the friends they invited.
 export const user = pgTable("user", {
 	id: text("id").primaryKey(),
 	name: text("name").notNull(),
@@ -164,7 +164,34 @@ export const user = pgTable("user", {
 		.defaultNow()
 		.$onUpdate(() => new Date())
 		.notNull(),
+	// The columns below are ours, not Better Auth's. They are deliberately not
+	// declared to the library (`additionalFields`), so its public update-user
+	// endpoint cannot write them. `server/access.server.ts` reads and writes them.
+	role: text("role").$type<"owner" | "member">().default("member").notNull(),
+	blocked: boolean("blocked").default(false).notNull(),
+	// Smart summaries spend the owner's Gemini key, so they start off.
+	aiEnabled: boolean("ai_enabled").default(false).notNull(),
+	lastSeenAt: timestamp("last_seen_at"),
 });
+
+// Email addresses that may create an account. The row is removed once they do.
+export const invites = pgTable("invites", {
+	email: text("email").primaryKey(),
+	createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Summaries a person asked for on one UTC day, for the daily limit.
+export const aiUsage = pgTable(
+	"ai_usage",
+	{
+		day: text("day").notNull(),
+		count: integer("count").notNull(),
+		userId: ownerId(),
+	},
+	(table) => [
+		uniqueIndex("ai_usage_user_id_day_unique").on(table.userId, table.day),
+	],
+);
 
 // One row per signed-in browser. The cookie holds `token`; deleting the row
 // signs that browser out. `cascade`: deleting a user deletes their sessions.

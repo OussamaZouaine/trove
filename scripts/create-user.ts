@@ -1,4 +1,4 @@
-// Creates the ONE Trove account, or resets its password. Run it yourself in a
+// Creates the owner's account, or resets its password. Run it yourself in a
 // terminal (it asks for the password, which never goes in a file or argument):
 //
 //   pnpm create-user
@@ -11,6 +11,7 @@
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 import { auth } from "#/lib/auth.server";
+import { getAccess, makeOwner } from "#/server/access.server";
 
 // Prompts. Typed lines are queued as they arrive, so it works the same whether
 // you type them or pipe them in (piped input can hit end-of-file before the
@@ -71,10 +72,13 @@ async function main() {
 	if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("That is not an email.");
 
 	const existing = await ctx.internalAdapter.findUserByEmail(email);
-	// One-account rule: another person's account blocks creating a second one.
+	// This script only ever touches the owner: friends join through an invite.
+	if (existing && (await getAccess(existing.user.id))?.role !== "owner") {
+		throw new Error("That account isn't the owner's. It signs in with Google.");
+	}
 	if (!existing && (await ctx.internalAdapter.countTotalUsers()) > 0) {
 		throw new Error(
-			"An account already exists for a different email. Trove has one account.",
+			"Accounts already exist. Only the first one is created here.",
 		);
 	}
 
@@ -102,6 +106,7 @@ async function main() {
 		{ email, name, emailVerified: true },
 		{ method: "admin" },
 	);
+	await makeOwner(user.id);
 	// The password lives on a separate "credential" account row, as a hash.
 	await ctx.internalAdapter.linkAccount({
 		userId: user.id,

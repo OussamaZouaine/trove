@@ -6,7 +6,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "#/db/index.server";
-import { apiTokens } from "#/db/schema.server";
+import { apiTokens, user } from "#/db/schema.server";
+import { markSeen } from "./access.server";
 import { UserError } from "./errors";
 
 const TOKEN_PREFIX = "trove_";
@@ -80,10 +81,15 @@ export async function authenticateToken(
 	if (!header?.startsWith("Bearer ")) return null;
 	const token = header.slice("Bearer ".length).trim();
 	if (!token.startsWith(TOKEN_PREFIX)) return null;
+	// The join makes blocking someone cut off their extension too.
 	const [row] = await db
 		.select({ id: apiTokens.id, userId: apiTokens.userId })
 		.from(apiTokens)
-		.where(eq(apiTokens.tokenHash, hashToken(token)));
+		.innerJoin(user, eq(user.id, apiTokens.userId))
+		.where(
+			and(eq(apiTokens.tokenHash, hashToken(token)), eq(user.blocked, false)),
+		);
+	if (row) await markSeen(row.userId);
 	return row ?? null;
 }
 

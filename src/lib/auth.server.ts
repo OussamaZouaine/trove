@@ -7,9 +7,16 @@
 // `routes/api/auth/$.tsx`) plus `auth.api.*` functions for server code.
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { db } from "#/db/index.server";
 import * as schema from "#/db/schema.server";
+import { getAccess, isInvited, removeInvite } from "#/server/access.server";
+
+const googleId = process.env.GOOGLE_CLIENT_ID?.trim();
+const googleSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+// Without both keys the app runs as before: password sign-in only.
+export const googleEnabled = Boolean(googleId && googleSecret);
 
 // Reads BETTER_AUTH_SECRET (signs cookies) and BETTER_AUTH_URL (the app's
 // public address) from the environment on its own.
@@ -21,11 +28,53 @@ export const auth = betterAuth({
 
 	emailAndPassword: {
 		enabled: true,
-		// Trove has exactly one user. With sign-up off, the public
-		// `/api/auth/sign-up/email` endpoint refuses everyone, so nobody can
-		// create a second account on a deployed copy. The one account is created
-		// by a script (see PLAN.md, Phase 6, step 4).
+		// Passwords are for the owner only: with sign-up off, the public
+		// `/api/auth/sign-up/email` endpoint refuses everyone. The owner's account
+		// comes from `pnpm create-user`; friends come in through Google.
 		disableSignUp: true,
+	},
+
+	socialProviders:
+		googleId && googleSecret
+			? { google: { clientId: googleId, clientSecret: googleSecret } }
+			: {},
+
+	databaseHooks: {
+		user: {
+			create: {
+				// THE gate on new accounts. `context` is only set for requests that
+				// came over HTTP; the operator script has none and passes. Google
+				// vouches for the address, so an unverified one is refused too.
+				before: async (newUser, context) => {
+					if (!context) return;
+					if (!newUser.emailVerified || !(await isInvited(newUser.email))) {
+						throw new APIError("FORBIDDEN", {
+							code: "not_invited",
+							message: "This account isn't invited",
+						});
+					}
+				},
+				after: async (newUser) => removeInvite(newUser.email),
+			},
+		},
+		session: {
+			create: {
+				before: async (newSession) => {
+					if ((await getAccess(newSession.userId))?.blocked) {
+						throw new APIError("FORBIDDEN", {
+							code: "blocked",
+							message: "This account is blocked",
+						});
+					}
+				},
+			},
+		},
+	},
+
+	// Behind Railway's proxy the visitor's address arrives in a header; without
+	// it everyone shares one rate-limit bucket.
+	advanced: {
+		ipAddress: { ipAddressHeaders: ["x-real-ip", "x-forwarded-for"] },
 	},
 
 	// Slows down password guessing. The library only limits in production by
@@ -33,9 +82,7 @@ export const auth = betterAuth({
 	// everywhere (so what we test is what runs) and allows 5 tries per 5
 	// minutes on the two endpoints that take a password. Counters live in memory,
 	// which is fine for one server and resets on restart.
-	// Deploy note: the limit is per client IP, and behind a reverse proxy the IP
-	// must come from a trusted header (see `advanced.ipAddress.trustedProxies` in
-	// the Better Auth docs), otherwise every visitor looks like the proxy.
+	// The limit is per client IP (see `advanced.ipAddress` below).
 	rateLimit: {
 		enabled: true,
 		customRules: {
