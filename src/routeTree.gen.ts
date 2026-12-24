@@ -19,6 +19,7 @@ import { Route as AppImportRouteImport } from './routes/_app/import'
 import { Route as AppLaterRouteImport } from './routes/_app/later'
 import { Route as AppLetGoRouteImport } from './routes/_app/let-go'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppTodayRouteImport } from './routes/_app/today'
 import { Route as ExtensionChromeDotzipRouteImport } from './routes/extension/chrome[.]zip'
 import { Route as ExtensionFirefoxDotxpiRouteImport } from './routes/extension/firefox[.]xpi'
 import { Route as ExtensionUpdatesDotjsonRouteImport } from './routes/extension/updates[.]json'
@@ -78,6 +79,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTodayRoute = AppTodayRouteImport.update({
+  id: '/today',
+  path: '/today',
+  getParentRoute: () => AppRoute,
+} as any)
 const ExtensionChromeDotzipRoute = ExtensionChromeDotzipRouteImport.update({
   id: '/extension/chrome.zip',
   path: '/extension/chrome.zip',
@@ -134,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/later': typeof AppLaterRoute
   '/let-go': typeof AppLetGoRoute
   '/settings': typeof AppSettingsRoute
+  '/today': typeof AppTodayRoute
   '/extension/chrome.zip': typeof ExtensionChromeDotzipRoute
   '/extension/firefox.xpi': typeof ExtensionFirefoxDotxpiRoute
   '/extension/updates.json': typeof ExtensionUpdatesDotjsonRoute
@@ -153,6 +160,7 @@ export interface FileRoutesByTo {
   '/later': typeof AppLaterRoute
   '/let-go': typeof AppLetGoRoute
   '/settings': typeof AppSettingsRoute
+  '/today': typeof AppTodayRoute
   '/extension/chrome.zip': typeof ExtensionChromeDotzipRoute
   '/extension/firefox.xpi': typeof ExtensionFirefoxDotxpiRoute
   '/extension/updates.json': typeof ExtensionUpdatesDotjsonRoute
@@ -175,6 +183,7 @@ export interface FileRoutesById {
   '/_app/later': typeof AppLaterRoute
   '/_app/let-go': typeof AppLetGoRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/today': typeof AppTodayRoute
   '/extension/chrome.zip': typeof ExtensionChromeDotzipRoute
   '/extension/firefox.xpi': typeof ExtensionFirefoxDotxpiRoute
   '/extension/updates.json': typeof ExtensionUpdatesDotjsonRoute
@@ -198,6 +207,7 @@ export interface FileRouteTypes {
     | '/later'
     | '/let-go'
     | '/settings'
+    | '/today'
     | '/extension/chrome.zip'
     | '/extension/firefox.xpi'
     | '/extension/updates.json'
@@ -217,6 +227,7 @@ export interface FileRouteTypes {
     | '/later'
     | '/let-go'
     | '/settings'
+    | '/today'
     | '/extension/chrome.zip'
     | '/extension/firefox.xpi'
     | '/extension/updates.json'
@@ -238,6 +249,7 @@ export interface FileRouteTypes {
     | '/_app/later'
     | '/_app/let-go'
     | '/_app/settings'
+    | '/_app/today'
     | '/extension/chrome.zip'
     | '/extension/firefox.xpi'
     | '/extension/updates.json'
@@ -335,6 +347,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/today': {
+      id: '/_app/today'
+      path: '/today'
+      fullPath: '/today'
+      preLoaderRoute: typeof AppTodayRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/extension/chrome.zip': {
       id: '/extension/chrome.zip'
       path: '/extension/chrome.zip'
@@ -408,6 +427,7 @@ interface AppRouteChildren {
   AppLaterRoute: typeof AppLaterRoute
   AppLetGoRoute: typeof AppLetGoRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppTodayRoute: typeof AppTodayRoute
   AppIndexRoute: typeof AppIndexRoute
   AppCollectionsIdRoute: typeof AppCollectionsIdRoute
   AppCollectionsIndexRoute: typeof AppCollectionsIndexRoute
@@ -420,6 +440,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppLaterRoute: AppLaterRoute,
   AppLetGoRoute: AppLetGoRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppTodayRoute: AppTodayRoute,
   AppIndexRoute: AppIndexRoute,
   AppCollectionsIdRoute: AppCollectionsIdRoute,
   AppCollectionsIndexRoute: AppCollectionsIndexRoute,

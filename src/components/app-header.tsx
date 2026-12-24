@@ -76,6 +76,7 @@ function Crumbs() {
 	else if (pathname === "/collections") crumbs = [{ label: "Collections" }];
 	else if (pathname === "/import") crumbs = [{ label: "Import" }];
 	else if (pathname === "/settings") crumbs = [{ label: "Settings" }];
+	else if (pathname === "/today") crumbs = [{ label: "Today" }];
 	else if (pathname === "/later") crumbs = [{ label: "Later" }];
 	else if (pathname === "/dig") crumbs = [{ label: "Daily dig" }];
 	else if (pathname === "/let-go") crumbs = [{ label: "Let go" }];

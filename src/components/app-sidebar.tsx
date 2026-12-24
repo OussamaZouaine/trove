@@ -12,6 +12,7 @@ import {
 	GearSticker,
 	GemSticker,
 	HomeSticker,
+	NewsSticker,
 	SearchSticker,
 	StarSticker,
 } from "#/components/stickers";
@@ -136,6 +137,17 @@ export function AppSidebar({
 					<SidebarGroupLabel className={labelClass}>Library</SidebarGroupLabel>
 					<SidebarGroupContent>
 						<SidebarMenu>
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									tooltip="Today"
+									className={itemClass}
+									isActive={pathname === "/today"}
+									render={<Link to="/today" onClick={closeOnMobile} />}
+								>
+									<NewsSticker />
+									<span>Today</span>
+								</SidebarMenuButton>
+							</SidebarMenuItem>
 							<SidebarMenuItem>
 								<SidebarMenuButton
 									tooltip="All saved"

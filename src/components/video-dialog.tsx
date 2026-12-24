@@ -40,7 +40,7 @@ function Player({
 	startAt,
 	big,
 }: {
-	id: number;
+	id?: number;
 	embedUrl: string;
 	title: string;
 	startAt: number | null;
@@ -74,7 +74,7 @@ function Player({
 		let wrote = false;
 		const store = async () => {
 			const { time, duration, played } = at.current;
-			if (!played || !duration) return;
+			if (id === undefined || !played || !duration) return;
 			const position = resumeAt(time, duration);
 			if (position === saved) return;
 			try {
@@ -202,7 +202,11 @@ function Player({
 			allowFullScreen
 			onLoad={() =>
 				frame.current?.contentWindow?.postMessage(
-					JSON.stringify({ event: "listening", id, channel: "widget" }),
+					JSON.stringify({
+						event: "listening",
+						id: id ?? 0,
+						channel: "widget",
+					}),
 					PLAYER_ORIGIN,
 				)
 			}
@@ -232,8 +236,9 @@ export function VideoDialog({
 	channel,
 	children,
 }: {
-	// The bookmark, to remember where it was left.
-	id: number;
+	// The bookmark, to remember where it was left. A video that is not saved
+	// (from a followed channel) has none and always starts at the beginning.
+	id?: number;
 	startAt: number | null;
 	embedUrl: string;
 	// The original watch URL, for the "Open on YouTube" link.

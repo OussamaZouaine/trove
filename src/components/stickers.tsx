@@ -261,6 +261,16 @@ export function GemSticker(props: StickerProps) {
 	);
 }
 
+export function NewsSticker(props: StickerProps) {
+	return (
+		<Sticker {...props}>
+			<path fill="#ffb443" d="M9 12h38v38a6 6 0 0 1-6 6H15a6 6 0 0 1-6-6z" />
+			<path fill="#ff6b57" d="M47 24h8v26a6 6 0 0 1-12 0z" />
+			<path fill="none" strokeWidth="5" d="M17 24h22M17 34h22M17 44h12" />
+		</Sticker>
+	);
+}
+
 export function ClockSticker(props: StickerProps) {
 	return (
 		<Sticker {...props}>
