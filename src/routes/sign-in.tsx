@@ -52,8 +52,6 @@ function SignInPage() {
 	const router = useRouter();
 	const { redirect: redirectTo, error: refusal } = Route.useSearch();
 	const { google } = Route.useLoaderData();
-	const [email, setEmail] = useState("");
-	const [password, setPassword] = useState("");
 	const [error, setError] = useState(
 		// `hasOwn`: the code comes from the URL, and a plain object also "has"
 		// keys like `constructor`.
@@ -79,10 +77,14 @@ function SignInPage() {
 		event.preventDefault();
 		setError("");
 		setBusy(true);
+		// Read the form itself, not React state: after a full page load (sign out
+		// does one) the browser can autofill before React is running, so state
+		// would stay empty behind filled-looking boxes.
+		const fields = new FormData(event.currentTarget);
 		// Better Auth's client returns `{ data, error }` instead of throwing.
 		const { error: failure } = await authClient.signIn.email({
-			email,
-			password,
+			email: String(fields.get("email")),
+			password: String(fields.get("password")),
 		});
 		if (failure) {
 			// One message for "no such email" and "wrong password", on purpose: it
@@ -158,19 +160,24 @@ function SignInPage() {
 							</div>
 						</div>
 					)}
-					<form onSubmit={handleSubmit} className="flex flex-col gap-5">
+					{/* `post`: a press before React is running submits natively, and
+					    the default GET would put the password in the URL. */}
+					<form
+						method="post"
+						onSubmit={handleSubmit}
+						className="flex flex-col gap-5"
+					>
 						<div className="flex flex-col gap-2">
 							<Label htmlFor="email">Email</Label>
 							<Input
 								id="email"
+								name="email"
 								type="email"
 								autoComplete="email"
 								placeholder="you@example.com"
 								required
 								// Focus the first field: signing in is the only thing to do here.
 								autoFocus
-								value={email}
-								onChange={(e) => setEmail(e.target.value)}
 								className="h-12 px-5"
 							/>
 						</div>
@@ -178,11 +185,10 @@ function SignInPage() {
 							<Label htmlFor="password">Password</Label>
 							<Input
 								id="password"
+								name="password"
 								type="password"
 								autoComplete="current-password"
 								required
-								value={password}
-								onChange={(e) => setPassword(e.target.value)}
 								className="h-12 px-5"
 							/>
 						</div>
