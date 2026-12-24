@@ -78,6 +78,7 @@ function Crumbs() {
 	else if (pathname === "/settings") crumbs = [{ label: "Settings" }];
 	else if (pathname === "/dig") crumbs = [{ label: "Daily dig" }];
 	else if (pathname === "/let-go") crumbs = [{ label: "Let go" }];
+	else if (pathname === "/admin") crumbs = [{ label: "Admin" }];
 
 	return (
 		// `min-w-0 flex-1` lets the breadcrumb take the free space and shrink, so a
@@ -158,6 +159,7 @@ function HeaderActions() {
 	// The board saves from its own field, so it only has the quiet door to
 	// today's dig.
 	if (pathname === "/") return <DigEntry />;
+	if (pathname === "/admin") return null;
 	return <NewBookmarkDialog />;
 }
 

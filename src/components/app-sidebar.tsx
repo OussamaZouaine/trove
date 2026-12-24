@@ -12,6 +12,7 @@ import {
 	GemSticker,
 	HomeSticker,
 	SearchSticker,
+	StarSticker,
 } from "#/components/stickers";
 import { TroveMark } from "#/components/trove-logo";
 import {
@@ -37,7 +38,7 @@ export type SidebarCollection = {
 	name: string;
 	color: string | null;
 };
-export type SidebarUser = { name: string; email: string };
+export type SidebarUser = { name: string; email: string; role: string };
 
 // Shared by every row: a big sticker that tilts on hover and stays tilted on a
 // white pill when current. The `!` beats the icon-rail padding the base
@@ -251,6 +252,19 @@ export function AppSidebar({
 
 			<SidebarFooter className="border-t border-sidebar-border/70">
 				<SidebarMenu>
+					{user.role === "owner" && (
+						<SidebarMenuItem>
+							<SidebarMenuButton
+								tooltip="Admin"
+								className={itemClass}
+								isActive={pathname === "/admin"}
+								render={<Link to="/admin" onClick={closeOnMobile} />}
+							>
+								<StarSticker />
+								<span>Admin</span>
+							</SidebarMenuButton>
+						</SidebarMenuItem>
+					)}
 					<SidebarMenuItem>
 						<SidebarMenuButton
 							tooltip="Settings"

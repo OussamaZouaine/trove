@@ -1,4 +1,8 @@
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import {
+	useNavigate,
+	useRouteContext,
+	useRouter,
+} from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Copy, ExternalLink, Eye, FolderInput } from "lucide-react";
 import {
@@ -22,6 +26,7 @@ import {
 	HomeSticker,
 	PaletteSticker,
 	SearchSticker,
+	StarSticker,
 	StickerCover,
 	TrashSticker,
 } from "#/components/stickers";
@@ -163,6 +168,10 @@ export function SearchCommand({
 }) {
 	const navigate = useNavigate();
 	const router = useRouter();
+	const owner = useRouteContext({
+		from: "/_app",
+		select: (context) => context.user.role === "owner",
+	});
 	const search = useServerFn(searchBookmarks);
 	const add = useServerFn(addBookmark);
 	const move = useServerFn(setBookmarkCollection);
@@ -362,7 +371,14 @@ export function SearchCommand({
 				];
 
 	const go = (
-		to: "/" | "/collections" | "/dig" | "/let-go" | "/import" | "/settings",
+		to:
+			| "/"
+			| "/collections"
+			| "/dig"
+			| "/let-go"
+			| "/import"
+			| "/admin"
+			| "/settings",
 		label: string,
 		icon: ReactNode,
 		keywords = "",
@@ -411,6 +427,9 @@ export function SearchCommand({
 		go("/dig", "Daily dig", <GemSticker className={sticker} />),
 		go("/let-go", "Let go", <BalloonSticker className={sticker} />, "archive"),
 		go("/import", "Import", <BoxSticker className={sticker} />, "upload"),
+		...(owner
+			? [go("/admin", "Admin", <StarSticker className={sticker} />, "people")]
+			: []),
 		go(
 			"/settings",
 			"Settings",

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppDigRouteImport } from './routes/_app/dig'
 import { Route as AppImportRouteImport } from './routes/_app/import'
 import { Route as AppLetGoRouteImport } from './routes/_app/let-go'
@@ -37,6 +38,11 @@ const SignInRoute = SignInRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminRoute = AppAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDigRoute = AppDigRouteImport.update({
@@ -103,6 +109,7 @@ const ApiExtensionSaveRoute = ApiExtensionSaveRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/sign-in': typeof SignInRoute
+  '/admin': typeof AppAdminRoute
   '/dig': typeof AppDigRoute
   '/import': typeof AppImportRoute
   '/let-go': typeof AppLetGoRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
+  '/admin': typeof AppAdminRoute
   '/dig': typeof AppDigRoute
   '/import': typeof AppImportRoute
   '/let-go': typeof AppLetGoRoute
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/sign-in': typeof SignInRoute
+  '/_app/admin': typeof AppAdminRoute
   '/_app/dig': typeof AppDigRoute
   '/_app/import': typeof AppImportRoute
   '/_app/let-go': typeof AppLetGoRoute
@@ -155,6 +164,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/sign-in'
+    | '/admin'
     | '/dig'
     | '/import'
     | '/let-go'
@@ -170,6 +180,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sign-in'
+    | '/admin'
     | '/dig'
     | '/import'
     | '/let-go'
@@ -187,6 +198,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/sign-in'
+    | '/_app/admin'
     | '/_app/dig'
     | '/_app/import'
     | '/_app/let-go'
@@ -234,6 +246,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/admin': {
+      id: '/_app/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AppAdminRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/dig': {
@@ -324,6 +343,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAdminRoute: typeof AppAdminRoute
   AppDigRoute: typeof AppDigRoute
   AppImportRoute: typeof AppImportRoute
   AppLetGoRoute: typeof AppLetGoRoute
@@ -334,6 +354,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAdminRoute: AppAdminRoute,
   AppDigRoute: AppDigRoute,
   AppImportRoute: AppImportRoute,
   AppLetGoRoute: AppLetGoRoute,
