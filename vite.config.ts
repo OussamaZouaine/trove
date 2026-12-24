@@ -12,6 +12,8 @@ const config = defineConfig({
 		devtools(),
 		nitro({
 			rollupConfig: { external: [/^@sentry\//] },
+			// Runs at server start: sends due reminders.
+			plugins: ["./server-plugins/reminders.ts"],
 			// Sent with every response. The frame headers stop another site from
 			// showing Trove inside a hidden frame to steal clicks. Set here so they
 			// cover static files too.

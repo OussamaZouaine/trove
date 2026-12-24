@@ -179,7 +179,8 @@ export async function decideCard(
 				? { lastOpenedAt: now }
 				: action === "keep"
 					? { keptAt: now }
-					: { archivedAt: now },
+					: // A let-go save must not remind anyone if it is restored.
+						{ archivedAt: now, remindAt: null },
 		)
 		.where(ownBookmark(userId, id));
 	// Only cards of the hand count (a surprise card doesn't), and only once.

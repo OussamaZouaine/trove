@@ -53,6 +53,13 @@ import { buildExport } from "./export.server";
 import { listFollows, removeFollow } from "./feeds.server";
 import { importBookmarksFile, previewBookmarksFile } from "./import.server";
 import { countQueue, listQueue, savePosition, setQueued } from "./queue.server";
+import {
+	listReminders,
+	removeSubscription,
+	saveSubscription,
+	sendDueReminders,
+	setReminder,
+} from "./reminders.server";
 import { planStash } from "./stash.server";
 
 const { port } = new URL(process.env.DATABASE_URL ?? "postgres://x:1");
@@ -332,6 +339,38 @@ test("the Dig badge skips deleted cards", async () => {
 	} finally {
 		await dropUser(id);
 	}
+});
+
+test("reminders and devices belong to their owner", async () => {
+	const past = new Date(Date.now() - 1000);
+	await assert.rejects(setReminder(B, saved.id, past), NOPE);
+	await setReminder(A, saved.id, past);
+	assert.deepEqual(await listReminders(B), []);
+
+	const device = {
+		endpoint: `https://x.invalid/${run}`,
+		p256dh: "k",
+		auth: "a",
+	};
+	await saveSubscription(A, device);
+	await removeSubscription(B, device.endpoint);
+	await saveSubscription(B, {
+		...device,
+		endpoint: `https://y.invalid/${run}`,
+	});
+
+	const sent: string[] = [];
+	const send = async (to: { endpoint: string }) => {
+		sent.push(to.endpoint);
+	};
+	// A send that fails keeps the reminder for the next round.
+	await sendDueReminders(new Date(), async () => {
+		throw new Error("offline");
+	});
+	assert.equal((await listReminders(A)).length, 1);
+	await sendDueReminders(new Date(), send);
+	assert.deepEqual(sent, [device.endpoint]);
+	assert.deepEqual(await listReminders(A), []);
 });
 
 test("follows and editions belong to their owner", async () => {

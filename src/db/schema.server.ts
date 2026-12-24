@@ -97,6 +97,8 @@ export const bookmarks = pgTable(
 		durationSeconds: integer("duration_seconds"),
 		// Where a video was left, so it resumes there.
 		positionSeconds: integer("position_seconds"),
+		// When to send a reminder notification; cleared once it is sent.
+		remindAt: timestamp("remind_at"),
 		userId: ownerId(),
 	},
 	(table) => [
@@ -109,6 +111,25 @@ export const bookmarks = pgTable(
 			table.userId,
 			table.collectionId,
 		),
+		// The reminder timer looks for due rows every minute.
+		index("bookmarks_remind_at_idx").on(table.remindAt),
+	],
+);
+
+// A browser that gets reminder notifications (a Web Push subscription).
+export const pushSubscriptions = pgTable(
+	"push_subscriptions",
+	{
+		id: serial("id").primaryKey(),
+		endpoint: text("endpoint").notNull(),
+		// The browser's keys: the message is encrypted for it with these.
+		p256dh: text("p256dh").notNull(),
+		auth: text("auth").notNull(),
+		userId: ownerId(),
+	},
+	(table) => [
+		uniqueIndex("push_subscriptions_endpoint_unique").on(table.endpoint),
+		index("push_subscriptions_user_id_idx").on(table.userId),
 	],
 );
 

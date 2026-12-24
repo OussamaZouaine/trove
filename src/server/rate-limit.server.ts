@@ -18,6 +18,7 @@ const limits = {
 	follow: { max: 20, windowMs: 10 * 60_000 },
 	// A review and then the import itself are two calls.
 	import: { max: 10, windowMs: 10 * 60_000 },
+	testPush: { max: 5, windowMs: 60_000 },
 };
 
 const calls = new Map<string, number[]>();
