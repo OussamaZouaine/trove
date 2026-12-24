@@ -17,6 +17,7 @@ import { UserError } from "./errors";
 import { BROWSER_UA } from "./metadata.server";
 import { loadPage } from "./page-parse.server";
 import { readTextLimited, safeFetch } from "./ssrf.server";
+import { xPostId } from "./x-post.server";
 
 type Bookmark = typeof bookmarks.$inferSelect;
 
@@ -265,7 +266,11 @@ export async function enrichOne(bookmark: Bookmark): Promise<EnrichOutcome> {
 			.filter(Boolean)
 			.join("\n");
 	} else {
-		const excerpt = await fetchPageExcerpt(bookmark.url);
+		// An X page holds no post, only a "turn on JavaScript" notice: the
+		// stored title and description are the post.
+		const excerpt = xPostId(new URL(bookmark.url))
+			? ""
+			: await fetchPageExcerpt(bookmark.url);
 		const title = bookmark.title?.trim() ?? "";
 		const host = hostnameOf(bookmark.url);
 		// A fallback title equal to the hostname means scraping found nothing;

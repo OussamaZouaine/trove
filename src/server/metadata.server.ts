@@ -5,6 +5,7 @@
 // no endpoint. Keeping it separate keeps `bookmarks.ts` focused on the database.
 import { loadPage } from "./page-parse.server";
 import { readTextLimited, safeFetch } from "./ssrf.server";
+import { fetchXPost, xPostId } from "./x-post.server";
 
 export type Metadata = {
 	kind: "youtube" | "link";
@@ -35,6 +36,11 @@ export async function getMetadata(rawUrl: string): Promise<Metadata> {
 	const videoId = getYoutubeId(url);
 	if (videoId) {
 		return getYoutubeMetadata(url, videoId);
+	}
+	const postId = xPostId(url);
+	if (postId) {
+		const post = await fetchXPost(postId);
+		return { ...fallbackMetadata(url), ...post };
 	}
 	return getLinkMetadata(url);
 }
