@@ -7,13 +7,16 @@ import { CatchScene, EmptyState } from "#/components/scenes";
 import { Button, buttonVariants } from "#/components/ui/button";
 import { VideoDialog } from "#/components/video-dialog";
 import type { bookmarks } from "#/db/schema.server";
+import { useBrokenImage } from "#/hooks/use-broken-image";
 import { useQueue } from "#/hooks/use-queue";
+import { getDomain } from "#/lib/domain";
 import {
 	durationLabel,
 	fitsTime,
 	TIME_FILTERS,
 	type TimeFilter,
 } from "#/lib/duration";
+import { posterFor } from "#/lib/posters";
 import { getQueue } from "#/server/queue";
 
 type Bookmark = typeof bookmarks.$inferSelect;
@@ -167,6 +170,7 @@ function Started({
 	action: React.ReactNode;
 }) {
 	const title = item.title ?? item.url;
+	const { broken, imageProps } = useBrokenImage();
 	const left = secondsLeft(item);
 	const percent = item.durationSeconds
 		? ((item.positionSeconds ?? 0) / item.durationSeconds) * 100
@@ -187,12 +191,19 @@ function Started({
 					aria-label={`Resume video: ${title}`}
 					className="card-media group relative block aspect-video w-full overflow-hidden"
 				>
-					<img
-						src={item.image ?? undefined}
-						alt=""
-						referrerPolicy="no-referrer"
-						className="size-full object-cover"
-					/>
+					{item.image && !broken ? (
+						<img
+							src={item.image}
+							alt=""
+							referrerPolicy="no-referrer"
+							className="size-full object-cover"
+							{...imageProps}
+						/>
+					) : (
+						<span
+							className={`block size-full ${posterFor(getDomain(item.url))}`}
+						/>
+					)}
 					<span className="absolute inset-0 flex items-center justify-center bg-black/20">
 						<span className="flex size-12 items-center justify-center rounded-full bg-white text-brand shadow-md transition-transform group-hover:scale-110 motion-reduce:transform-none">
 							<Play
