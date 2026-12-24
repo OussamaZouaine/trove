@@ -23,20 +23,23 @@ export function withProtocol(raw: string): string {
 	return /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`;
 }
 
+// The database's unique index on URLs rejects very long ones.
+export const MAX_URL = 2000;
+
 // Returns a cleaned, canonical string for an already-validated http(s) URL.
 export function normalizeUrl(raw: string): string {
 	const url = new URL(raw.trim());
 
-	// Collect first, delete after: removing keys while iterating the live
-	// `searchParams` skips entries.
-	const toDelete: string[] = [];
-	for (const key of url.searchParams.keys()) {
-		if (key.toLowerCase().startsWith("utm_") || TRACKING_PARAMS.has(key)) {
-			toDelete.push(key);
-		}
-	}
-	for (const key of toDelete) {
-		url.searchParams.delete(key);
+	// Filter in one pass: each `searchParams.delete` rewrites the whole list, so
+	// a link with thousands of tracking params froze the server for a minute.
+	const all = [...url.searchParams];
+	const kept = all.filter(
+		([key]) =>
+			!key.toLowerCase().startsWith("utm_") && !TRACKING_PARAMS.has(key),
+	);
+	// Only rewrite when something goes, so other links keep their encoding.
+	if (kept.length < all.length) {
+		url.search = new URLSearchParams(kept).toString();
 	}
 
 	// `si` is YouTube's share-tracking id. We only strip it on YouTube hosts:

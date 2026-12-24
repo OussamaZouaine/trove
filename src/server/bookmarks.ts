@@ -21,7 +21,7 @@ import {
 	undoRemoveBookmark,
 } from "./bookmarks.server";
 import { guard, parseInput } from "./errors";
-import { normalizeUrl, withProtocol } from "./url";
+import { MAX_URL, normalizeUrl, withProtocol } from "./url";
 
 // Every server function here starts with `.middleware([authMiddleware])`: each
 // one is a public HTTP endpoint, so each must check the session itself (see
@@ -109,6 +109,9 @@ export const addBookmarkSchema = z.object({
 	url: z
 		.string()
 		.trim()
+		// Refused before any parsing. Looser than MAX_URL, because tracking params
+		// that are about to be stripped count here.
+		.max(MAX_URL * 4, "That link is too long")
 		// "github.com/foo" -> "https://github.com/foo" (see url.ts).
 		.transform(withProtocol)
 		.refine(
@@ -126,7 +129,8 @@ export const addBookmarkSchema = z.object({
 		// Runs only after the refine above passed, so `normalizeUrl` can assume
 		// a valid http(s) URL. The result is what gets saved (and compared for
 		// duplicates), so tracking params never reach the database.
-		.transform(normalizeUrl),
+		.transform(normalizeUrl)
+		.refine((url) => url.length <= MAX_URL, "That link is too long"),
 	// Save straight into this collection (the "New bookmark" button on a
 	// collection page). Left out = not in any collection.
 	collectionId: z.number().int().positive().optional(),
