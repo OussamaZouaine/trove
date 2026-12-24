@@ -4,3 +4,10 @@ packages:
 allowBuilds:
   esbuild: true
   lightningcss: true
+
+# Security fixes that the parents (cheerio, the devtools) do not ask for yet.
+# `src/server/import-parse.test.ts` checks the parsers still behave.
+overrides:
+  "parse5@<8.1.1": ^8.1.1
+  "ws@>=8.0.0 <8.23.0": ^8.23.0
+  "seroval@>=1.5.5 <1.6.11": ^1.6.11
