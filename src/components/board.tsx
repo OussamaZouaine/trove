@@ -1,12 +1,11 @@
 import { Link } from "@tanstack/react-router";
+import { Bookmark, Link2, type LucideIcon, Play } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AskBar } from "#/components/ask-bar";
+import { NoMatches } from "#/components/no-matches";
 import { PagedBookmarks } from "#/components/paged-bookmarks";
-import {
-	type ActiveFilter,
-	ActiveFilters,
-	TagFilter,
-} from "#/components/tag-filter";
+import { BookmarkSticker } from "#/components/stickers";
+import { FilterSummary, TagFilter } from "#/components/tag-filter";
 import type { BoardSearch } from "#/lib/board-search";
 import type {
 	getBookmarkStats,
@@ -70,33 +69,6 @@ export function Board({
 		setSearch((prev) => ({ ...prev, q: next || undefined }));
 	}
 
-	const active: ActiveFilter[] = [];
-	if (kind) {
-		const label = kind === "video" ? "Videos" : "Links";
-		active.push({
-			key: "kind",
-			label,
-			name: label,
-			onRemove: () => setSearch((prev) => ({ ...prev, kind: undefined })),
-		});
-	}
-	if (q) {
-		active.push({
-			key: "q",
-			label: `"${q}"`,
-			name: `search for ${q}`,
-			onRemove: () => setQuery(""),
-		});
-	}
-	for (const tag of selected) {
-		active.push({
-			key: `tag:${tag}`,
-			label: `#${tag}`,
-			name: `tag ${tag}`,
-			onRemove: () => toggleTag(tag),
-		});
-	}
-
 	return (
 		<div className="flex flex-col gap-6 lg:gap-8">
 			<header className="flex flex-col gap-4">
@@ -126,38 +98,66 @@ export function Board({
 							setSearch((prev) => ({ ...prev, view: next }))
 						}
 						filters={
-							<nav aria-label="Filter by type" className="flex gap-1">
-								<FilterPill kind={undefined} count={stats.total}>
+							<nav
+								aria-label="Filter by type"
+								className="flex gap-1 rounded-full bg-muted p-1"
+							>
+								<FilterPill
+									kind={undefined}
+									icon={Bookmark}
+									count={stats.total}
+								>
 									All
 								</FilterPill>
-								<FilterPill kind="video" count={stats.videos}>
+								<FilterPill kind="video" icon={Play} count={stats.videos}>
 									Videos
 								</FilterPill>
-								<FilterPill kind="link" count={stats.links}>
+								<FilterPill kind="link" icon={Link2} count={stats.links}>
 									Links
 								</FilterPill>
 							</nav>
 						}
-						below={
-							<>
-								{(tags.length > 0 || selected.length > 0) && (
-									<TagFilter
-										tags={tags}
-										selected={selected}
-										onToggle={toggleTag}
-									/>
-								)}
-								{filtered && (
-									<ActiveFilters
-										shown={firstPage.total}
-										total={stats.library}
-										filters={active}
-										onClear={clearFilters}
-									/>
-								)}
-							</>
+						tagRow={
+							(tags.length > 0 || selected.length > 0) && (
+								<TagFilter
+									tags={tags}
+									selected={selected}
+									onToggle={toggleTag}
+								/>
+							)
 						}
-						empty={filtered ? "No bookmarks match these filters." : empty}
+						summary={
+							filtered && (
+								<FilterSummary
+									shown={firstPage.total}
+									total={stats.library}
+									onClear={clearFilters}
+								/>
+							)
+						}
+						empty={
+							filtered ? (
+								<NoMatches
+									query={q}
+									kind={kind}
+									others={stats.total}
+									hasTags={selected.length > 0}
+									inCollection={collectionId !== undefined}
+									onShowOthers={() =>
+										setSearch((prev) => ({ ...prev, kind: undefined }))
+									}
+									onDropTags={() =>
+										setSearch((prev) => ({ ...prev, tags: undefined }))
+									}
+									onClearSearch={() => setQuery("")}
+								/>
+							) : (
+								<div className="flex flex-col items-center gap-4 py-12 text-center">
+									<BookmarkSticker className="size-16 -rotate-6" />
+									<p className="text-muted-foreground">{empty}</p>
+								</div>
+							)
+						}
 					/>
 				</section>
 			)}
@@ -176,14 +176,22 @@ export function Board({
 // it instead of setting it to undefined.
 function FilterPill({
 	kind,
+	icon: Icon,
 	count,
 	children,
 }: {
 	kind: "video" | "link" | undefined;
+	icon: LucideIcon;
 	// How many match the current search and tags, for this kind.
 	count: number;
 	children: ReactNode;
 }) {
+	const active =
+		kind === "video"
+			? "aria-[current=page]:bg-poster-butter aria-[current=page]:text-poster-ink"
+			: kind === "link"
+				? "aria-[current=page]:bg-poster-mint aria-[current=page]:text-poster-ink"
+				: "aria-[current=page]:bg-foreground aria-[current=page]:text-background";
 	return (
 		<Link
 			to="."
@@ -193,10 +201,14 @@ function FilterPill({
 			}}
 			replace
 			activeOptions={{ exact: true }}
-			className="inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold text-muted-foreground transition-[color,background-color,scale] duration-210 ease-release hover:bg-accent hover:text-accent-foreground active:scale-[0.96] aria-[current=page]:bg-foreground aria-[current=page]:text-background"
+			className={`group inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full pr-2 pl-3 text-sm font-semibold text-muted-foreground transition-[color,background-color,scale] duration-210 ease-release hover:text-foreground active:scale-[0.96] sm:flex-none ${active}`}
 		>
+			<Icon
+				aria-hidden="true"
+				className="hidden size-4 transition-[rotate,scale] duration-210 sm:block motion-safe:group-hover:-rotate-12 motion-safe:group-hover:scale-110"
+			/>
 			{children}
-			<span className="text-xs font-medium tabular-nums opacity-70">
+			<span className="min-w-6 rounded-full bg-card px-1.5 py-0.5 text-center text-xs font-bold text-foreground tabular-nums">
 				{count.toLocaleString("en-US")}
 			</span>
 		</Link>

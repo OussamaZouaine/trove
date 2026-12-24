@@ -5,7 +5,6 @@ import { type ReactNode, useEffect, useState } from "react";
 import { BookmarkPreview } from "#/components/bookmark-preview";
 import { BookmarkRow } from "#/components/bookmark-row";
 import { CollectionPicker } from "#/components/collection-picker";
-import { BookmarkSticker, SearchSticker } from "#/components/stickers";
 import { Button } from "#/components/ui/button";
 import { type View, ViewToggle } from "#/components/view-toggle";
 import { Wall } from "#/components/wall";
@@ -39,7 +38,8 @@ export function PagedBookmarks({
 	view,
 	onViewChange,
 	filters,
-	below,
+	tagRow,
+	summary,
 }: {
 	firstPage: Page;
 	filter: {
@@ -54,8 +54,10 @@ export function PagedBookmarks({
 	onViewChange: (next: View) => void;
 	// Optional left side of the toolbar (the board's type pills).
 	filters?: ReactNode;
-	// Optional full-width rows under the toolbar (tag chips, active filters).
-	below?: ReactNode;
+	// Optional second row of the toolbar (tag chips).
+	tagRow?: ReactNode;
+	// Optional line under the toolbar while filtering.
+	summary?: ReactNode;
 }) {
 	const loadPage = useServerFn(getBookmarks);
 
@@ -180,38 +182,42 @@ export function PagedBookmarks({
 		}
 	}
 
-	// One row on desktop: filters, then Select and the layout switch pushed right
-	// with `ml-auto`. On phones the filters take a row of their own.
-	const controls = (
-		<div className="flex flex-wrap items-center gap-x-2 gap-y-3 sm:gap-x-4">
-			{filters && <div className="w-full sm:w-auto">{filters}</div>}
-			<div className="ml-auto flex items-center gap-2">
-				{bookmarks.length > 0 && (
-					<Button
-						type="button"
-						variant={selecting ? "secondary" : "outline"}
-						className="h-11 rounded-full px-4"
-						// Icon-only on phones, so the toolbar fits one row.
-						aria-label={selecting ? "Cancel selection" : "Select bookmarks"}
-						onClick={() => {
-							setSelecting(!selecting);
-							setPicked(null);
-						}}
-					>
-						<CheckSquare aria-hidden="true" />
-						<span className="hidden sm:inline">
-							{selecting ? "Cancel selection" : "Select"}
-						</span>
-					</Button>
-				)}
-				<ViewToggle value={view} onChange={onViewChange} />
-			</div>
-		</div>
-	);
+	// One shelf: type and layout on top, tags below. On phones the type pills
+	// take a row of their own.
 	const toolbar = (
-		<div className="flex min-w-0 flex-col gap-3">
-			{controls}
-			{below}
+		<div className="flex min-w-0 flex-col gap-2">
+			<div className="card-surface min-w-0">
+				<div className="flex flex-wrap items-center gap-2">
+					{filters && <div className="w-full sm:w-auto">{filters}</div>}
+					<div className="ml-auto flex items-center gap-3">
+						{bookmarks.length > 0 && (
+							<Button
+								type="button"
+								variant="outline"
+								className={`h-11 px-4 font-semibold ${selecting ? "bg-poster-butter text-poster-ink hover:bg-poster-butter hover:text-poster-ink" : ""}`}
+								// Icon-only on phones, so the toolbar fits one row.
+								aria-label={selecting ? "Cancel selection" : "Select bookmarks"}
+								onClick={() => {
+									setSelecting(!selecting);
+									setPicked(null);
+								}}
+							>
+								<CheckSquare aria-hidden="true" />
+								<span className="hidden sm:inline">
+									{selecting ? "Cancel selection" : "Select"}
+								</span>
+							</Button>
+						)}
+						<ViewToggle value={view} onChange={onViewChange} />
+					</div>
+				</div>
+				{tagRow && (
+					<div className="mt-2 min-w-0 border-t-2 border-dashed pt-1">
+						{tagRow}
+					</div>
+				)}
+			</div>
+			{summary}
 		</div>
 	);
 
@@ -219,14 +225,7 @@ export function PagedBookmarks({
 		return (
 			<>
 				{toolbar}
-				<div className="flex flex-col items-center gap-4 py-12 text-center">
-					{filter.q || filter.tags || filter.kind ? (
-						<SearchSticker className="size-16 rotate-6" />
-					) : (
-						<BookmarkSticker className="size-16 -rotate-6" />
-					)}
-					<p className="text-muted-foreground">{empty}</p>
-				</div>
+				{empty}
 			</>
 		);
 	}

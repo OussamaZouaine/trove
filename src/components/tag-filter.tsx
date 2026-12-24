@@ -1,5 +1,4 @@
-import { ChevronDown, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import {
 	Command,
 	CommandEmpty,
@@ -13,6 +12,7 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "#/components/ui/popover";
+import { tagColor } from "#/lib/folder-colors";
 
 export type TagCount = { tag: string; count: number };
 
@@ -20,7 +20,7 @@ export type TagCount = { tag: string; count: number };
 const VISIBLE = 6;
 
 const chipClass =
-	"inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-[color,background-color,scale] duration-210 ease-release active:scale-[0.96]";
+	"inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-[background-color,rotate,scale] duration-210 ease-release motion-safe:hover:-rotate-2 motion-safe:hover:scale-[1.04] active:scale-[0.96]";
 
 // The board's tag row: the most used tags as toggle chips, plus a searchable
 // "More" list. `selected` lives in the URL; several tags narrow the results.
@@ -45,11 +45,11 @@ export function TagFilter({
 	const rest = others.slice(room);
 
 	return (
-		// One scrolling line on phones, wrapping from `sm`. The padding keeps
-		// focus rings from being clipped by the scroll box.
+		// One scrolling line on phones, wrapping from `sm`. The padding keeps the
+		// selected ring from being clipped by the scroll box.
 		<fieldset
 			aria-label="Filter by tag"
-			className="-m-1 flex min-w-0 gap-2 overflow-x-auto p-1 [scrollbar-width:none] sm:flex-wrap"
+			className="flex min-w-0 gap-2.5 overflow-x-auto p-1.5 [scrollbar-width:none] sm:flex-wrap"
 		>
 			{shown.map(({ tag, count }) => {
 				const on = selected.includes(tag);
@@ -59,13 +59,22 @@ export function TagFilter({
 						type="button"
 						aria-pressed={on}
 						onClick={() => onToggle(tag)}
+						style={{ "--tag": tagColor(tag) } as React.CSSProperties}
 						className={`${chipClass} ${
 							on
-								? "border-foreground bg-foreground text-background"
-								: "bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+								? "bg-(--tag) text-poster-ink ring-2 ring-foreground ring-offset-2 ring-offset-card"
+								: "bg-(--tag)/20 hover:bg-(--tag)/35"
 						}`}
 					>
-						<span className="max-w-40 truncate">#{tag}</span>
+						<span
+							aria-hidden="true"
+							className={
+								on ? "font-extrabold" : "size-2.5 rounded-full bg-(--tag)"
+							}
+						>
+							{on ? "✓" : null}
+						</span>
+						<span className="max-w-40 truncate">{tag}</span>
 						<span className="text-xs font-medium tabular-nums opacity-70">
 							{count.toLocaleString("en-US")}
 						</span>
@@ -78,7 +87,7 @@ export function TagFilter({
 						render={
 							<button
 								type="button"
-								className={`${chipClass} bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground`}
+								className={`${chipClass} border-2 border-dashed hover:bg-accent`}
 							>
 								More
 								<ChevronDown className="size-4" aria-hidden="true" />
@@ -113,48 +122,26 @@ export function TagFilter({
 	);
 }
 
-export type ActiveFilter = {
-	key: string;
-	label: ReactNode;
-	// Says what the button removes, for screen readers.
-	name: string;
-	onRemove: () => void;
-};
-
-// What is filtering the board right now, each removable, plus "Clear all".
-export function ActiveFilters({
+// How much the filters left, and the way back.
+export function FilterSummary({
 	shown,
 	total,
-	filters,
 	onClear,
 }: {
 	shown: number;
 	total: number;
-	filters: ActiveFilter[];
 	onClear: () => void;
 }) {
 	return (
-		<div className="flex flex-wrap items-center gap-2 text-sm">
+		<div className="flex items-center justify-between gap-3 px-2 text-sm">
 			<output className="text-muted-foreground">
 				Showing {shown.toLocaleString("en-US")} of{" "}
-				{total.toLocaleString("en-US")} for
+				{total.toLocaleString("en-US")}
 			</output>
-			{filters.map((filter) => (
-				<button
-					key={filter.key}
-					type="button"
-					onClick={filter.onRemove}
-					aria-label={`Remove filter: ${filter.name}`}
-					className="inline-flex h-11 max-w-full items-center gap-1.5 rounded-full bg-muted pr-2.5 pl-3.5 font-semibold transition-colors hover:bg-accent"
-				>
-					<span className="max-w-48 truncate">{filter.label}</span>
-					<X className="size-4 text-muted-foreground" aria-hidden="true" />
-				</button>
-			))}
 			<button
 				type="button"
 				onClick={onClear}
-				className="ml-auto h-11 rounded-full px-3 font-semibold text-brand hover:bg-accent"
+				className="h-11 rounded-full px-3 font-semibold text-brand hover:bg-accent"
 			>
 				Clear all
 			</button>
