@@ -44,6 +44,7 @@ import {
 import { enrichForUser, enrichStats } from "./enrich.server";
 import { buildExport } from "./export.server";
 import { importBookmarksFile, previewBookmarksFile } from "./import.server";
+import { countQueue, listQueue, setQueued } from "./queue.server";
 
 const { port } = new URL(process.env.DATABASE_URL ?? "postgres://x:1");
 assert.equal(port, "5433", "point DATABASE_URL at the throwaway db on 5433");
@@ -222,6 +223,25 @@ test("let go and undo belong to their owner", async () => {
 	await assert.rejects(undoRemoveBookmark(B, saved.id), /too late/);
 	await undoRemoveBookmark(A, saved.id);
 	assert.equal((await rowA()).userId, A);
+});
+
+test("the Later queue belongs to its owner", async () => {
+	await assert.rejects(setQueued(B, saved.id, true), NOPE);
+	assert.equal((await rowA()).queuedAt, null);
+
+	await setQueued(A, saved.id, true);
+	assert.equal(await countQueue(A), 1);
+	assert.equal(await countQueue(B), 0);
+	assert.deepEqual(await listQueue(B), []);
+	await assert.rejects(setQueued(B, saved.id, false), NOPE);
+	assert.equal((await listQueue(A))[0].id, saved.id);
+
+	// Let-go saves leave the queue without losing their place in it.
+	await decideCard(A, DAY, saved.id, "letgo");
+	assert.equal(await countQueue(A), 0);
+	await unarchive(A, saved.id);
+	await setQueued(A, saved.id, false);
+	assert.equal(await countQueue(A), 0);
 });
 
 test("tokens act as their owner only", async () => {

@@ -1,5 +1,7 @@
 import {
 	CalendarDays,
+	Check,
+	Clock,
 	ExternalLink,
 	Folder,
 	Globe,
@@ -20,6 +22,7 @@ import {
 } from "#/components/ui/sheet";
 import type { bookmarks } from "#/db/schema.server";
 import { useBrokenImage } from "#/hooks/use-broken-image";
+import { queueLabel, useQueue } from "#/hooks/use-queue";
 import { getDomain } from "#/lib/domain";
 import { posterFor } from "#/lib/posters";
 
@@ -94,6 +97,9 @@ function Body({
 		tags: string[] | null;
 	}>();
 	const { broken, imageProps } = useBrokenImage();
+	const { add, remove } = useQueue();
+	// Its own copy, like the rest of the sheet (see `shown` above).
+	const [queued, setQueued] = useState(bookmark.queuedAt !== null);
 	const summary = fresh?.summary ?? bookmark.summary;
 	const tags = fresh?.tags ?? bookmark.tags ?? [];
 	const video = bookmark.kind === "youtube";
@@ -225,6 +231,19 @@ function Body({
 						{error}
 					</p>
 				)}
+				<Button
+					type="button"
+					variant="secondary"
+					aria-pressed={queued}
+					className="h-11 rounded-full"
+					onClick={async () => {
+						const ok = queued ? await remove(bookmark) : await add(bookmark);
+						if (ok) setQueued(!queued);
+					}}
+				>
+					{queued ? <Check aria-hidden="true" /> : <Clock aria-hidden="true" />}
+					{queued ? "In Later" : queueLabel(bookmark)}
+				</Button>
 				<div className="flex gap-2">
 					<Button
 						render={

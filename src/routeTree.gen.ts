@@ -16,6 +16,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppDigRouteImport } from './routes/_app/dig'
 import { Route as AppImportRouteImport } from './routes/_app/import'
+import { Route as AppLaterRouteImport } from './routes/_app/later'
 import { Route as AppLetGoRouteImport } from './routes/_app/let-go'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as ExtensionChromeDotzipRouteImport } from './routes/extension/chrome[.]zip'
@@ -59,6 +60,11 @@ const AppDigRoute = AppDigRouteImport.update({
 const AppImportRoute = AppImportRouteImport.update({
   id: '/import',
   path: '/import',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLaterRoute = AppLaterRouteImport.update({
+  id: '/later',
+  path: '/later',
   getParentRoute: () => AppRoute,
 } as any)
 const AppLetGoRoute = AppLetGoRouteImport.update({
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AppAdminRoute
   '/dig': typeof AppDigRoute
   '/import': typeof AppImportRoute
+  '/later': typeof AppLaterRoute
   '/let-go': typeof AppLetGoRoute
   '/settings': typeof AppSettingsRoute
   '/extension/chrome.zip': typeof ExtensionChromeDotzipRoute
@@ -136,6 +143,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AppAdminRoute
   '/dig': typeof AppDigRoute
   '/import': typeof AppImportRoute
+  '/later': typeof AppLaterRoute
   '/let-go': typeof AppLetGoRoute
   '/settings': typeof AppSettingsRoute
   '/extension/chrome.zip': typeof ExtensionChromeDotzipRoute
@@ -156,6 +164,7 @@ export interface FileRoutesById {
   '/_app/admin': typeof AppAdminRoute
   '/_app/dig': typeof AppDigRoute
   '/_app/import': typeof AppImportRoute
+  '/_app/later': typeof AppLaterRoute
   '/_app/let-go': typeof AppLetGoRoute
   '/_app/settings': typeof AppSettingsRoute
   '/extension/chrome.zip': typeof ExtensionChromeDotzipRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/dig'
     | '/import'
+    | '/later'
     | '/let-go'
     | '/settings'
     | '/extension/chrome.zip'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/dig'
     | '/import'
+    | '/later'
     | '/let-go'
     | '/settings'
     | '/extension/chrome.zip'
@@ -213,6 +224,7 @@ export interface FileRouteTypes {
     | '/_app/admin'
     | '/_app/dig'
     | '/_app/import'
+    | '/_app/later'
     | '/_app/let-go'
     | '/_app/settings'
     | '/extension/chrome.zip'
@@ -287,6 +299,13 @@ declare module '@tanstack/react-router' {
       path: '/import'
       fullPath: '/import'
       preLoaderRoute: typeof AppImportRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/later': {
+      id: '/_app/later'
+      path: '/later'
+      fullPath: '/later'
+      preLoaderRoute: typeof AppLaterRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/let-go': {
@@ -366,6 +385,7 @@ interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppDigRoute: typeof AppDigRoute
   AppImportRoute: typeof AppImportRoute
+  AppLaterRoute: typeof AppLaterRoute
   AppLetGoRoute: typeof AppLetGoRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -377,6 +397,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppDigRoute: AppDigRoute,
   AppImportRoute: AppImportRoute,
+  AppLaterRoute: AppLaterRoute,
   AppLetGoRoute: AppLetGoRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,

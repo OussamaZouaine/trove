@@ -1,4 +1,4 @@
-import { Ellipsis } from "lucide-react";
+import { Clock, ClockArrowDown, Ellipsis } from "lucide-react";
 import { createPortal } from "react-dom";
 import { DeleteBookmarkButton } from "#/components/delete-bookmark-button";
 import { MoveToCollection } from "#/components/move-to-collection";
@@ -13,6 +13,7 @@ import {
 	PopoverTrigger,
 } from "#/components/ui/popover";
 import type { bookmarks } from "#/db/schema.server";
+import { queueLabel, useQueue } from "#/hooks/use-queue";
 
 type Bookmark = typeof bookmarks.$inferSelect;
 
@@ -28,6 +29,7 @@ export function BookmarkActions({
 }) {
 	const title = bookmark.title ?? bookmark.url;
 	const { allowed, busy, error, summarize } = useSummarize(bookmark.id);
+	const { add, remove } = useQueue();
 	return (
 		<>
 			{/* Portaled: the card hides this component's wrapper at rest, which
@@ -58,6 +60,21 @@ export function BookmarkActions({
 					<Ellipsis aria-hidden="true" />
 				</PopoverTrigger>
 				<PopoverContent align="end" className="w-60 gap-0.5 rounded-2xl p-1.5">
+					<Button
+						type="button"
+						variant="ghost"
+						className={menuRowClass}
+						onClick={() =>
+							bookmark.queuedAt ? remove(bookmark) : add(bookmark)
+						}
+					>
+						{bookmark.queuedAt ? (
+							<ClockArrowDown aria-hidden="true" />
+						) : (
+							<Clock aria-hidden="true" />
+						)}
+						{bookmark.queuedAt ? "Remove from Later" : queueLabel(bookmark)}
+					</Button>
 					{allowed && (
 						<SummarizeBookmarkButton
 							done={bookmark.enrichStatus === "done"}

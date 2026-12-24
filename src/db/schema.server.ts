@@ -89,6 +89,14 @@ export const bookmarks = pgTable(
 		// "Let go": hidden everywhere except the Let go page, never deleted. Every
 		// query that lists or counts bookmarks must skip rows that have this set.
 		archivedAt: timestamp("archived_at"),
+		// The "Later" queue: when it was added; null = not queued. "Done" clears
+		// it and leaves the bookmark in the library.
+		queuedAt: timestamp("queued_at"),
+		// How long it takes to watch or read, measured when first queued. Null =
+		// unknown (never queued, or the page gave nothing to measure).
+		durationSeconds: integer("duration_seconds"),
+		// Where a video was left, so it resumes there.
+		positionSeconds: integer("position_seconds"),
 		userId: ownerId(),
 	},
 	(table) => [

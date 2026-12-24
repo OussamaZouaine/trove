@@ -6,6 +6,7 @@ import { NewCollectionDialog } from "#/components/collection-dialog";
 import {
 	BalloonSticker,
 	BoxSticker,
+	ClockSticker,
 	FaceSticker,
 	FolderSticker,
 	GearSticker,
@@ -32,6 +33,7 @@ import {
 	useSidebar,
 } from "#/components/ui/sidebar";
 import { useDigWaiting } from "#/hooks/use-dig-waiting";
+import { useQueueCount } from "#/hooks/use-queue";
 
 export type SidebarCollection = {
 	id: number;
@@ -65,6 +67,7 @@ export function AppSidebar({
 	const { isMobile, setOpenMobile } = useSidebar();
 	const shortcut = useModKeyLabel();
 	const waiting = useDigWaiting();
+	const queued = useQueueCount();
 
 	// On phones, close the slide-over drawer after choosing a destination so the
 	// new page isn't hidden behind it. Opening search from the drawer closes it
@@ -142,6 +145,22 @@ export function AppSidebar({
 									<HomeSticker />
 									<span>All saved</span>
 								</SidebarMenuButton>
+							</SidebarMenuItem>
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									tooltip="Later"
+									className={itemClass}
+									isActive={pathname === "/later"}
+									render={<Link to="/later" onClick={closeOnMobile} />}
+								>
+									<ClockSticker />
+									<span>Later</span>
+								</SidebarMenuButton>
+								{queued > 0 && (
+									<SidebarMenuBadge className="top-2.5! right-2 rounded-full bg-muted font-extrabold">
+										{queued}
+									</SidebarMenuBadge>
+								)}
 							</SidebarMenuItem>
 							<SidebarMenuItem>
 								<SidebarMenuButton

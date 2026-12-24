@@ -261,6 +261,15 @@ export function GemSticker(props: StickerProps) {
 	);
 }
 
+export function ClockSticker(props: StickerProps) {
+	return (
+		<Sticker {...props}>
+			<circle fill="#10b981" cx="32" cy="33" r="24" />
+			<path fill="none" strokeWidth="5" d="M32 21v13l9 6" />
+		</Sticker>
+	);
+}
+
 export function TrashSticker(props: StickerProps) {
 	return (
 		<Sticker {...props}>

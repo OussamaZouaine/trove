@@ -62,6 +62,10 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 - The day comes from the browser (`ssr: false` route). Only Dig opens set `lastOpenedAt`; opens from the board aren't recorded, so don't claim "never opened".
 - Deferred: the extension's "Stash my tabs" (needs the `tabs` permission and a new signed version).
 
+## Later queue
+
+`/later` lists saves marked Watch/Read later (`bookmarks.queuedAt`; "Done" clears it, never deletes). Server in `server/queue.ts` + `queue.server.ts`, client in `hooks/use-queue.ts`, rows reuse `BookmarkRow` (`action` slot). Deferred: adding from the extension or the command palette.
+
 ## Multi-user plan
 
 `MULTI_USER_PLAN.md`. The data foundation is live, both migration steps applied (2026-12-23). Invites, Google sign-in, `/admin`, the per-user AI switch (30 summaries a day for friends), account deletion and `/privacy` went live 2026-12-24 (`migrations/multi-user/3-access.sql` applied). The new sign-in page and the security hardening went live 2026-12-24; the owner confirmed them (sign-in, saving, import review, extension save). Not yet tried live: a real Google sign-in (owner or invited friend), `/admin`. Update `src/routes/privacy.tsx` when stored or shared data changes; keep the Google app without a logo (a logo forces verification). Seen locally: opening `/settings` by its URL draws the sidebar over the dialog. `AI_KEYS_PLAN.md` is shelved.

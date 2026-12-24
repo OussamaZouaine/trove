@@ -1,4 +1,5 @@
 import { Check, Folder, Play } from "lucide-react";
+import type { ReactNode } from "react";
 import { BookmarkActions } from "#/components/bookmark-actions";
 import {
 	imageOutline,
@@ -24,8 +25,12 @@ export function BookmarkRow({
 	bookmark,
 	collectionName,
 	selection,
+	action,
 }: {
 	bookmark: Bookmark;
+	// An extra button before the menu (the Later page's "Done"). The thumbnail
+	// shrinks on phones to leave the title room.
+	action?: ReactNode;
 	// Present only while the board is in select mode (see PagedBookmarks).
 	selection?: Selection;
 	// Collection to show next to the site name.
@@ -111,7 +116,7 @@ export function BookmarkRow({
 							aria-label={`Play video: ${bookmark.title ?? bookmark.url}`}
 							className="shrink-0 rounded-lg"
 						>
-							<Thumb bookmark={bookmark} isVideo={isVideo} />
+							<Thumb bookmark={bookmark} isVideo={isVideo} narrow={!!action} />
 						</button>
 					</VideoDialog>
 					<a
@@ -132,7 +137,7 @@ export function BookmarkRow({
 					// is what makes the `truncate` / `line-clamp` classes inside work.
 					className="group flex min-w-0 flex-1 items-center gap-3 sm:gap-4"
 				>
-					<Thumb bookmark={bookmark} isVideo={isVideo} />
+					<Thumb bookmark={bookmark} isVideo={isVideo} narrow={!!action} />
 					{text}
 				</a>
 			)}
@@ -141,6 +146,7 @@ export function BookmarkRow({
 			<div className="hidden w-20 shrink-0 sm:flex">
 				<KindTag kind={isVideo ? "video" : "link"} />
 			</div>
+			{action}
 			<BookmarkActions
 				bookmark={bookmark}
 				className="bg-transparent text-muted-foreground"
@@ -169,9 +175,11 @@ export function BookmarkRow({
 function Thumb({
 	bookmark,
 	isVideo,
+	narrow,
 }: {
 	bookmark: Bookmark;
 	isVideo: boolean;
+	narrow: boolean;
 }) {
 	const { broken, imageProps } = useBrokenImage();
 	const showImage = bookmark.image && !broken;
@@ -181,7 +189,7 @@ function Thumb({
 
 	return (
 		<span
-			className={`relative flex aspect-video w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl sm:w-32 ${coverTint(getDomain(bookmark.url))}`}
+			className={`relative flex aspect-video ${narrow ? "w-20" : "w-24"} shrink-0 items-center justify-center overflow-hidden rounded-xl sm:w-32 ${coverTint(getDomain(bookmark.url))}`}
 		>
 			{showImage && isFavicon ? (
 				<img

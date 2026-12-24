@@ -21,6 +21,7 @@ import {
 	BalloonSticker,
 	BookmarkSticker,
 	BoxSticker,
+	ClockSticker,
 	FolderSticker,
 	GearSticker,
 	GemSticker,
@@ -376,6 +377,7 @@ export function SearchCommand({
 		to:
 			| "/"
 			| "/collections"
+			| "/later"
 			| "/dig"
 			| "/let-go"
 			| "/import"
@@ -425,6 +427,12 @@ export function SearchCommand({
 			"Collections",
 			<FolderSticker className={sticker} />,
 			"folders",
+		),
+		go(
+			"/later",
+			"Later",
+			<ClockSticker className={sticker} />,
+			"queue watch read",
 		),
 		go("/dig", "Daily dig", <GemSticker className={sticker} />),
 		go("/let-go", "Let go", <BalloonSticker className={sticker} />, "archive"),

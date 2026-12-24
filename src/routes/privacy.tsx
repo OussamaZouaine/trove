@@ -20,7 +20,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
 		title: "What is stored",
 		points: [
 			"Your name, email address and profile picture, from Google when you sign in with it, along with the sign-in tokens Google returns. Trove never sees your Google password and cannot read your email, files or contacts.",
-			"What you save: links, their titles, descriptions and preview pictures, your collections, summaries and tags, and what you chose in Daily dig.",
+			"What you save: links, their titles, descriptions and preview pictures, your collections, summaries and tags, what you chose in Daily dig, and what you marked to watch or read later.",
 			"For each signed-in browser: its IP address and browser name, to keep you signed in. Trove also notes when you last used it.",
 			"If you use the browser extension: the name you give each access token and when it was last used.",
 		],
