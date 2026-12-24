@@ -66,6 +66,9 @@ When you make a change, say briefly which TanStack concept it uses and why. Chec
 
 `/later` lists saves marked Watch/Read later (`bookmarks.queuedAt`; "Done" clears it, never deletes). Server in `server/queue.ts` + `queue.server.ts`, client in `hooks/use-queue.ts`, rows reuse `BookmarkRow` (`action` slot). Deferred: adding from the extension or the command palette.
 
+- `durationSeconds` is measured on first queueing (`server/measure.server.ts`: YouTube watch page, else word count; helpers in `lib/duration.ts`, `node --test src/lib/duration.test.ts`). Not yet checked from Railway, where YouTube may refuse; the player fills it on first play.
+- `VideoDialog` resumes from `positionSeconds`: it asks YouTube's iframe for its time over `postMessage` (no third-party script). Some videos refuse embedding (YouTube error 150) and only play on YouTube.
+
 ## Multi-user plan
 
 `MULTI_USER_PLAN.md`. The data foundation is live, both migration steps applied (2026-12-23). Invites, Google sign-in, `/admin`, the per-user AI switch (30 summaries a day for friends), account deletion and `/privacy` went live 2026-12-24 (`migrations/multi-user/3-access.sql` applied). The new sign-in page and the security hardening went live 2026-12-24; the owner confirmed them (sign-in, saving, import review, extension save). Not yet tried live: a real Google sign-in (owner or invited friend), `/admin`. Update `src/routes/privacy.tsx` when stored or shared data changes; keep the Google app without a logo (a logo forces verification). Seen locally: opening `/settings` by its URL draws the sidebar over the dialog. `AI_KEYS_PLAN.md` is shelved.

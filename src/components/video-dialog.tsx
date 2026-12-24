@@ -1,5 +1,7 @@
+import { useRouter } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { ExternalLink, X } from "lucide-react";
-import type { ReactElement } from "react";
+import { type ReactElement, useEffect, useRef, useState } from "react";
 import { Button } from "#/components/ui/button";
 import {
 	Dialog,
@@ -9,6 +11,104 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "#/components/ui/dialog";
+import { resumeAt } from "#/lib/duration";
+import { saveVideoPosition } from "#/server/queue";
+
+const PLAYER_ORIGIN = "https://www.youtube.com";
+// How often the position is written while the video plays, so closing the whole
+// tab loses little.
+const SAVE_EVERY_MS = 15_000;
+
+// The player, mounted only while the dialog is open. It follows where the video
+// is so it can resume there next time.
+//
+// YouTube's player reports its time through `postMessage` once asked to with a
+// "listening" message. That is what their iframe_api script does underneath;
+// doing it here keeps a third-party script out of our page.
+function Player({
+	id,
+	embedUrl,
+	title,
+	startAt,
+}: {
+	id: number;
+	embedUrl: string;
+	title: string;
+	startAt: number | null;
+}) {
+	const router = useRouter();
+	const save = useServerFn(saveVideoPosition);
+	const frame = useRef<HTMLIFrameElement>(null);
+	const at = useRef({ time: 0, duration: 0 });
+	// Fixed for this viewing: a refresh of the page's data must not change the
+	// `src`, which would restart the video.
+	const [src] = useState(
+		() =>
+			`${embedUrl}?autoplay=1&enablejsapi=1${startAt ? `&start=${startAt}` : ""}`,
+	);
+
+	useEffect(() => {
+		let saved: number | null | undefined;
+		const store = async () => {
+			const { time, duration } = at.current;
+			if (!duration) return false;
+			const position = resumeAt(time, duration);
+			if (position === saved) return false;
+			saved = position;
+			try {
+				await save({
+					data: { id, position, duration: Math.round(duration) },
+				});
+				return true;
+			} catch {
+				// Losing a resume point is not worth interrupting the video for.
+				return false;
+			}
+		};
+		const listen = (event: MessageEvent) => {
+			if (event.source !== frame.current?.contentWindow) return;
+			if (event.origin !== PLAYER_ORIGIN) return;
+			try {
+				const { info } = JSON.parse(event.data);
+				if (typeof info?.currentTime === "number") {
+					at.current.time = info.currentTime;
+				}
+				if (info?.duration > 0) at.current.duration = info.duration;
+			} catch {
+				// Not one of the player's JSON messages.
+			}
+		};
+		window.addEventListener("message", listen);
+		const timer = setInterval(store, SAVE_EVERY_MS);
+		return () => {
+			window.removeEventListener("message", listen);
+			clearInterval(timer);
+			// Refresh so "Continue watching" and the next opening see it.
+			void store().then((changed) => {
+				if (changed) router.invalidate();
+			});
+		};
+	}, [id, save, router]);
+
+	return (
+		<iframe
+			ref={frame}
+			// `autoplay=1`: opening the dialog was a click, which counts as the
+			// user gesture browsers require for autoplay.
+			src={src}
+			title={title}
+			className="aspect-video w-full bg-black"
+			allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+			allowFullScreen
+			onLoad={() =>
+				frame.current?.contentWindow?.postMessage(
+					JSON.stringify({ event: "listening", id, channel: "widget" }),
+					PLAYER_ORIGIN,
+				)
+			}
+		/>
+	);
+}
 
 // Plays a saved YouTube video in a modal (shadcn Dialog, UI SDK underneath)
 // instead of inside the card. `children` is whatever should open it: the card's
@@ -24,12 +124,17 @@ import {
 // stops the video. Many videos on one board stay cheap, which is the whole
 // point of an app that exists to stop tabs from eating RAM.
 export function VideoDialog({
+	id,
+	startAt,
 	embedUrl,
 	url,
 	title,
 	channel,
 	children,
 }: {
+	// The bookmark, to remember where it was left.
+	id: number;
+	startAt: number | null;
 	embedUrl: string;
 	// The original watch URL, for the "Open on YouTube" link.
 	url: string;
@@ -87,15 +192,7 @@ export function VideoDialog({
 						<X aria-hidden="true" />
 					</DialogClose>
 				</div>
-				<iframe
-					// `autoplay=1`: opening the dialog was a click, which counts as the
-					// user gesture browsers require for autoplay.
-					src={`${embedUrl}?autoplay=1`}
-					title={title}
-					className="aspect-video w-full bg-black"
-					allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-					allowFullScreen
-				/>
+				<Player id={id} embedUrl={embedUrl} title={title} startAt={startAt} />
 			</DialogContent>
 		</Dialog>
 	);

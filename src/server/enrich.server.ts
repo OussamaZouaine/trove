@@ -270,7 +270,7 @@ export async function enrichOne(bookmark: Bookmark): Promise<EnrichOutcome> {
 		// stored title and description are the post.
 		const excerpt = xPostId(new URL(bookmark.url))
 			? ""
-			: await fetchPageExcerpt(bookmark.url);
+			: (await fetchPageText(bookmark.url)).slice(0, MAX_EXCERPT_CHARS);
 		const title = bookmark.title?.trim() ?? "";
 		const host = hostnameOf(bookmark.url);
 		// A fallback title equal to the hostname means scraping found nothing;
@@ -376,7 +376,8 @@ export async function enrichOne(bookmark: Bookmark): Promise<EnrichOutcome> {
 // Readable text of a normal page, using the same SSRF-safe fetcher and size
 // cap as preview metadata. Best effort: any failure (paywall, timeout, PDF)
 // returns "" so enrichment can still fall back to the stored title/description.
-async function fetchPageExcerpt(url: string): Promise<string> {
+// Also used to estimate reading time (measure.server.ts).
+export async function fetchPageText(url: string): Promise<string> {
 	try {
 		const res = await safeFetch(new URL(url), {
 			headers: { "user-agent": BROWSER_UA, accept: "text/html" },
@@ -405,7 +406,7 @@ async function fetchPageExcerpt(url: string): Promise<string> {
 			if (text.length > 200) break;
 		}
 		if (!text) text = $.root().text().replace(/\s+/g, " ").trim();
-		return text.slice(0, MAX_EXCERPT_CHARS);
+		return text;
 	} catch {
 		return "";
 	}

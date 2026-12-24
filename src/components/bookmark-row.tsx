@@ -11,6 +11,7 @@ import { VideoDialog } from "#/components/video-dialog";
 import type { bookmarks } from "#/db/schema.server";
 import { useBrokenImage } from "#/hooks/use-broken-image";
 import { getDomain } from "#/lib/domain";
+import { durationLabel } from "#/lib/duration";
 
 type Bookmark = typeof bookmarks.$inferSelect;
 
@@ -56,6 +57,12 @@ export function BookmarkRow({
 				</span>
 			) : null}
 			<span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+				{bookmark.durationSeconds && (
+					<span className="shrink-0 font-bold text-foreground">
+						{durationLabel(bookmark.durationSeconds)}
+						{!isVideo && " read"}
+					</span>
+				)}
 				<span className="truncate">
 					{isVideo && bookmark.description
 						? `${bookmark.description} · youtube.com`
@@ -106,6 +113,8 @@ export function BookmarkRow({
 				// <button> inside an <a> is invalid HTML.
 				<>
 					<VideoDialog
+						id={bookmark.id}
+						startAt={bookmark.positionSeconds}
 						embedUrl={bookmark.embedUrl}
 						url={bookmark.url}
 						title={bookmark.title ?? "YouTube video"}

@@ -124,6 +124,8 @@ function WallTile({
 		>
 			{video ? (
 				<VideoDialog
+					id={bookmark.id}
+					startAt={bookmark.positionSeconds}
 					embedUrl={video}
 					url={bookmark.url}
 					title={title}

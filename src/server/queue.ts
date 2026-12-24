@@ -5,7 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "./auth";
 import { guard, parseInput } from "./errors";
-import { countQueue, listQueue, setQueued } from "./queue.server";
+import { countQueue, listQueue, savePosition, setQueued } from "./queue.server";
 
 export const getQueue = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
@@ -22,6 +22,25 @@ const queueSchema = z.object({
 	// Sent by Undo only.
 	at: z.date().optional(),
 });
+
+// Sent by the video player while it plays and when it closes.
+export const saveVideoPosition = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
+	.validator((input: unknown) =>
+		parseInput(
+			z.object({
+				id: z.number().int().positive(),
+				position: z.number().int().min(0).max(1_000_000).nullable(),
+				duration: z.number().int().min(1).max(1_000_000),
+			}),
+			input,
+		),
+	)
+	.handler(({ data, context }) =>
+		guard(() =>
+			savePosition(context.user.id, data.id, data.position, data.duration),
+		),
+	);
 
 export const queueBookmark = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])

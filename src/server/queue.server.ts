@@ -7,6 +7,7 @@ import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "#/db/index.server";
 import { bookmarks } from "#/db/schema.server";
 import { UserError } from "./errors";
+import { measure } from "./measure.server";
 
 // Let-go rows stay out, like everywhere else.
 function queued(userId: string) {
@@ -46,5 +47,34 @@ export async function setQueued(
 		.where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)))
 		.returning();
 	if (!row) throw new UserError("That bookmark no longer exists");
+
+	// Measured once, on the first time in the queue. It costs one page fetch,
+	// so saving a link stays as fast as before.
+	if (on && row.durationSeconds === null) {
+		const seconds = await measure(row);
+		if (seconds !== null) {
+			await db
+				.update(bookmarks)
+				.set({ durationSeconds: seconds })
+				.where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)));
+		}
+	}
 	return row;
+}
+
+// Where a video was left (null = from the start). The player also knows the
+// video's length, which fills the gap when `measure` could not.
+export async function savePosition(
+	userId: string,
+	id: number,
+	position: number | null,
+	duration: number,
+) {
+	await db
+		.update(bookmarks)
+		.set({
+			positionSeconds: position,
+			durationSeconds: sql`coalesce(${bookmarks.durationSeconds}, ${duration})`,
+		})
+		.where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)));
 }

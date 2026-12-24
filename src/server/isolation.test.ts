@@ -44,7 +44,7 @@ import {
 import { enrichForUser, enrichStats } from "./enrich.server";
 import { buildExport } from "./export.server";
 import { importBookmarksFile, previewBookmarksFile } from "./import.server";
-import { countQueue, listQueue, setQueued } from "./queue.server";
+import { countQueue, listQueue, savePosition, setQueued } from "./queue.server";
 
 const { port } = new URL(process.env.DATABASE_URL ?? "postgres://x:1");
 assert.equal(port, "5433", "point DATABASE_URL at the throwaway db on 5433");
@@ -235,6 +235,11 @@ test("the Later queue belongs to its owner", async () => {
 	assert.deepEqual(await listQueue(B), []);
 	await assert.rejects(setQueued(B, saved.id, false), NOPE);
 	assert.equal((await listQueue(A))[0].id, saved.id);
+
+	await savePosition(B, saved.id, 30, 100);
+	assert.equal((await rowA()).positionSeconds, null);
+	await savePosition(A, saved.id, 30, 100);
+	assert.equal((await rowA()).positionSeconds, 30);
 
 	// Let-go saves leave the queue without losing their place in it.
 	await decideCard(A, DAY, saved.id, "letgo");
