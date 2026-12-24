@@ -2,7 +2,7 @@
 
 Trove is a personal library for bookmarks, videos and other links — one quiet place to keep everything that would otherwise sit in dozens of open browser tabs. Paste a URL and Trove saves it with a preview: an embedded player for YouTube, and an image, title and description card for other sites.
 
-It is a single-user app protected by a sign-in, so a deployed copy shows nothing but the sign-in page to anyone without the account.
+It is private and invite-only: a deployed copy shows nothing but the sign-in and privacy pages to anyone without an account.
 
 - **Live app:** https://trove.up.railway.app
 - **Build plan:** [PLAN.md](./PLAN.md) — the project was built step by step as a way to learn [TanStack Start](https://tanstack.com/start).
@@ -35,7 +35,7 @@ It is a single-user app protected by a sign-in, so a deployed copy shows nothing
 ### Smart summaries and tags
 
 - Add a free [Google AI Studio](https://aistudio.google.com/apikey) key as `GEMINI_API_KEY` and Trove can summarize and tag saved bookmarks with Gemini (`gemini-3.5-flash-lite`, free tier). Links are read up to ~1,500 words (SSRF-safe); pages that can't be read fall back to their saved title and description, and are marked failed rather than given invented details when there is nothing real to work from. YouTube links are sent to Gemini as video input, so no transcript scraping is needed.
-- **Settings → Smart summaries** shows pending / done / failed counts (and whether the Gemini key is set). The sparkles button on any card or list row summarizes that one bookmark. For a full backfill run `pnpm enrich` in a terminal (`--all`, `--limit=20`, `--retry-failed`, `--delay=4500`).
+- **Settings → Smart summaries** shows pending / done / failed counts (and whether the Gemini key is set). The sparkles button on any card or list row summarizes that one bookmark. To backfill the owner's bookmarks run `pnpm enrich` in a terminal (`--all`, `--limit=20`, `--retry-failed`, `--delay=4500`).
 - **Filter by tag** in the board toolbar opens a searchable list of every generated tag with counts; the chosen tag lives in the URL (`?tag=...`) and combines with the type and search filters.
 - Saving a bookmark never waits for Gemini: new rows start pending, and failed rows are only retried when you ask. Requests are stateless on Google's side (`store: false`).
 
@@ -70,6 +70,8 @@ pnpm dev                    # http://localhost:3000
 ```
 
 On Windows PowerShell, copy the env file with `Copy-Item .env.example .env`. Then sign in at http://localhost:3000 with the email and password you entered.
+
+A database from before invites has no owner after `drizzle-kit push`. Mark your account once: `UPDATE "user" SET role = 'owner', ai_enabled = true WHERE email = 'you@example.com';`
 
 ### Environment variables
 
