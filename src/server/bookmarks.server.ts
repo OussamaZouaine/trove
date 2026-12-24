@@ -154,16 +154,20 @@ export function quickSearch(userId: string, q: string | undefined) {
 		.limit(8);
 }
 
-// Tags of the bookmarks that match the current filters, with how many carry
-// each one: a count is what you'd get by adding that tag. Counted in SQL
-// (unnest turns the text[] into rows), most used first.
+// Tags in the current type, search and collection, each with what you'd get by
+// adding it to the selected ones (0 is kept). The order ignores the selected
+// tags on purpose, so picking one never moves the chips under the cursor.
+// Counted in SQL (unnest turns the text[] into rows), most used first.
 export async function listTags(userId: string, filters: BookmarkFilters) {
+	const matches = filters.tags?.length
+		? arrayContains(bookmarks.tags, filters.tags)
+		: sql`true`;
 	const result = await db.execute(sql`
-		select tag, count(*)::int as count
+		select tag, (count(*) filter (where ${matches}))::int as count
 		from ${bookmarks}, unnest(${bookmarks.tags}) as tag
-		where ${and(sql`tag <> ''`, buildFilters(userId, filters))}
+		where ${and(sql`tag <> ''`, buildFilters(userId, { ...filters, tags: undefined }))}
 		group by tag
-		order by count desc, tag asc
+		order by count(*) desc, tag asc
 	`);
 	return (result.rows as { tag: string; count: number }[]).map((row) => ({
 		tag: row.tag,

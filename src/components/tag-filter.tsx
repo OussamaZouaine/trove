@@ -33,16 +33,16 @@ export function TagFilter({
 	selected: string[];
 	onToggle: (tag: string) => void;
 }) {
-	// Selected tags stay first so they can always be switched off, including
-	// when nothing matches and the server returns no counts for them.
-	const chosen = selected.map((tag) => ({
-		tag,
-		count: tags.find((item) => item.tag === tag)?.count ?? 0,
-	}));
-	const others = tags.filter((item) => !selected.includes(item.tag));
-	const room = Math.max(0, VISIBLE - chosen.length);
-	const shown = [...chosen, ...others.slice(0, room)];
-	const rest = others.slice(room);
+	// Chips never move: the top ones keep their places, and a selected tag from
+	// "More" (or one only the URL knows) joins at the end.
+	const top = tags.slice(0, VISIBLE);
+	const extra = selected
+		.filter((tag) => !top.some((item) => item.tag === tag))
+		.map((tag) => tags.find((item) => item.tag === tag) ?? { tag, count: 0 });
+	const shown = [...top, ...extra];
+	const rest = tags
+		.slice(VISIBLE)
+		.filter((item) => item.count > 0 && !selected.includes(item.tag));
 
 	return (
 		// One scrolling line on phones, wrapping from `sm`. The padding keeps the
@@ -58,21 +58,22 @@ export function TagFilter({
 						key={tag}
 						type="button"
 						aria-pressed={on}
+						// Adding it would leave nothing.
+						disabled={!on && count === 0}
 						onClick={() => onToggle(tag)}
 						style={{ "--tag": tagColor(tag) } as React.CSSProperties}
 						className={`${chipClass} ${
 							on
 								? "bg-(--tag) text-poster-ink ring-2 ring-foreground ring-offset-2 ring-offset-card"
-								: "bg-(--tag)/20 hover:bg-(--tag)/35"
+								: "bg-(--tag)/20 hover:bg-(--tag)/35 disabled:pointer-events-none disabled:opacity-40"
 						}`}
 					>
+						{/* Same width on and off, so the chips after it don't shift. */}
 						<span
 							aria-hidden="true"
-							className={
-								on ? "font-extrabold" : "size-2.5 rounded-full bg-(--tag)"
-							}
+							className="flex w-2.5 shrink-0 justify-center font-extrabold"
 						>
-							{on ? "✓" : null}
+							{on ? "✓" : <span className="size-2.5 rounded-full bg-(--tag)" />}
 						</span>
 						<span className="max-w-40 truncate">{tag}</span>
 						<span className="text-xs font-medium tabular-nums opacity-70">

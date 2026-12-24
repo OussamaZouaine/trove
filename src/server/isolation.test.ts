@@ -81,6 +81,25 @@ const rowA = async () => {
 	return row;
 };
 
+test("selecting a tag keeps the tag order and only changes counts", async () => {
+	const C = `test-c-${run}`;
+	await db.insert(user).values({ id: C, name: C, email: `${C}@test.invalid` });
+	await db.insert(bookmarks).values(
+		[["a", "b"], ["a"], ["c"]].map((tags, i) => ({
+			userId: C,
+			url: `${URL_A}/${i}`,
+			title: "t",
+			tags,
+		})),
+	);
+	assert.deepEqual(await listTags(C, { tags: ["c"] }), [
+		{ tag: "a", count: 0 },
+		{ tag: "b", count: 0 },
+		{ tag: "c", count: 1 },
+	]);
+	await db.delete(user).where(eq(user.id, C));
+});
+
 test("B reads nothing of A's", async () => {
 	assert.equal((await listBookmarks(B, {})).total, 0);
 	assert.equal(
